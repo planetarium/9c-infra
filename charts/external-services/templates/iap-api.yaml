@@ -248,6 +248,46 @@ spec:
                   key: onestore-market-code
                   name: iap-env
                   optional: true
+            {{- with $.Values.iap.api.v8 }}
+            {{- if .enabled }}
+            # V8(Verse8) VX 결제(IAP apps/api/app/api/v8.py). iap.api.v8.enabled 인 배포만 렌더한다 —
+            #   메인넷 values 엔 v8 블록이 없어 렌더가 그대로다. 비공개 verse id 가 들어가는 값
+            #   (verse 목록·게임 출처)은 공개 저장소에 두지 않고 시크릿에서 읽는다(JSON 문자열).
+            #   시크릿 키는 optional 이라 없으면 config 기본값으로 닫힌다:
+            #   verses {} → 주문 거절, webhook-secret 없음 → /api/v8/webhook 503,
+            #   owner-token 없음 → 판매 조회·환불 불가, cors-origins [] → 게임(iframe)에서 호출 불가.
+            - name: API_V8_PAYMENT_ENABLED
+              value: {{ .paymentEnabled | default false | quote }}
+            {{- with .allowedStages }}
+            - name: API_V8_ALLOWED_STAGES
+              value: {{ . | toJson | quote }}
+            {{- end }}
+            - name: API_V8_VERSES
+              valueFrom:
+                secretKeyRef:
+                  key: v8-verses
+                  name: iap-env
+                  optional: true
+            - name: API_V8_CORS_ORIGINS
+              valueFrom:
+                secretKeyRef:
+                  key: v8-cors-origins
+                  name: iap-env
+                  optional: true
+            - name: API_V8_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: v8-webhook-secret
+                  name: iap-env
+                  optional: true
+            - name: API_V8_OWNER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: v8-owner-token
+                  name: iap-env
+                  optional: true
+            {{- end }}
+            {{- end }}
           image: {{ $.Values.iap.api.image.repository }}:{{ $.Values.iap.api.image.tag }}
           {{- with $.Values.iap.api.resources }}
           resources:
