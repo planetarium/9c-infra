@@ -124,6 +124,19 @@ spec:
                   key: voucher-grant-cutoff
                   name: iap-env
                   optional: true
+            {{- with $.Values.iap.worker.v8 }}
+            {{- if .enabled }}
+            # V8 VX 결제 정기 재처리(beat iap.v8_reprocess → background_job_queue, 10분). 워커가
+            #   http://iap-api 의 /api/admin/v8/reprocess 를 백오피스 JWT 로 부른다 — API 의
+            #   API_BACKOFFICE_JWT_SECRET 과 **같은 시크릿 키**. 없으면 작업이 건너뛴다.
+            #   iap.worker.v8.enabled 인 배포만 렌더(메인넷 렌더 불변).
+            - name: WORKER_BACKOFFICE_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: backoffice-jwt-token
+                  name: iap-env
+            {{- end }}
+            {{- end }}
           image: {{ $.Values.iap.worker.image.repository }}:{{ $.Values.iap.worker.image.tag }}
           {{- with $.Values.iap.worker.resources }}
           resources:

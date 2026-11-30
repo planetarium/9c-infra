@@ -134,7 +134,8 @@ iap:
     enabled: false
     image:
       # (2026-09-21) → git-31207d2c api 와 같은 커밋(파드 없음, 태그 정렬용).
-      tag: "git-84da2f433722a32deaf32a5849858fedd88600a2"
+      # (2026-11-30) → git-2cedc8a9 api 와 같은 커밋(파드 없음, 태그 정렬용).
+      tag: "git-2cedc8a9daf0a589b71a2a0a19446684005fe6e2"
 
 
   api:
@@ -236,9 +237,23 @@ iap:
       #   이미 라이브인 고정 SKU 시즌패스·바우처 등)이 함께 들어온다. 새 마이그레이션 2개는
       #   성능용 색인이라 인터널엔 불필요(receipt 소량).
       # (2026-11-21) → git-b1a6cab9 (IAP#505) 요청당 Session — DB 커넥션 누수(풀 고갈) 수정.
-      tag: "git-b1a6cab9e2e0cbb55e51a3a085694a2d19de8e52"
+      # (2026-11-30) → git-2cedc8a9 yang/v8-vx-shop 브랜치 핀(main 아님) — V8(Verse8) VX 결제
+      #   인터널 시험. ⚠️ 마이그레이션 c7d1e9a4b2f6(store enum V8·V8_TEST 라벨, v8_order·v8_event)
+      #   을 **이 이미지보다 먼저** 적용한다 — 라벨이 없으면 지출·한도 조회가 enum 오류로
+      #   기존 결제 경로까지 500. V8 가격 행이 생긴 뒤엔 옛 이미지로 되돌리지 않는다(옛 코드가
+      #   store=V8 행을 못 읽음).
+      tag: "git-2cedc8a9daf0a589b71a2a0a19446684005fe6e2"
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-internal-v2-seasonpass-worker"
+    # V8 VX 결제 env(차트 iap-api.yaml). verse 목록·게임 출처(CORS)는 비공개 verse id 가 들어가
+    #   시크릿 iap-env 의 v8-verses·v8-cors-origins 에서 읽는다(공개 저장소라 여기 두지 않음).
+    #   웹훅 비밀·verse 소유자 토큰도 시크릿(v8-webhook-secret·v8-owner-token).
+    v8:
+      enabled: true
+      # 긴급 차단 스위치 — false 면 새 주문(/api/v8/intent)만 503. 웹훅 지급·정기 재처리는 계속.
+      paymentEnabled: true
+      # PREVIEW(VX 차감 없는 시험 결제)만 받는다. PROD 결제가 오면 거절 → V8 환불.
+      allowedStages: ["PREVIEW"]
 
   worker:
     enabled: true
@@ -292,6 +307,13 @@ iap:
       #   영수증을 다시 보내지 않고, 재전송 작업은 60초 만료. thor 영수증 218건 × 매분 재전송이
       #   concurrency=1 product_queue 를 289만 건까지 쌓아 heimdall 일반 상품 지급이 멈췄었다.
       #   시크릿 gql-url-dict 에서 thor 는 같은 날 뺐다.
-      tag: "git-84da2f433722a32deaf32a5849858fedd88600a2"
+      # (2026-11-30) → git-2cedc8a9 api 와 같은 커밋(yang/v8-vx-shop, V8 인터널 시험). 옛 워커는
+      #   package com.planetariumlabs.ninechroniclesv8·Store.V8_TEST 를 몰라 V8 영수증 지급이
+      #   실패하므로 api 와 함께 올린다. 새로 생기는 것: beat iap.v8_reprocess(10분).
+      tag: "git-2cedc8a9daf0a589b71a2a0a19446684005fe6e2"
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-internal-v2-iap-worker"
+    # V8 정기 재처리용 WORKER_BACKOFFICE_JWT_SECRET(= iap-env backoffice-jwt-token, API 와 같은 값)
+    #   주입(차트 iap-background-job-worker.yaml). 대상 API 는 기본값 http://iap-api(같은 네임스페이스).
+    v8:
+      enabled: true
