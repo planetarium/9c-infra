@@ -116,9 +116,47 @@ spec:
       - name: {{ $ref.name | default $service.name }}
         port: {{ $ref.port | default $obj.port | default "80" }}
       {{- end }}
+      {{- if and $service.cors (ne $obj.kind "TCPRoute") }}
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: gateway-cors-{{ $service.name }}
+      {{- end }}
 ---
 {{- end }}
 {{- end }}
+{{- end }}
+{{- end }}
+{{- range $service := $.Values.gateway.services }}
+{{- with $service.cors }}
+# Browser CORS for {{ $service.name }} (e.g. web game builds on another origin). Traefik's headers
+# middleware answers the preflight (OPTIONS) itself, so the backend needs no CORS support.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: gateway-cors-{{ $service.name }}
+  namespace: {{ $.Release.Name }}
+spec:
+  headers:
+    accessControlAllowMethods:
+      {{- toYaml (.allowMethods | default (list "GET" "OPTIONS")) | nindent 6 }}
+    {{- with .allowHeaders }}
+    accessControlAllowHeaders:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .allowOriginList }}
+    accessControlAllowOriginList:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .allowOriginListRegex }}
+    accessControlAllowOriginListRegex:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    accessControlMaxAge: {{ .maxAge | default 600 }}
+    addVaryHeader: true
+---
 {{- end }}
 {{- end }}
 {{- end }}
