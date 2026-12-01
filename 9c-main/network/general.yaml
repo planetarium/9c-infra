@@ -54,7 +54,7 @@ arenaService:
   image:
     repository: planetariumhq/arena-service
     pullPolicy: Always
-    tag: "git-e2f002500ad011dadc8b24cd87dd53edb2fdd485"
+    tag: "git-0a3ad4d2693160f2de00a94f1a92e7b4542ed886"
 
   backoffice:
     image:
