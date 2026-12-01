@@ -4,7 +4,7 @@ server:
   enabled: true
   image:
     repository: planetariumhq/petpop
-    tag: server-e9c6631d770dc6a5b155542226a13492df1ddc94
+    tag: server-14a6fce48df051fc77e2706b5d696c964ac7c38d
   hostnames:
     - petpop.fun
     - www.petpop.fun
