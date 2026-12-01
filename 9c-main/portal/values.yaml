@@ -55,7 +55,7 @@ portalService:
     #   042590ec..3e751d43 의 apps/portal 변경은 이것뿐(#1374 는 백오피스 전용). DB 커플링 없음.
     # (2026-11-22) → main-543e74d5: 포인트샵 구매 전 대표 아바타가 대표 행성에 있는지 노드 확인(9c-portal #1381 = develop #1379 포팅).
     #   없으면 차감 전 400, 조회 실패·3초 초과는 통과. 3e751d43..543e74d5 는 이것뿐. DB 커플링 없음.
-    tag: main-543e74d5d32763b5d915c5be50f4e778e1bffcb4
+    tag: main-79a89cdf6c940c9753f20477c1988e9a47f804cf
     pullPolicy: Always
   externalSecret:
     enabled: true
@@ -125,7 +125,7 @@ backofficeService:
     #   시즌패스 3종 종료 시각 표시 반영(#1363) + 출금 노드 블록 높이 조회 병렬화. 마이그레이션 없음.
     # (2026-11-19) → main-1a08e224: ops JWT 로 대량 출금 승인(POST approvals/[id]/approve) 허용(9c-portal #1374, 운영자 결정 2026-11-19 —
     #   동글이 옵스 G-06 자동 승인). 042590ec..1a08e224 의 apps/backoffice 변경은 이것뿐, packages/database 변경 없음. 포탈 태그는 그대로.
-    tag: main-1a08e2246e58a17f00bb76728a64a336570fc665
+    tag: main-79a89cdf6c940c9753f20477c1988e9a47f804cf
     pullPolicy: Always
   externalSecret:
     enabled: true
