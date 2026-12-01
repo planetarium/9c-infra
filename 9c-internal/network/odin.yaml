@@ -58,6 +58,17 @@ gateway:
     hostnames:
       - odin-internal-market.9c.gg
       - odin-preview-market.9c.gg
+    cors:
+      # Web game builds call the market from the verse8 game origins (browser fetch with
+      # X-Agent-Address / X-Avatar-Address → preflight). Traefik answers the preflight.
+      allowOriginListRegex:
+        - '^https://[0-9a-z-]+\.(staging\.)?verse8\.games$'
+      allowHeaders:
+        - X-Agent-Address
+        - X-Avatar-Address
+      allowMethods:
+        - GET
+        - OPTIONS
 
 bridgeService:
   enabled: false
