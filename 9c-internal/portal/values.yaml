@@ -165,7 +165,8 @@ portalService:
     V8_PLEDGE_ENABLED: "true"
     V8_GAME_TOKEN_SIGNER_ADDRESSES: "0x5D8Fd7bbA0733d5fa35E701198F5E62Ba490B4e5"
     V8_PLEDGE_VERSE_IDS: "0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1795703096354"
-    V8_GAME_ORIGIN_BASE_DOMAINS: "verse8.games,staging.verse8.games"
+    # dev.verse8.games = V8 develop 부모(develop.vibe.verse8.io)의 게임 도메인 — develop 에서 시험 verse 를 열 때(2026-12-02)
+    V8_GAME_ORIGIN_BASE_DOMAINS: "verse8.games,staging.verse8.games,dev.verse8.games"
     # 로컬 시험 페이지 출처 — 프로드에는 두지 않는다
     V8_PLEDGE_EXTRA_ORIGINS: "http://localhost:8080"
     V8_PLEDGE_DAILY_CAP: "50"
