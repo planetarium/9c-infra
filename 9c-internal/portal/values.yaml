@@ -136,7 +136,9 @@ portalService:
     # (2026-11-22) → internal-2114da00: 포인트샵 구매 전 대표 아바타가 대표 행성에 있는지 노드 확인(9c-portal #1379). 조회 실패는 통과.
     # (2026-11-22) → internal-1bcab412: 대표 행성·대표 아바타를 서버에서 함께 맞춤 + 웹샵·리딤·포인트샵 지급 전 확인(9c-portal #1382). DB 커플링 없음.
     # (2026-11-23) → internal-cc4eff08: 이미지 빌드 방식 변경(9c-portal #1383 — deps 캐시·앱별 설치·런타임 apt 분리). 앱 코드 변경 없음.
-    tag: "internal-27dc06b3c7458ce77ca833ca795228ea256afb91"
+    # (2026-12-02) → internal-11d936a4: V8 게임 출처 CORS 를 POST /api/ncu/link-status 에도(9c-portal #1389, 후원 경로와 같은 출처 목록)
+    #   + 시즌패스 구매 미션 3종 12월까지(#1388). DB 커플링 없음.
+    tag: "internal-11d936a485eb0aec17f30a112f18d30f121359d7"
     pullPolicy: Always
   externalSecret:
     enabled: true
