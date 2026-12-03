@@ -298,6 +298,11 @@ spec:
                   key: NC_BUNDLE_EXECUTOR_API_KEY
                   name: ninechronicles-backoffice-env
                   optional: true
+            # 웹 게임(verse8) 계정 상태 복구용 CORS 허용 출처(정확한 출처만). 비우면 env 를 넣지 않는다 = 모든 출처 거부.
+            {{- with $.Values.backoffice.v8GameCorsOrigins }}
+            - name: NC_V8_GAME_CORS_ORIGINS
+              value: {{ join "," . | quote }}
+            {{- end }}
             {{- range $i, $planet := $.Values.backoffice.tablePatchBundles.allowedPlanets }}
             - name: TablePatchBundles__AllowedPlanets__{{ $i }}
               value: {{ $planet | quote }}

@@ -218,6 +218,10 @@ backoffice:
     previewPlanets: []
     # 노드·클라이언트가 모두 long 시트 값(lib9c#3341)을 읽는 플래닛 id — 이 플래닛은 int32 초과 값을 경고로만 남긴다.
     longValuePlanets: []
+  # 웹 게임(verse8)에서 브라우저로 계정 상태 복구(create-set-address-state-transaction)를 부를 수 있는 출처.
+  #   NC_V8_GAME_CORS_ORIGINS 로 쉼표로 이어 넣는다. 정확한 출처(https://host[:port])만 — 와일드카드는 백오피스가 버린다.
+  #   비어 있으면 env 를 넣지 않아 모든 출처가 거부된다.
+  v8GameCorsOrigins: []
   # 패치테이블 화면이 큰 시트를 처리할 때 순간적으로 메모리를 크게 쓴다.
   #   2026-09-09 인터널 패치 중 RuneOptionSheet(12,750행 / 869KB)에서 512Mi 를 넘겨
   #   OOMKilled(exit 137) → Blazor 서킷이 끊기고("Attempting to reconnect to the server")

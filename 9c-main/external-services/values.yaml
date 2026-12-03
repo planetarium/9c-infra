@@ -314,7 +314,13 @@ backoffice:
     # (2026-11-19) Backoffice#114(0fc21f03 = 위 18acc9a8 + 미리보기 전용 플래닛 int32 초과 등록 허용) —
     #   allowedPlanets 밖 플래닛의 int32 초과는 등록만 받고 preview 에서 오류로 막는다(승인 해시 없음).
     #   메인넷이 long 값 지원(v200510) 전이라도 요약·검사를 미리 본다. 마이그레이션 없음. 이전: git-18acc9a8
-    tag: "git-0fc21f030f1bda41a24c86ccc77da15d328220a9"
+    #
+    # (2026-12-03) Backoffice#116(ab364e14 = 위 0fc21f03 + #115 계정 상태 복구 CORS·검사 보강, [머지 금지·배포용]) —
+    #   main 머지본(#115, 7eca784)은 0fc21f03 의 table-patch-bundles 가 없어 쓰지 않고, 0fc21f03 위에 #115 두 커밋을 얹었다.
+    #   create-set-address-state-transaction 에만 CORS 정책 V8Game(허용 출처 = 아래 v8GameCorsOrigins → NC_V8_GAME_CORS_ORIGINS),
+    #   AccountAddress 는 인벤토리 계정(0x…1c)만·대상은 서명자 아바타(avatar-state-0~2)만(400), 같은 (Address, Timestamp) 재사용 409.
+    #   원작 클라 요청·서명 형식 그대로. 마이그레이션 없음. 이전: git-0fc21f03
+    tag: "git-ab364e141ad9ca04122f743b060e52ba68477f1b"
 
   tablePatchBundles:
     # (2026-11-24 v200510) 메인넷 오딘·하임달 승인·실행 개방 — 02 titles_advboss 묶음(인터널 리허설 a7367f67100f 11/20 done)을
@@ -332,6 +338,13 @@ backoffice:
       - "0x000000000000"
       - "0x000000000001"
     previewPlanets: []
+
+  # (2026-12-03) 웹 게임(verse8) 계정 상태 복구 — 브라우저 CORS 허용 출처(NC_V8_GAME_CORS_ORIGINS).
+  #   Backoffice#116 이미지(위 tag git-ab364e14, 0fc21f03 + #115)부터 읽는다.
+  #   출처 두 개: 시험 verse 의 운영(verse8.games)·develop(dev.verse8.games).
+  v8GameCorsOrigins:
+    - "https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1795703096354.verse8.games"
+    - "https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1795703096354.dev.verse8.games"
 
 
 iap:
