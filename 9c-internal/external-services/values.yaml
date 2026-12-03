@@ -24,9 +24,10 @@ volumeReclaimPolicy: "Retain"
 seasonpass:
   enabled: true
   image:
-    # 2026-11-18 SeasonPass #331(만료 claim tx 를 같은 nonce 로 재서명, 아래 extraEnv 로 on) 위 main.
-    #   #330·#329·#328·#327·#325·#326 포함. 마이그레이션 cac2bf4437cc(claim_tx_history) 필요 — 없으면 재서명만 꺼진다
-    tag: "git-0bbcf366d661a47791b1630d13771410b83cfbbe"
+    # 2026-12-03 SeasonPass #333(API CORS — 아래 api.extraEnv API_CORS_ALLOW_ORIGINS) 머지 커밋. 0bbcf36 이후 API 만 바뀜.
+    #   이전: 2026-11-18 #331(만료 claim tx 같은 nonce 재서명) 위 main, #330·#329·#328·#327·#325·#326 포함.
+    #   마이그레이션 cac2bf4437cc(claim_tx_history) 필요 — 없으면 재서명만 꺼진다
+    tag: "git-8d582b3dfaf023adf9a26ba886d58f30bb13b568"
 
   api:
     enabled: true
@@ -65,6 +66,11 @@ seasonpass:
         value: "13"
       - name: API_NONCE_GQL_URL_MAP
         value: '{"0x100000000001": "https://heimdall-internal-rpc.nine-chronicles.com/graphql"}'
+      # (2026-12-03) V8 웹 게임(브라우저)이 시즌패스 API 를 직접 부를 수 있게 CORS 를 켠다(SeasonPass API_CORS_ALLOW_ORIGINS).
+      #   정확한 출처만(와일드카드 "*" 는 앱이 무시). 운영 verse8.games, V8 develop dev.verse8.games, 로컬 시험 localhost:8080.
+      #   verse id 는 9c-internal/portal V8_PLEDGE_VERSE_IDS 와 같다. 이 기능 전 이미지는 env 를 무시한다(메인넷 values 는 그대로, CORS 없음).
+      - name: API_CORS_ALLOW_ORIGINS
+        value: "https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1795703096354.verse8.games,https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1795703096354.dev.verse8.games,http://localhost:8080"
     # 시험 기간 동안 check-nonce 를 5분마다 불러 pending → hole_stuck 전이를 기록한다(인터널은 부르는 쪽이 없다).
     #   기록: api 로그의 check-nonce WARNING 줄, 실패한 probe Job 로그. 시험을 마치면 끈다.
     checkNonceProbe:
