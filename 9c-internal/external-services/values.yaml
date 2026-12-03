@@ -24,9 +24,10 @@ volumeReclaimPolicy: "Retain"
 seasonpass:
   enabled: true
   image:
-    # 2026-11-18 SeasonPass #331(만료 claim tx 를 같은 nonce 로 재서명, 아래 extraEnv 로 on) 위 main.
-    #   #330·#329·#328·#327·#325·#326 포함. 마이그레이션 cac2bf4437cc(claim_tx_history) 필요 — 없으면 재서명만 꺼진다
-    tag: "git-0bbcf366d661a47791b1630d13771410b83cfbbe"
+    # 2026-12-03 SeasonPass #333(API CORS — 아래 api.extraEnv API_CORS_ALLOW_ORIGINS) 머지 커밋. 0bbcf36 이후 API 만 바뀜.
+    #   이전: 2026-11-18 #331(만료 claim tx 같은 nonce 재서명) 위 main, #330·#329·#328·#327·#325·#326 포함.
+    #   마이그레이션 cac2bf4437cc(claim_tx_history) 필요 — 없으면 재서명만 꺼진다
+    tag: "git-8d582b3dfaf023adf9a26ba886d58f30bb13b568"
 
   api:
     enabled: true
