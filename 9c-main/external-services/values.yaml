@@ -333,6 +333,14 @@ backoffice:
       - "0x000000000001"
     previewPlanets: []
 
+  # (2026-12-03) 웹 게임(verse8) 계정 상태 복구 — 브라우저 CORS 허용 출처(NC_V8_GAME_CORS_ORIGINS).
+  #   NineChronicles.Backoffice#115 이미지부터 읽는다. 지금 이미지(위 tag)는 이 env 를 읽지 않으므로 먼저 나가도 무해하다.
+  #   ⚠️ 이미지 tag 는 아직 올리지 않았다 — Backoffice#115 머지·main 이미지 빌드 뒤에 위 tag 를 그 태그로 bump 할 것.
+  #   출처 두 개: 시험 verse 의 운영(verse8.games)·develop(dev.verse8.games).
+  v8GameCorsOrigins:
+    - "https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1795703096354.verse8.games"
+    - "https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1795703096354.dev.verse8.games"
+
 
 iap:
   enabled: true
