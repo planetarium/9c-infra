@@ -466,7 +466,7 @@ iap:
       #   - #500 은 worker 전용(일일 토큰 리포트 제거). api 경로 변경 없음.
       # (2026-11-21) → git-b1a6cab9: #505 요청당 Session — DB 커넥션 누수(11/21 01:36 풀 고갈) 수정.
       #   b533b733 이후 api 코드 차이는 #505 와 shared/validator/web.py 타입 표기뿐(#501~#504 는 worker·테스트).
-      tag: "git-1b79209bc2c743599d62634e5c5ab32f78fd62b4"
+      tag: "git-c7742f7054311bd51d92400c0e30c7f0ca820df5"
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-main-v2-iap-worker"
 
