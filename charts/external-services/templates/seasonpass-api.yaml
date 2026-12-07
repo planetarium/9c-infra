@@ -70,7 +70,7 @@ spec:
             {{- with $.Values.seasonpass.api.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
-          image: {{ $.Values.seasonpass.api.image.repository }}:{{ $.Values.seasonpass.image.tag }}
+          image: {{ $.Values.seasonpass.api.image.repository }}:{{ $.Values.seasonpass.api.image.tag | default $.Values.seasonpass.image.tag }}
           {{- with $.Values.seasonpass.api.resources }}
           resources:
             {{- toYaml . | nindent 14 }}
