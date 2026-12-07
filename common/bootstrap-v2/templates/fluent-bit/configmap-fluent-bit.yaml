@@ -114,6 +114,30 @@ data:
         labels                       job=client-telemetry, container=$kubernetes['container_name'], namespace=$kubernetes['namespace_name']
         line_format                  json
         workers                      1
+    {{- if eq .Values.clusterName "9c-main" }}
+    # 아레나(odin·heimdall 의 arena-service·arena-backoffice) 로그 — 파드 보존이 20~30분뿐이라 12/07 탐색을
+    # 사후 추적하지 못했다. 컨테이너 이름으로 먼저 고른다(odin·heimdall 헤드리스 stdout 은 파드당 분당 ~1MB 라
+    # 네임스페이스로 먼저 복사하면 emitter 가 그만큼 더 일한다). 그다음 네임스페이스로 거른다. 메인넷만.
+    [FILTER]
+        Name                         rewrite_tag
+        Match                        application.*
+        Rule                         $kubernetes['container_name'] ^(arena-service|arena-backoffice)$ loki_arena_c.$kubernetes['namespace_name'].$TAG true
+        Emitter_Name                 for_loki_arena_c
+    [FILTER]
+        Name                         rewrite_tag
+        Match                        loki_arena_c.*
+        Rule                         $kubernetes['namespace_name'] ^(odin|heimdall)$ loki_arena.$kubernetes['namespace_name'].$kubernetes['container_name'].$TAG false
+        Emitter_Name                 for_loki_arena
+    [OUTPUT]
+        Name                         loki
+        Match                        loki_arena.*
+        host                         loki-gateway.monitoring.svc.cluster.local
+        port                         80
+        labels                       job=arena, alias=$kubernetes['namespace_name'].$kubernetes['container_name'], pod=$kubernetes['pod_name'], host=$kubernetes['host'], container=$kubernetes['container_name'], namespace=$kubernetes['namespace_name']
+        auto_kubernetes_labels       on
+        line_format                  json
+        workers                      2
+    {{- end }}
 
     [INPUT]
         Name                         tail
