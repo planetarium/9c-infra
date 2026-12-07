@@ -51,16 +51,27 @@ bridgeServiceApi:
     tag: "git-c3bb6dc8357fc1e86e46ed788ff851d1239d756e"
 
 arenaService:
+  # 운영 차단 목록(ArenaService #195) — arena-service 와 backoffice 에 같은 값. 주소 형식 틀리면 기동 실패.
+  env:
+    - name: ArenaBan__AgentAddresses
+      value: "0x6962bc1aE50a1D541Dd0fE6F732A35A9A1A73f23"
+    - name: ArenaBan__AvatarAddresses
+      value: "0x9de3b83c88089073176fb36642a0459ce26db9d3"
   image:
     repository: planetariumhq/arena-service
     pullPolicy: Always
-    tag: "git-59610e80b7d387ee707745b0a1f543f29e2aba04"
+    tag: "git-88cf2e4fcd0ad10f264ac51d9c87ab35e92fba69"
 
   backoffice:
     image:
       repository: planetariumhq/arena-service-backoffice
       pullPolicy: Always
-      tag: "git-59610e80b7d387ee707745b0a1f543f29e2aba04"
+      tag: "git-88cf2e4fcd0ad10f264ac51d9c87ab35e92fba69"
+    env:
+      - name: ArenaBan__AgentAddresses
+        value: "0x6962bc1aE50a1D541Dd0fE6F732A35A9A1A73f23"
+      - name: ArenaBan__AvatarAddresses
+        value: "0x9de3b83c88089073176fb36642a0459ce26db9d3"
 
 seasonpass:
   image:
