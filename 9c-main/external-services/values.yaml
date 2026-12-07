@@ -124,6 +124,11 @@ seasonpass:
 
   api:
     enabled: true
+    # (2026-12-07) 보안 핫픽스 — api 만 메인넷 b96625d 위에 보안 수정(SeasonPass hotfix/api-security-20261207, 정식은 #334).
+    #   main 이미지엔 메인넷 미반영 변경(행 잠금·check-nonce·claim_tx_history 마이그레이션)이 있어 api 만 따로 태그를 둔다.
+    #   반영은 seasonpass-api 만 지정 sync. #334 가 main 에 들어가 공통 태그로 정식 배포할 때 이 줄을 지운다.
+    image:
+      tag: "git-e6c2fb7d89106ec475b3374522d444b5c87d8af9"
     stage: "mainnet"
     nodeSelector:
       node.kubernetes.io/node-index: "2"
