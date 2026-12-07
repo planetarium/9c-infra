@@ -3,6 +3,27 @@ portalService:
   hostnames:
     - "nine-chronicles.com"
     - "www.nine-chronicles.com"
+  # 출처 IP 단위 속도 제한(traefik RateLimit 미들웨어, 2026-12-07 무인증 API 탐색 사건 후속). 넘치면 429.
+  # traefik 은 라우터(= HTTPRoute 매치 x 진입점 web/websecure)마다, 접속 IP 마다 버킷을 따로 둔다.
+  # 근거: traefik 접속 기록(Loki job=traefik-access, 12/07 10:08~16:27 KST, 684 IP).
+  # 기본: 실측 IP 당 최대 129/분·67/초(페이지 한 번에 정적 파일 수십 개). 404 만 내는 탐색기는 264/분.
+  rateLimit:
+    average: 600
+    period: 1m
+    burst: 200
+  rateLimitRules:
+    # 로그인(모바일 ID 토큰·OAuth 콜백·런처 code/token)·출금·리딤. 실측 IP 당 최대 4/분.
+    - name: sensitive
+      pathRegex: "^/api/(auth/(login|callback|code|token)|withdrawals|redeem)(/.*)?$"
+      average: 20
+      period: 1m
+      burst: 10
+    # SMS 발송·확인(Twilio 비용, 확인 코드 대입). 앱은 번호·계정당 하루 2회만 허용한다. 실측 구간엔 호출 없음.
+    - name: sms
+      pathRegex: "^/api/auth/verification(/.*)?$"
+      average: 6
+      period: 1m
+      burst: 3
   replicaCount: 2
   service:
     type: ClusterIP

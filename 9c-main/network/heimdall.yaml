@@ -52,6 +52,13 @@ gateway:
   - name: market-service
     hostname: heimdall-market.9c.gg
   - name: arena-service
+    # 출처 IP 단위 속도 제한(traefik RateLimit, 2026-12-07 무인증 API 탐색 사건 후속). 넘치면 429.
+    # 실측(traefik 접속 기록 12/07 10:08~16:27 KST) IP 당 최대 38/분·9/초(오딘+하임달 합산, 168 IP).
+    # 11월 중순은 전체 요청이 지금의 ~8배였으므로 크게 잡는다.
+    rateLimit:
+      average: 600
+      period: 1m
+      burst: 200
     hostname: heimdall-arena.9c.gg
   - name: arena-backoffice
     hostname: heimdall-arena-backoffice.9c.gg
