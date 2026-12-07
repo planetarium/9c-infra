@@ -69,9 +69,6 @@ gateway:
       period: 1m
       burst: 200
     hostname: odin-arena.9c.gg
-  - name: seasonpass-api
-    hostnames:
-    - season-pass.9c.gg
   - name: arena-backoffice
     hostname: odin-arena-backoffice.9c.gg
   - name: mimir-gql
