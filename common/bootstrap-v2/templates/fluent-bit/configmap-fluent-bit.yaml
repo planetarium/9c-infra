@@ -77,6 +77,25 @@ data:
         auto_kubernetes_labels       on
         line_format                  json
         workers                      2
+    # traefik 접속 기록(출처 IP·경로·상태) — 공격 추적·보안 리포트용(2026-12-07, IAP API 탐색 사건 때 IP 가 남지 않았다).
+    # mimir GraphQL 조회(전체의 ~73%)는 뺀다. 나머지는 하루 ~170MB 원본.
+    [FILTER]
+        Name                         rewrite_tag
+        Match                        application.*
+        Rule                         $kubernetes['namespace_name'] ^traefik$ loki_traefik.$kubernetes['container_name'].$TAG true
+        Emitter_Name                 for_loki_traefik
+    [FILTER]
+        Name                         grep
+        Match                        loki_traefik.*
+        Exclude                      log gateway-route-mimir-gql-web
+    [OUTPUT]
+        Name                         loki
+        Match                        loki_traefik.*
+        host                         loki-gateway.monitoring.svc.cluster.local
+        port                         80
+        labels                       job=traefik-access, pod=$kubernetes['pod_name'], container=$kubernetes['container_name'], namespace=$kubernetes['namespace_name']
+        line_format                  json
+        workers                      2
     [FILTER]
         Name                         rewrite_tag
         Match                        application.*
