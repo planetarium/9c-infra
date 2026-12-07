@@ -102,4 +102,32 @@ spec:
 ---
 {{- end }}
 {{- end }}
+{{- with $.Values.gateway.rateLimitExemptSourceRanges }}
+{{- $ranges := . }}
+{{- range $service := $.Values.gateway.services }}
+{{- if and (has "web" ($service.protocols | default (list "web"))) (or $service.rateLimit $service.rateLimitRules) }}
+{{- $ref := first ($service.backendRefs | default (list dict)) }}
+# Cluster-internal callers (e.g. the portal backend calling the public host) bypass the rate limit:
+# this traefik CRD router matches the same hosts only for these RemoteAddr ranges and outranks every
+# HTTPRoute router (those top out around 10000 + 100 x path length). HTTPRoute cannot match on client IP.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: gateway-ratelimit-exempt-{{ $service.name }}
+  namespace: {{ $.Release.Name }}
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    - kind: Rule
+      match: ({{ range $i, $h := ($service.hostnames | default (list $service.hostname)) }}{{ if $i }} || {{ end }}Host(`{{ $h }}`){{ end }}) && ({{ range $i, $c := $ranges }}{{ if $i }} || {{ end }}ClientIP(`{{ $c }}`){{ end }})
+      priority: 1000000
+      services:
+        - name: {{ $ref.name | default $service.name }}
+          port: {{ $ref.port | default "80" }}
+---
+{{- end }}
+{{- end }}
+{{- end }}
 {{- end }}

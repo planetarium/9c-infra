@@ -11,8 +11,11 @@ portalService:
     average: 600
     period: 1m
     burst: 200
+  # 클러스터 안(파드 대역) 호출은 속도 제한에서 뺀다(스케줄러 CronJob 등). traefik IngressRoute(ClientIP)로 우회.
+  rateLimitExemptSourceRanges:
+    - 10.42.0.0/16
   rateLimitRules:
-    # 로그인(모바일 ID 토큰·OAuth 콜백·런처 code/token)·출금·리딤. 실측 IP 당 최대 4/분.
+    # 로그인(모바일 ID 토큰·OAuth 콜백·런처 code/token)·출금·리딤. 실측 IP 당 최대 5/분·3/10초.
     - name: sensitive
       pathRegex: "^/api/(auth/(login|callback|code|token)|withdrawals|redeem)(/.*)?$"
       average: 20

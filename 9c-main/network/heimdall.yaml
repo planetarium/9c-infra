@@ -40,6 +40,10 @@ externalSecret:
 
 gateway:
   enabled: true
+  # 클러스터 안(파드 대역) 호출은 속도 제한에서 뺀다 — 포탈 백엔드 등이 공개 주소로 부른다.
+  # HTTPRoute 는 출처 IP 로 고를 수 없어 같은 호스트의 traefik IngressRoute(ClientIP, 우선순위 최상)로 보낸다.
+  rateLimitExemptSourceRanges:
+  - 10.42.0.0/16
   services:
   - name: remote-headless
     hostnames:

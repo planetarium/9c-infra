@@ -80,4 +80,25 @@ spec:
     period: {{ $rl.period | default "1s" | quote }}
     burst: {{ $rl.burst | default $rl.average }}
 {{- end }}
+{{- with .Values.portalService.rateLimitExemptSourceRanges }}
+---
+# Cluster-internal callers bypass the rate limit: this traefik CRD router matches the same hosts only
+# for these RemoteAddr ranges and outranks every HTTPRoute router. HTTPRoute cannot match on client IP.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ $.Release.Name }}-portal-ratelimit-exempt
+  namespace: {{ $.Release.Name }}
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    - kind: Rule
+      match: ({{ range $i, $h := ($.Values.portalService.hostnames | default (list $.Values.portalService.hostname)) }}{{ if $i }} || {{ end }}Host(`{{ $h }}`){{ end }}) && ({{ range $i, $c := . }}{{ if $i }} || {{ end }}ClientIP(`{{ $c }}`){{ end }})
+      priority: 1000000
+      services:
+        - name: portal-service
+          port: {{ $.Values.portalService.service.port }}
+{{- end }}
 {{- end }}
