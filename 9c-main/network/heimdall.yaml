@@ -40,6 +40,10 @@ externalSecret:
 
 gateway:
   enabled: true
+  # 클러스터 안(파드 대역) 호출은 속도 제한에서 뺀다 — 포탈 백엔드 등이 공개 주소로 부른다.
+  # HTTPRoute 는 출처 IP 로 고를 수 없어 같은 호스트의 traefik IngressRoute(ClientIP, 우선순위 최상)로 보낸다.
+  rateLimitExemptSourceRanges:
+  - 10.42.0.0/16
   services:
   - name: remote-headless
     hostnames:
@@ -52,6 +56,13 @@ gateway:
   - name: market-service
     hostname: heimdall-market.9c.gg
   - name: arena-service
+    # 출처 IP 단위 속도 제한(traefik RateLimit, 2026-12-07 무인증 API 탐색 사건 후속). 넘치면 429.
+    # 실측(traefik 접속 기록 12/07 10:08~16:27 KST) IP 당 최대 38/분·9/초(오딘+하임달 합산, 168 IP).
+    # 11월 중순은 전체 요청이 지금의 ~8배였으므로 크게 잡는다.
+    rateLimit:
+      average: 600
+      period: 1m
+      burst: 200
     hostname: heimdall-arena.9c.gg
   - name: arena-backoffice
     hostname: heimdall-arena-backoffice.9c.gg

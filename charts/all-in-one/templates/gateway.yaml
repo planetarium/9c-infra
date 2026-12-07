@@ -110,19 +110,57 @@ spec:
     {{ toYaml . | nindent 4 }}
     {{- end }}
   {{- end }}
+  {{- $cors := and $service.cors (ne $obj.kind "TCPRoute") }}
+  {{- $http := eq ($obj.kind | default "HTTPRoute") "HTTPRoute" }}
   rules:
-    - backendRefs:
+    {{- if $http }}
+    {{- range $rl := $service.rateLimitRules }}
+    # 출처 IP 단위 속도 제한 '{{ $rl.name }}' — 아래 기본 규칙보다 우선(정규식 경로가 PathPrefix / 보다 길다)
+    - matches:
+        - path:
+            type: RegularExpression
+            value: {{ required "rateLimitRules[].pathRegex is required" $rl.pathRegex | quote }}
+      backendRefs:
       {{- range $ref := $service.backendRefs | default (list dict) }}
       - name: {{ $ref.name | default $service.name }}
         port: {{ $ref.port | default $obj.port | default "80" }}
       {{- end }}
-      {{- if and $service.cors (ne $obj.kind "TCPRoute") }}
       filters:
+        {{- if $cors }}
         - type: ExtensionRef
           extensionRef:
             group: traefik.io
             kind: Middleware
             name: gateway-cors-{{ $service.name }}
+        {{- end }}
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: gateway-ratelimit-{{ $service.name }}-{{ $rl.name }}
+    {{- end }}
+    {{- end }}
+    - backendRefs:
+      {{- range $ref := $service.backendRefs | default (list dict) }}
+      - name: {{ $ref.name | default $service.name }}
+        port: {{ $ref.port | default $obj.port | default "80" }}
+      {{- end }}
+      {{- if or $cors (and $http $service.rateLimit) }}
+      filters:
+        {{- if $cors }}
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: gateway-cors-{{ $service.name }}
+        {{- end }}
+        {{- if and $http $service.rateLimit }}
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: gateway-ratelimit-{{ $service.name }}
+        {{- end }}
       {{- end }}
 ---
 {{- end }}
@@ -157,6 +195,65 @@ spec:
     accessControlMaxAge: {{ .maxAge | default 600 }}
     addVaryHeader: true
 ---
+{{- end }}
+{{- end }}
+{{- range $service := $.Values.gateway.services }}
+{{- with $service.rateLimit }}
+# Per-source-IP rate limit for {{ $service.name }} (default rule). Traefik keeps one token bucket per router
+# (= per HTTPRoute match x entrypoint) and per client RemoteAddr; over the limit it answers 429.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: gateway-ratelimit-{{ $service.name }}
+  namespace: {{ $.Release.Name }}
+spec:
+  rateLimit:
+    average: {{ required "rateLimit.average is required" .average }}
+    period: {{ .period | default "1s" | quote }}
+    burst: {{ .burst | default .average }}
+---
+{{- end }}
+{{- range $rl := $service.rateLimitRules }}
+# Per-source-IP rate limit for {{ $service.name }}, paths matching {{ $rl.pathRegex | quote }}.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: gateway-ratelimit-{{ $service.name }}-{{ required "rateLimitRules[].name is required" $rl.name }}
+  namespace: {{ $.Release.Name }}
+spec:
+  rateLimit:
+    average: {{ required "rateLimitRules[].average is required" $rl.average }}
+    period: {{ $rl.period | default "1s" | quote }}
+    burst: {{ $rl.burst | default $rl.average }}
+---
+{{- end }}
+{{- end }}
+{{- with $.Values.gateway.rateLimitExemptSourceRanges }}
+{{- $ranges := . }}
+{{- range $service := $.Values.gateway.services }}
+{{- if and (has "web" ($service.protocols | default (list "web"))) (or $service.rateLimit $service.rateLimitRules) }}
+{{- $ref := first ($service.backendRefs | default (list dict)) }}
+# Cluster-internal callers (e.g. the portal backend calling the public host) bypass the rate limit:
+# this traefik CRD router matches the same hosts only for these RemoteAddr ranges and outranks every
+# HTTPRoute router (those top out around 10000 + 100 x path length). HTTPRoute cannot match on client IP.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: gateway-ratelimit-exempt-{{ $service.name }}
+  namespace: {{ $.Release.Name }}
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    - kind: Rule
+      match: ({{ range $i, $h := ($service.hostnames | default (list $service.hostname)) }}{{ if $i }} || {{ end }}Host(`{{ $h }}`){{ end }}) && ({{ range $i, $c := $ranges }}{{ if $i }} || {{ end }}ClientIP(`{{ $c }}`){{ end }})
+      priority: 1000000
+      services:
+        - name: {{ $ref.name | default $service.name }}
+          port: {{ $ref.port | default "80" }}
+---
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

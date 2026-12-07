@@ -8,15 +8,58 @@ externalSecret:
 
 gateway:
   enabled: true
+  # 클러스터 안(파드 대역) 호출은 속도 제한에서 뺀다 — 포탈 백엔드 등이 공개 주소로 부른다.
+  # HTTPRoute 는 출처 IP 로 고를 수 없어 같은 호스트의 traefik IngressRoute(ClientIP, 우선순위 최상)로 보낸다.
+  rateLimitExemptSourceRanges:
+  - 10.42.0.0/16
+  # 출처 IP 단위 속도 제한(traefik RateLimit 미들웨어, 2026-12-07 무인증 API 탐색 사건 후속).
+  # traefik 은 라우터(= HTTPRoute 매치 x 진입점 web/websecure)마다, 접속 IP(RemoteAddr)마다 버킷을 따로 둔다.
+  # 넘치면 429. 근거: traefik 접속 기록(Loki job=traefik-access, 12/07 10:08~16:27 KST)의 IP 당 최대 요청률.
   services:
   - name: seasonpass-api-service
     hostname: seasonpass.9c.gg
+    # 실측 IP 당 최대 33/분·14/초(185 IP). 11월 중순은 전체 요청이 지금의 ~12배였으므로 크게 잡는다.
+    rateLimit:
+      average: 600
+      period: 1m
+      burst: 200
+    rateLimitRules:
+    # 무인증 claim·claim-prev(남의 아바타 보상 강제 발동). 실측 IP 당 최대 4/분.
+    # 정규식은 끝을 고정하지 않는다(접두 일치) — Go 의 $ 는 끝 개행(%0A) 앞에서 안 맞지만 Starlette(Python) 는
+    # 맞아서, 끝을 고정하면 /api/user/claim%0A 로 이 규칙을 비켜 간다.
+    - name: claim
+      pathRegex: "^/api/user/claim"
+      average: 30
+      period: 1m
+      burst: 20
   - name: iap-backoffice
     hostnames:
     - iap-backoffice.9c.gg
   - name: iap-api
     hostnames:
     - iap-api.9c.gg
+    # 실측 IP 당 최대 200/분·12/초(베트남 이동통신 IP 하나가 /api/product 를 6시간 3,375회 — 통신사 NAT 로 보임).
+    # 클러스터 안 호출(포탈 파드)은 위 rateLimitExemptSourceRanges 로 빠지고 실측에서도 뺐다.
+    rateLimit:
+      average: 600
+      period: 1m
+      burst: 200
+    rateLimitRules:
+    # 정규식은 끝을 고정하지 않는다(접두 일치, %0A 우회 방지 — 위 claim 주석 참고).
+    # 12/07 공격은 분당 최대 77건, /api 와 /mainnet/api 둘 다 사용. 포탈 서버가 대신 부르는 호출은 클러스터 안이라 제외된다.
+    # 계정 탐색·무결제 지급 경로. 실측 IP 당 최대 4/분·4/10초·3/초(게임 클라, 58 IP).
+    - name: sensitive
+      pathRegex: "^(/mainnet)?/api/(mileage|purchase/(history|mileage|free|log)|redeem-codes)"
+      average: 10
+      period: 1m
+      burst: 6
+    # 유료 결제 영수증 제출·재시도·상태 조회 — 막히면 "돈은 냈는데 실패"가 되므로 넉넉히(통신사 NAT 뒤 여러 명 고려).
+    # 측정 구간엔 호출 없음.
+    - name: payment
+      pathRegex: "^(/mainnet)?/api/purchase/(request|retry|status)"
+      average: 30
+      period: 1m
+      burst: 20
   - name: ncboard
     hostnames:
     - ncboard.9c.gg
