@@ -146,6 +146,10 @@ seed:
 
 validator:
   count: 1
+  # (2026-12-07) 가스 가격 0 tx 스테이징 거절 핫픽스(NineChronicles.Headless #2788, 399 위). 끄기: env Headless__MinGasPrice=0.
+  image:
+    repository: planetariumhq/ninechronicles-headless
+    tag: "git-a64b16d0d3878b2ab1158296c45a82be7379573b"
 
   env:
   - name: Headless__AccessControlService__AccessControlServiceType
@@ -214,6 +218,10 @@ validator:
 
 remoteHeadless:
   count: 1
+  # (2026-12-07) 가스 가격 0 tx 스테이징 거절 핫픽스(NineChronicles.Headless #2788, 399 위). 끄기: env Headless__MinGasPrice=0.
+  image:
+    repository: planetariumhq/ninechronicles-headless
+    tag: "git-a64b16d0d3878b2ab1158296c45a82be7379573b"
   replicas: 1
 
   scheduledRestart:
