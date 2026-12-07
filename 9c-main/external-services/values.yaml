@@ -25,8 +25,10 @@ gateway:
       burst: 200
     rateLimitRules:
     # 무인증 claim·claim-prev(남의 아바타 보상 강제 발동). 실측 IP 당 최대 4/분.
+    # 정규식은 끝을 고정하지 않는다(접두 일치) — Go 의 $ 는 끝 개행(%0A) 앞에서 안 맞지만 Starlette(Python) 는
+    # 맞아서, 끝을 고정하면 /api/user/claim%0A 로 이 규칙을 비켜 간다.
     - name: claim
-      pathRegex: "^/api/user/claim(-prev)?(/.*)?$"
+      pathRegex: "^/api/user/claim"
       average: 30
       period: 1m
       burst: 20
@@ -43,13 +45,21 @@ gateway:
       period: 1m
       burst: 200
     rateLimitRules:
-    # 계정 탐색·무결제 지급 경로(12/07 공격: 분당 최대 77건, /api 와 /mainnet/api 둘 다 사용).
-    # 실측 IP 당 최대 4/분·4/10초·3/초(게임 클라, 58 IP). 포탈 서버가 대신 부르는 호출은 클러스터 안이라 제외된다.
+    # 정규식은 끝을 고정하지 않는다(접두 일치, %0A 우회 방지 — 위 claim 주석 참고).
+    # 12/07 공격은 분당 최대 77건, /api 와 /mainnet/api 둘 다 사용. 포탈 서버가 대신 부르는 호출은 클러스터 안이라 제외된다.
+    # 계정 탐색·무결제 지급 경로. 실측 IP 당 최대 4/분·4/10초·3/초(게임 클라, 58 IP).
     - name: sensitive
-      pathRegex: "^(/mainnet)?/api/(mileage|purchase/(history|mileage|free|status|request|retry|log)|redeem-codes)(/.*)?$"
+      pathRegex: "^(/mainnet)?/api/(mileage|purchase/(history|mileage|free|log)|redeem-codes)"
       average: 10
       period: 1m
       burst: 6
+    # 유료 결제 영수증 제출·재시도·상태 조회 — 막히면 "돈은 냈는데 실패"가 되므로 넉넉히(통신사 NAT 뒤 여러 명 고려).
+    # 측정 구간엔 호출 없음.
+    - name: payment
+      pathRegex: "^(/mainnet)?/api/purchase/(request|retry|status)"
+      average: 30
+      period: 1m
+      burst: 20
   - name: ncboard
     hostnames:
     - ncboard.9c.gg

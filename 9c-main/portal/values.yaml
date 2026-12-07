@@ -15,15 +15,17 @@ portalService:
   rateLimitExemptSourceRanges:
     - 10.42.0.0/16
   rateLimitRules:
-    # 로그인(모바일 ID 토큰·OAuth 콜백·런처 code/token)·출금·리딤. 실측 IP 당 최대 5/분·3/10초.
+    # 로그인(모바일 ID 토큰·OAuth 콜백·런처 code/token)·출금·리딤(포탈 리딤, IAP 리딤 코드 대리 호출).
+    # 실측 IP 당 최대 5/분·3/10초. 정규식은 끝을 고정하지 않는다(접두 일치 — 끝 개행 %0A 우회 방지).
+    # 토큰 갱신(/api/auth/refresh, /api/auth/mobile/refresh)·OAuth 시작은 기본 규칙.
     - name: sensitive
-      pathRegex: "^/api/(auth/(login|callback|code|token)|withdrawals|redeem)(/.*)?$"
+      pathRegex: "^/api/(auth/(login|callback|code|token)|withdrawals|redeem|rewards/redeem-code)"
       average: 20
       period: 1m
       burst: 10
     # SMS 발송·확인(Twilio 비용, 확인 코드 대입). 앱은 번호·계정당 하루 2회만 허용한다. 실측 구간엔 호출 없음.
     - name: sms
-      pathRegex: "^/api/auth/verification(/.*)?$"
+      pathRegex: "^/api/auth/verification"
       average: 6
       period: 1m
       burst: 3
