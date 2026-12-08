@@ -158,6 +158,10 @@ portalService:
     # 출금 휴먼 패스포트 필요점수(score >= 이 값). 미설정이면 포탈 기본값 1(9c-portal#1326).
     #   서버 런타임 env 라 값 변경은 sync 후 `rollout restart deploy/portal` 이 있어야 반영된다.
     PASSPORT_THRESHOLD: "0.5"
+    # 포인트샵 orphan 알림 제외(조사 끝난 externalRef, 쉼표 구분·정확히 일치). 9c-portal yang/shop-orphan-ack-refs
+    #   shop:internal-e2e-20260909-01 = 2026-09-09 인터널 E2E 시험 지급(포탈 주문 없음, 실제 유저 지급 아님).
+    #   알림 중복 억제가 메모리 보관이라 배포마다 1회 다시 올라왔다. 코드 배포 전에는 무시되는 env.
+    SHOP_ORPHAN_ACK_REFS: "shop:internal-e2e-20260909-01"
     # 메이플 GO 오픈 기념 미션 판정 게이트웨이 — 인터널은 스테이징 메이플 GO(9c-internal/maple-go). 9c-portal #1368
     MAPLE_GO_GATEWAY_URL: "http://v8-gateway.maple-go-internal.svc.cluster.local:3000"
     # 인터널 시험용 — 결제 미션 집계를 오늘(2026-11-16)부터 센다. prod 에는 두지 않는다(코드값 11/19 00:00 UTC).
