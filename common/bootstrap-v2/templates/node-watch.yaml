@@ -1,0 +1,118 @@
+{{- with .Values.nodeWatch }}
+{{- if .enabled }}
+# (2026-12-08) 노드 감시 DaemonSet. 우분투 unattended-upgrade 가 open-iscsi 를 올리며 iscsid 를 재시작해
+#   Longhorn iSCSI 세션이 끊겼고(커널 "rejecting I/O to offline device"·"Aborting journal") 오딘 rpc-1·validator-5 가
+#   RocksDB Input/output error 로 죽었다(체인 25분 정지). Longhorn CR 은 내내 attached/healthy 라 아무 알림도 없었다.
+#   그 뒤 Ready 노드에 `apt-mark hold open-iscsi libopeniscsiusr` 를 걸었다. 이 DaemonSet 이 노드마다 재서 Pushgateway 에 올린다:
+#   - 1분마다: iSCSI 세션 수(/sys/class/iscsi_session — 붙은 Longhorn 볼륨 수와 같아야 한다), kern.log 의 끊김 패턴 건수
+#   - 1시간마다: 필수 hold 가 그대로인지(새 노드 포함), hold 된 패키지에 저장소 새 판이 나왔는지(점검 창 잡기 용)
+#   판정은 grafana.yaml 의 node-watch-alerts 규칙이 한다. 마운트 읽기 전용 전환은 node-exporter 쪽(volume-readonly-alerts) 몫.
+# 노드 파일을 읽기만 한다: /var/lib/dpkg·/var/lib/apt·/var/log 를 읽기 전용으로 붙이고 nobody(+adm 그룹 — kern.log 가
+#   syslog:adm 640)로 돈다. 특권·chroot·apt/dpkg 실행·서비스 계정 토큰 없음.
+#   스크립트 본문은 files/node-watch.py(templates/ 밖이라 .Files 로 읽힌다 — 체크섬 주석도 여기서 계산).
+{{- $script := $.Files.Get "files/node-watch.py" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: node-watch
+  namespace: monitoring
+data:
+  node-watch.py: |
+{{ $script | indent 4 }}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-watch
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: node-watch
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # 죽은 노드(NotReady)의 파드가 롤링을 막지 않게 한 번에 바꾼다(fluent-bit 이 maxUnavailable=1 로 막혔던 함정).
+      maxUnavailable: 100%
+  template:
+    metadata:
+      labels:
+        app: node-watch
+      annotations:
+        checksum/script: {{ $script | sha256sum | trunc 16 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # 모든 노드(전용 taint 가 생겨도)에서 돈다 — 새 노드에 hold 가 없는 것도 잡는 게 목적이다.
+      tolerations:
+        - operator: Exists
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        # adm(4): 우분투 /var/log/kern.log 의 그룹(640). /var/log 의 다른 adm 로그도 읽을 수 있게 되지만 이 파드는
+        #   스크립트만 돌고 받는 포트·토큰이 없다.
+        supplementalGroups: [4]
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: watch
+          # 표준 라이브러리만 쓴다(mimir-index-lag 와 같은 이미지).
+          image: python:3.12.7-alpine3.20
+          command: ["python", "-I", "/script/node-watch.py"]
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: PUSHGATEWAY_URL
+              value: http://prometheus-prometheus-pushgateway.monitoring.svc.cluster.local:9091
+            - name: REQUIRED_HOLDS
+              value: {{ .requiredHolds | join " " | quote }}
+            - name: PKG_INTERVAL_SECONDS
+              value: {{ .pkgIntervalSeconds | default 3600 | quote }}
+            - name: TICK_SECONDS
+              value: {{ .tickSeconds | default 60 | quote }}
+            # 컨테이너의 /sys 는 노드 sysfs 다(iscsi_session 클래스는 네트워크 네임스페이스와 무관).
+            - name: ISCSI_SESSION_DIR
+              value: /sys/class/iscsi_session
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 5m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - name: script
+              mountPath: /script
+              readOnly: true
+            - name: dpkg
+              mountPath: /host/var/lib/dpkg
+              readOnly: true
+            - name: apt
+              mountPath: /host/var/lib/apt
+              readOnly: true
+            # kern.log 는 logrotate 가 이름을 바꾸고 새로 만든다 — 파일이 아니라 폴더를 붙여야 새 파일을 따라간다.
+            - name: log
+              mountPath: /host/var/log
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: node-watch
+        - name: dpkg
+          hostPath:
+            path: /var/lib/dpkg
+            type: Directory
+        - name: apt
+          hostPath:
+            path: /var/lib/apt
+            type: Directory
+        - name: log
+          hostPath:
+            path: /var/log
+            type: Directory
+{{- end }}
+{{- end }}

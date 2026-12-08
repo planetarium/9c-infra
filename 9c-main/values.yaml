@@ -265,6 +265,8 @@ pushgatewayIngress:
 grafanaAlerts:
   petpopSeasonAutomation: true
   clientTelemetry: true
+  # 헤드리스 디스크 I/O 오류(Loki)·블록 생성 정지(tip 지표) — grafana.yaml 의 headless-alerts.
+  headless: true
 
 # Longhorn 노드 디스크·볼륨 알림(grafana.yaml 의 longhorn-disk-alerts). 인터널은 상시 80% 넘는 디스크가 있어 켜지 않는다.
 #   excludeDisks: 높은 사용률이 평상시인 디스크 정규식 — 스냅샷 볼륨 하나를 꽉 채워 두는 전용 디스크(7일 내내 93%).
@@ -276,6 +278,21 @@ longhornDiskAlerts:
 #   prometheus.yaml 의 node-exporter-fs 수집 잡과 grafana.yaml 의 volume-readonly-alerts 를 함께 켠다.
 volumeReadOnlyAlerts:
   enabled: true
+
+# 노드 감시 DaemonSet(templates/node-watch.yaml + files/node-watch.py → Pushgateway, grafana.yaml 의 node-watch-alerts).
+#   1분마다 iSCSI 세션 수·kern.log 끊김 패턴, 1시간마다 hold 패키지·새 판. 노드 파일을 읽기만 한다.
+#   requiredHolds: 모든 Ready 노드에서 hold 돼 있어야 하는 패키지. open-iscsi 는 자동 업데이트가 iscsid 를 재시작해
+#   Longhorn 볼륨을 끊는다(2026-12-08 오딘 정지). 판올림은 점검 창에서 노드를 비우고 수동으로.
+nodeWatch:
+  enabled: true
+  requiredHolds:
+    - open-iscsi
+    - libopeniscsiusr
+  pkgIntervalSeconds: 3600
+  tickSeconds: 60
+  # apt 목록 낡음 알림에서 뺄 노드(정규식). baremetal-1 은 APT::Periodic 자동 갱신·자동 판올림을 꺼 두어
+  #   목록이 2025-06 그대로다(2026-12-08 확인) — 자동 판올림 위험은 없고, 새 판 안내는 다른 노드 목록으로 나온다.
+  aptListsStaleExclude: 9c-main-baremetal-1
 
 # mimir(9cscan) 색인 지연 감시(templates/mimir-index-lag.yaml + grafana.yaml 의 mimir-index-alerts).
 #   색인 워커는 pt2 docker 라 클러스터 밖이다. 여기서는 mimir-gql 의 색인 블록과 rpc tip 만 잰다.
