@@ -140,7 +140,10 @@ portalService:
     #   + 시즌패스 구매 미션 3종 12월까지(#1388). DB 커플링 없음.
     # (2026-12-07) → internal-76c35571: 메이플 GO 오픈 미션 기간 12/10 – 12/30(UTC) + `/earn#Play?mission=` 미션 딥링크(9c-portal #1390).
     #   DB 커플링 없음. 인터널은 아래 MAPLE_GO_MISSION_STARTS_AT(11/16)로 결제 집계 시작이 그대로 앞당겨져 있다.
-    tag: "internal-74edc48ee486990e43c6b6bd38c2ae2e9696ad82"
+    # (2026-12-08) → internal-74edc48e: reward 보상 내역 인덱스 스키마(9c-portal #1393, 런타임 변화 없음).
+    # (2026-12-08) → internal-250d868e: 포인트샵 orphan 알림을 SHOP_ORPHAN_ACK_REFS 로 제외(9c-portal #1395). DB 커플링 없음.
+    #   백오피스는 apps/backoffice 변경이 없어 74edc48e 그대로.
+    tag: "internal-250d868e272f97c0bca973726a068cbb46f4f69d"
     pullPolicy: Always
   externalSecret:
     enabled: true
