@@ -475,6 +475,260 @@ spec:
                     annotations:
                       summary: '{{`{{ "{{" }} $labels.network {{ "}}" }}`}} mimir 색인 지연 측정이 30분 넘게 성공하지 못했다 — mimir-gql 또는 rpc 응답 불가, 혹은 monitoring/mimir-index-lag CronJob 정지'
               {{- end }}
+              {{- if ((.Values.grafanaAlerts).headless) }}
+              # (2026-12-08) 헤드리스 디스크 I/O 오류·블록 생성 정지. 12/8 open-iscsi 자동 업데이트로 Longhorn iSCSI 가
+              #   끊겨 오딘 rpc-1(15:32)·validator-5(15:43)가 RocksDB Input/output error 로 죽고 체인이 25분 멈췄는데,
+              #   첫 알림이 15:48 PagerDuty(rpc-1 죽고 16분 뒤)였고 "블록 정지"를 직접 말하는 알림은 없었다.
+              - orgId: 1
+                name: headless-alerts
+                folder: Headless
+                interval: 1m
+                rules:
+                  # Loki(헤드리스는 Error/Fatal 만 수집, job=fluentbit). 12/8 이전 13일 동안 0건이라 1건이면 울린다.
+                  #   12/8 에 있었다면 rpc-1 은 15:33~34 에 울렸다.
+                  - uid: headless-disk-io-error
+                    title: Headless Disk I/O Error
+                    noDataState: OK
+                    execErrState: Error
+                    condition: C
+                    data:
+                      - refId: A
+                        relativeTimeRange: { from: 300, to: 0 }
+                        datasourceUid: fei5kwo4d39j4a
+                        model:
+                          expr: 'sum by (namespace, container) (count_over_time({job="fluentbit", namespace=~"odin|heimdall"} |~ "Input/output error|Read-only file system" [5m]))'
+                          queryType: instant
+                      - refId: C
+                        datasourceUid: __expr__
+                        model:
+                          type: threshold
+                          expression: A
+                          conditions:
+                            - evaluator: { type: gt, params: [0] }
+                    for: 0s
+                    labels:
+                      severity: critical
+                      service: headless
+                    notification_settings:
+                      receiver: Slack (devops-alert)
+                    annotations:
+                      summary: '{{`{{ "{{" }} $labels.namespace {{ "}}" }}`}}/{{`{{ "{{" }} $labels.container {{ "}}" }}`}} 헤드리스가 5분 동안 디스크 I/O 오류를 {{`{{ "{{" }} printf "%.0f" $values.A.Value {{ "}}" }}`}}건 찍었다 — 노드 커널 로그(rejecting I/O to offline device·Aborting journal)와 iscsid 재시작부터 본다(infra-ops platform-troubleshooting "open-iscsi")'
+                  # 네트워크별로 수집되는 헤드리스(rpc·validator) 중 3분 동안 가장 많이 오른 노드도 3블록 미만이면 정지.
+                  #   평소 3분에 약 22블록(8초 블록). 지표가 통째로 사라진 네트워크도 0 으로 잡혀 울린다(or 뒤 vector(0)).
+                  #   12/8 재현: 정지 약 15:43 → 3블록 미만 15:47 → 15:48~49 에 울린다. 최근 14일에 그 밖의 정지 구간은 없었다
+              #   (12/4 15:24~38 은 Prometheus 자체 수집 공백 — 그때는 데이터소스 오류로 뜬다).
+                  - uid: chain-block-production-halted
+                    title: Chain Block Production Halted
+                    noDataState: Alerting
+                    execErrState: Error
+                    condition: C
+                    data:
+                      - refId: A
+                        relativeTimeRange: { from: 600, to: 0 }
+                        datasourceUid: prometheus
+                        model:
+                          expr: 'max by (network) (label_replace(max_over_time(ninechronicles_tip_index{job="scrape-headlesses",group=~"(odin|heimdall)-.*"}[3m]) - min_over_time(ninechronicles_tip_index{job="scrape-headlesses",group=~"(odin|heimdall)-.*"}[3m]), "network", "$1", "group", "(odin|heimdall)-.*")) or on (network) label_replace(vector(0), "network", "odin", "", "") or on (network) label_replace(vector(0), "network", "heimdall", "", "")'
+                          instant: true
+                      - refId: C
+                        datasourceUid: __expr__
+                        model:
+                          type: threshold
+                          expression: A
+                          conditions:
+                            - evaluator: { type: lt, params: [3] }
+                    for: 1m
+                    labels:
+                      severity: critical
+                      service: headless
+                    notification_settings:
+                      receiver: Slack (devops-alert)
+                    annotations:
+                      summary: '{{`{{ "{{" }} $labels.network {{ "}}" }}`}} 블록 생성이 멈췄다 — 수집되는 헤드리스 중 최근 3분 동안 가장 많이 오른 노드가 {{`{{ "{{" }} printf "%.0f" $values.A.Value {{ "}}" }}`}}블록(평소 약 22). validator 로그·노드 디스크(I/O 오류)부터 본다. 0 이면 tip 지표 자체가 안 들어오는 경우도 포함'
+              {{- end }}
+              {{- if (.Values.nodeWatch).enabled }}
+              # (2026-12-08) 노드 감시(templates/node-watch.yaml DaemonSet 이 Pushgateway 에 올린다, job=node-watch).
+              #   Pushgateway 값은 만료되지 않아 지운 노드도 남는다 — 지금 Ready 인 노드(KSM)와 맞춰서만 본다.
+              - orgId: 1
+                name: node-watch-alerts
+                folder: Node Watch
+                interval: 1m
+                rules:
+                  # 붙은 Longhorn 볼륨(attached) 수보다 iSCSI 세션이 적다 = 세션이 끊겼다. 평소엔 노드마다 정확히 같다
+                  #   (12/8 실측: 7개 노드 모두 세션 수 = running 엔진 수). Longhorn CR 은 이때도 healthy 라 이게 유일한 신호다.
+                  #   측정이 5분 안에 올라온 노드만 본다(낡은 값은 node-watch-stale 몫).
+                  - uid: node-iscsi-session-missing
+                    title: Node iSCSI Session Missing
+                    noDataState: OK
+                    execErrState: Error
+                    condition: C
+                    data:
+                      - refId: A
+                        relativeTimeRange: { from: 600, to: 0 }
+                        datasourceUid: prometheus
+                        model:
+                          expr: '(count by (node) (max by (node, volume) (longhorn_volume_state == 2)) - on (node) label_replace(max by (instance) (node_iscsi_sessions{job="node-watch"}), "node", "$1", "instance", "(.*)")) and on (node) label_replace(time() - max by (instance) (node_watch_last_success_timestamp_seconds{job="node-watch"}) < 300, "node", "$1", "instance", "(.*)")'
+                          instant: true
+                      - refId: C
+                        datasourceUid: __expr__
+                        model:
+                          type: threshold
+                          expression: A
+                          conditions:
+                            - evaluator: { type: gt, params: [0] }
+                    for: 3m
+                    labels:
+                      severity: critical
+                      service: node
+                    notification_settings:
+                      receiver: Slack (devops-alert)
+                    annotations:
+                      summary: '{{`{{ "{{" }} $labels.node {{ "}}" }}`}} 에 붙은 Longhorn 볼륨보다 iSCSI 세션이 {{`{{ "{{" }} printf "%.0f" $values.A.Value {{ "}}" }}`}}개 적다 — 세션이 끊겨 그 볼륨을 쓰는 파드가 I/O 오류를 낼 수 있다(Longhorn 화면은 healthy 로 보임). iscsid 재시작·open-iscsi 판올림 여부부터 본다(infra-ops platform-troubleshooting "open-iscsi")'
+                  # kern.log 에 디스크 끊김 줄이 새로 찍혔다(오프라인 장치 I/O 거부·iSCSI 세션 포기·ext4 저널 중단·ext4 오류·ro 재마운트).
+                  #   감시를 시작한 뒤 새로 찍힌 줄만 센다. 평소에는 0 이라 1건이면 울린다.
+                  - uid: node-kernel-disk-error
+                    title: Node Kernel Disk Error
+                    noDataState: OK
+                    execErrState: Error
+                    condition: C
+                    data:
+                      - refId: A
+                        relativeTimeRange: { from: 600, to: 0 }
+                        datasourceUid: prometheus
+                        model:
+                          expr: 'sum by (instance, pattern) (increase(node_kernel_log_matches_total{job="node-watch"}[5m]))'
+                          instant: true
+                      - refId: C
+                        datasourceUid: __expr__
+                        model:
+                          type: threshold
+                          expression: A
+                          conditions:
+                            - evaluator: { type: gt, params: [0] }
+                    for: 0s
+                    labels:
+                      severity: critical
+                      service: node
+                    notification_settings:
+                      receiver: Slack (devops-alert)
+                    annotations:
+                      summary: '{{`{{ "{{" }} $labels.instance {{ "}}" }}`}} 커널 로그에 디스크 끊김({{`{{ "{{" }} $labels.pattern {{ "}}" }}`}}) 줄이 5분 동안 새로 찍혔다 — 그 노드 헤드리스·DB 파드의 I/O 오류를 확인하고 iscsid·open-iscsi 판올림 여부를 본다. umount 때의 EIO 는 오프라인 장치 탓이라 곧 데이터 손상을 뜻하지는 않는다'
+                  # 필수 hold(open-iscsi 등)가 풀렸거나, hold 없이 새로 들어온 노드.
+                  - uid: node-pkg-hold-missing
+                    title: Node Package Hold Missing
+                    noDataState: OK
+                    execErrState: Error
+                    condition: C
+                    data:
+                      - refId: A
+                        relativeTimeRange: { from: 600, to: 0 }
+                        datasourceUid: prometheus
+                        model:
+                          expr: 'min by (instance, package) (node_pkg_held{job="node-watch",required="true"}) and on (instance) label_replace(kube_node_status_condition{condition="Ready",status="true"} == 1, "instance", "$1", "node", "(.*)")'
+                          instant: true
+                      - refId: C
+                        datasourceUid: __expr__
+                        model:
+                          type: threshold
+                          expression: A
+                          conditions:
+                            - evaluator: { type: lt, params: [1] }
+                    for: 10m
+                    labels:
+                      severity: warning
+                      service: node
+                    notification_settings:
+                      receiver: Slack (devops-alert)
+                    annotations:
+                      summary: '{{`{{ "{{" }} $labels.instance {{ "}}" }}`}} 에서 {{`{{ "{{" }} $labels.package {{ "}}" }}`}} 가 hold 돼 있지 않다 — 자동 업데이트가 올리면 iscsid 재시작으로 Longhorn 볼륨이 끊긴다. 노드에서 apt-mark hold 필요(infra-ops platform-troubleshooting "open-iscsi")'
+                  # hold 한 패키지에 저장소 새 판이 나왔다 — 점검 창을 잡아 노드를 비우고 수동으로 올리라는 안내.
+                  #   같은 판은 72시간마다 한 번만 다시 알린다.
+                  - uid: node-pkg-held-upgrade-available
+                    title: Held Package Upgrade Available
+                    noDataState: OK
+                    execErrState: Error
+                    condition: C
+                    data:
+                      - refId: A
+                        relativeTimeRange: { from: 600, to: 0 }
+                        datasourceUid: prometheus
+                        model:
+                          expr: 'count by (package, candidate) ((node_pkg_upgrade_available{job="node-watch",held="true"} == 1) and on (instance) label_replace(kube_node_status_condition{condition="Ready",status="true"} == 1, "instance", "$1", "node", "(.*)"))'
+                          instant: true
+                      - refId: C
+                        datasourceUid: __expr__
+                        model:
+                          type: threshold
+                          expression: A
+                          conditions:
+                            - evaluator: { type: gt, params: [0] }
+                    for: 5m
+                    labels:
+                      severity: info
+                      service: node
+                    notification_settings:
+                      receiver: Slack (devops-alert)
+                      repeat_interval: 72h
+                    annotations:
+                      summary: 'hold 한 {{`{{ "{{" }} $labels.package {{ "}}" }}`}} 의 새 판 {{`{{ "{{" }} $labels.candidate {{ "}}" }}`}} 가 나왔다(해당 노드 {{`{{ "{{" }} printf "%.0f" $values.A.Value {{ "}}" }}`}}대) — 급하지 않다. 점검 창을 잡아 노드를 비우고 한 대씩 수동으로 올린다(iscsid 재시작이 Longhorn 볼륨을 끊는다)'
+                  # 감시 자체의 dead-man's switch: Ready 노드인데 15분 넘게 측정이 없거나(새 노드에 파드가 안 뜬 경우 포함),
+                  #   패키지 측정이 3시간 넘게 실패하거나, kern.log 를 못 읽는다.
+                  - uid: node-watch-stale
+                    title: Node Watch Not Reporting
+                    noDataState: OK
+                    execErrState: Error
+                    condition: C
+                    data:
+                      - refId: A
+                        relativeTimeRange: { from: 600, to: 0 }
+                        datasourceUid: prometheus
+                        model:
+                          expr: 'label_replace(kube_node_status_condition{condition="Ready",status="true"} == 1, "instance", "$1", "node", "(.*)") unless on (instance) ((time() - node_watch_last_success_timestamp_seconds{job="node-watch"} < 900) and on (instance) (time() - node_pkg_last_success_timestamp_seconds{job="node-watch"} < 10800) and on (instance) (node_kernel_log_readable{job="node-watch"} == 1))'
+                          instant: true
+                      - refId: C
+                        datasourceUid: __expr__
+                        model:
+                          type: threshold
+                          expression: A
+                          conditions:
+                            - evaluator: { type: gt, params: [0] }
+                    for: 15m
+                    labels:
+                      severity: warning
+                      service: node
+                    notification_settings:
+                      receiver: Slack (devops-alert)
+                    annotations:
+                      summary: '{{`{{ "{{" }} $labels.instance {{ "}}" }}`}} 의 노드 감시(iSCSI 세션·커널 로그·hold 패키지)가 멈췄거나 일부를 못 읽는다 — monitoring/node-watch 파드 상태·로그를 본다'
+                  # 노드의 apt 목록이 7일 넘게 갱신되지 않으면 새 판 안내가 조용히 멈춘다.
+                  #   자동 갱신을 일부러 끈 노드(nodeWatch.aptListsStaleExclude)는 뺀다 — 그 노드는 자동 판올림 위험도 없다.
+                  - uid: node-pkg-apt-lists-stale
+                    title: Node apt Lists Stale
+                    noDataState: OK
+                    execErrState: Error
+                    condition: C
+                    data:
+                      - refId: A
+                        relativeTimeRange: { from: 600, to: 0 }
+                        datasourceUid: prometheus
+                        model:
+                          expr: '(time() - max by (instance) (node_pkg_apt_last_update_timestamp_seconds{job="node-watch",instance!~"{{ (.Values.nodeWatch).aptListsStaleExclude | default "^$" }}"})) / 86400 and on (instance) label_replace(kube_node_status_condition{condition="Ready",status="true"} == 1, "instance", "$1", "node", "(.*)")'
+                          instant: true
+                      - refId: C
+                        datasourceUid: __expr__
+                        model:
+                          type: threshold
+                          expression: A
+                          conditions:
+                            - evaluator: { type: gt, params: [7] }
+                    for: 1h
+                    labels:
+                      severity: warning
+                      service: node
+                    notification_settings:
+                      receiver: Slack (devops-alert)
+                    annotations:
+                      summary: '{{`{{ "{{" }} $labels.instance {{ "}}" }}`}} 의 apt 목록이 {{`{{ "{{" }} printf "%.0f" $values.A.Value {{ "}}" }}`}}일째 갱신되지 않았다 — hold 패키지 새 판 안내가 이 노드에서는 멈춘다(apt-daily.timer 확인)'
+              {{- end }}
               {{- if ((.Values.grafanaAlerts).clientTelemetry) }}
               # (2026-11-23) 클라이언트 운영 지표(telemetry 서비스). 믹스패널을 대신해 클라이언트가 보내는 실패 건수를 본다.
               - orgId: 1
