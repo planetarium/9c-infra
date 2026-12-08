@@ -84,7 +84,7 @@ portalService:
     # (2026-12-07) → main-5f548cda: 보안 핫픽스(9c-portal #1392) — 모바일 구글·애플 로그인 aud/iss 검증, 브릿지 처리 API 키(미설정=log),
     #   대표 아바타 소유 확인, 토큰·서명 로그 가림, 백오피스 자동 등록 도메인 정확 일치·옵스 승인 상한(미설정). DB 커플링 없음.
     #   로그인 막히면 env MOBILE_ID_TOKEN_AUDIENCE_MODE=log.
-    tag: main-5f548cda31ab2088a052d83997a349cc70bd6ad3
+    tag: main-3e3d1bfe45597b6f9e2ca398023b13add4f3ba06
     pullPolicy: Always
   externalSecret:
     enabled: true
@@ -157,7 +157,7 @@ backofficeService:
     # (2026-12-07) → main-5f548cda: 보안 핫픽스(9c-portal #1392) — 모바일 구글·애플 로그인 aud/iss 검증, 브릿지 처리 API 키(미설정=log),
     #   대표 아바타 소유 확인, 토큰·서명 로그 가림, 백오피스 자동 등록 도메인 정확 일치·옵스 승인 상한(미설정). DB 커플링 없음.
     #   로그인 막히면 env MOBILE_ID_TOKEN_AUDIENCE_MODE=log.
-    tag: main-5f548cda31ab2088a052d83997a349cc70bd6ad3
+    tag: main-3e3d1bfe45597b6f9e2ca398023b13add4f3ba06
     pullPolicy: Always
   externalSecret:
     enabled: true
