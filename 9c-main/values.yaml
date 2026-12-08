@@ -272,6 +272,11 @@ longhornDiskAlerts:
   enabled: true
   excludeDisks: odin-snapshot-baremetal
 
+# 노드 파일시스템(ext4·xfs) 읽기 전용 전환 알림 — Longhorn iSCSI 끊김·ext4 저널 중단(12/8 오딘 정지).
+#   prometheus.yaml 의 node-exporter-fs 수집 잡과 grafana.yaml 의 volume-readonly-alerts 를 함께 켠다.
+volumeReadOnlyAlerts:
+  enabled: true
+
 # mimir(9cscan) 색인 지연 감시(templates/mimir-index-lag.yaml + grafana.yaml 의 mimir-index-alerts).
 #   색인 워커는 pt2 docker 라 클러스터 밖이다. 여기서는 mimir-gql 의 색인 블록과 rpc tip 만 잰다.
 mimirIndexLag:
