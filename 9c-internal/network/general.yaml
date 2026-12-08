@@ -52,13 +52,13 @@ arenaService:
   image:
     repository: planetariumhq/arena-service
     pullPolicy: Always
-    tag: "git-88cf2e4fcd0ad10f264ac51d9c87ab35e92fba69"
+    tag: "git-7b423fa34587f0ac0f480eee9c3538eedd788588"
 
   backoffice:
     image:
       repository: planetariumhq/arena-service-backoffice
       pullPolicy: Always
-      tag: "git-88cf2e4fcd0ad10f264ac51d9c87ab35e92fba69"
+      tag: "git-7b423fa34587f0ac0f480eee9c3538eedd788588"
 
 mimir:
   gql:
