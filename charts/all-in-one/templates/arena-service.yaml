@@ -26,6 +26,14 @@ spec:
           {{- end }}
           ports:
             - containerPort: 8080
+          # 시작 시 DB 마이그레이션(ArenaService #197) 동안·실패 시 준비 안 됨 → 롤링 업데이트가 옛 파드를 유지한다
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
           env:
             - name: ConnectionStrings__DefaultConnection
               valueFrom:
