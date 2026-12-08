@@ -37,6 +37,15 @@ spec:
             - operator: Exists
         pushgateway:
           enabled: false
+        {{- if (.Values.volumeReadOnlyAlerts).enabled }}
+        # (2026-12-08) 차트 27.6.0 기본 node-exporter v1.9.0 은 mountinfo 의 마운트별 옵션만 봐서, ext4 저널 중단처럼
+        #   커널이 수퍼블록만 읽기 전용으로 바꾸면 node_filesystem_readonly 가 0 으로 남는다. v1.10.0(#3387)부터 수퍼 옵션
+        #   ro, v1.12.0(#3717)부터 emergency_ro 도 본다. 차트 기본 node-exporter 가 v1.12 이상이 되면 이 블록을 지운다.
+        #   (위 nodeExporter: 키는 이 차트에서 하위 차트로 전달되지 않는다 — 라이브 tolerations 는 차트 기본값)
+        prometheus-node-exporter:
+          image:
+            tag: v1.12.1
+        {{- end }}
         server:
           enabled: true
           persistentVolume:
@@ -97,6 +106,41 @@ spec:
                 static_configs:
                   - targets:
                     - traefik.traefik.svc.cluster.local:39100
+              {{- if (.Values.volumeReadOnlyAlerts).enabled }}
+              # (2026-12-08) 노드 파일시스템 읽기 전용 전환만 수집 — grafana.yaml 의 volume-readonly-alerts 용.
+              #   node-exporter 는 hostNetwork 로 노드 IP:9100 에서 듣는다. kubelet 잡처럼 API 서버 노드 프록시(포트 지정)로 읽는다
+              #   — 이 SA 는 nodes/proxy 권한만 있고 pods/proxy 는 없다.
+              #   Longhorn 볼륨은 node-exporter 가 statfs 를 못 해도(permission denied) readonly 는 mountinfo 옵션에서 나온다.
+              #   파드별 마운트(/var/lib/kubelet/pods/…)는 같은 장치의 CSI globalmount 와 겹쳐 버린다.
+              - job_name: 'node-exporter-fs'
+                scheme: https
+                bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+                tls_config:
+                  ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+                  insecure_skip_verify: true
+                kubernetes_sd_configs:
+                  - role: node
+                relabel_configs:
+                  - source_labels: [__meta_kubernetes_node_name]
+                    target_label: node
+                  - source_labels: [__meta_kubernetes_node_name]
+                    target_label: instance
+                  - target_label: __address__
+                    replacement: kubernetes.default.svc:443
+                  - source_labels: [__meta_kubernetes_node_name]
+                    regex: (.+)
+                    target_label: __metrics_path__
+                    replacement: /api/v1/nodes/${1}:9100/proxy/metrics
+                metric_relabel_configs:
+                  - source_labels: [__name__, fstype]
+                    regex: 'node_filesystem_readonly;(ext4|xfs)'
+                    action: keep
+                  - source_labels: [mountpoint]
+                    regex: '/var/lib/kubelet/pods/.*'
+                    action: drop
+                  - regex: device_error
+                    action: labeldrop
+              {{- end }}
               {{- with .Values.prometheus.server.extraScrapeConfigs }}
                 {{- toYaml . | nindent 14 }}
               {{- end }}
