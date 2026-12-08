@@ -40,7 +40,8 @@ spec:
         {{- if (.Values.volumeReadOnlyAlerts).enabled }}
         # (2026-12-08) 차트 27.6.0 기본 node-exporter v1.9.0 은 mountinfo 의 마운트별 옵션만 봐서, ext4 저널 중단처럼
         #   커널이 수퍼블록만 읽기 전용으로 바꾸면 node_filesystem_readonly 가 0 으로 남는다. v1.10.0(#3387)부터 수퍼 옵션
-        #   ro·emergency_ro 도 본다. (위 nodeExporter: 키는 이 차트에서 하위 차트로 전달되지 않는다 — 라이브 tolerations 는 차트 기본값)
+        #   ro, v1.12.0(#3717)부터 emergency_ro 도 본다. 차트 기본 node-exporter 가 v1.12 이상이 되면 이 블록을 지운다.
+        #   (위 nodeExporter: 키는 이 차트에서 하위 차트로 전달되지 않는다 — 라이브 tolerations 는 차트 기본값)
         prometheus-node-exporter:
           image:
             tag: v1.12.1

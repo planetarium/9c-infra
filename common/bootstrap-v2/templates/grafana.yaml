@@ -802,7 +802,7 @@ spec:
               # (2026-12-08) 노드 파일시스템 읽기 전용 전환. 12/8 오딘 정지: 자동 업데이트(open-iscsi)가 iscsid 를 재시작해
               #   Longhorn iSCSI 세션이 끊기자 ext4 저널이 중단되고 읽기 전용으로 바뀌었는데, Longhorn CR 은 attached/healthy 그대로라
               #   어떤 알림도 울리지 않았다(rpc-1 15:32, validator-5 15:43 → 블록 정지). 마운트가 ro 로 바뀌는 것을 노드에서 직접 본다.
-              #   수집은 prometheus.yaml 의 node-exporter-fs 잡(같은 값으로 켠다, node-exporter v1.10+ 필요). 12/8 기준 정상 시 ro 인
+              #   수집은 prometheus.yaml 의 node-exporter-fs 잡(같은 값으로 켠다, node-exporter v1.12+ 필요). 12/8 기준 정상 시 ro 인
               #   ext4·xfs 마운트 0건. 볼륨이 떨어지면 시계열이 사라지므로 noDataState OK — 대신 수집 실패는 아래 짝 규칙이 본다.
               - orgId: 1
                 name: volume-readonly-alerts
@@ -834,8 +834,9 @@ spec:
                       receiver: Slack (devops-alert)
                     annotations:
                       summary: '노드 {{`{{ "{{" }} $labels.node {{ "}}" }}`}} 의 {{`{{ "{{" }} $labels.device {{ "}}" }}`}} 가 읽기 전용으로 바뀜 — 쓰는 파드는 I/O 오류로 죽는다. Longhorn 이 healthy 라도 믿지 말고 노드 커널 로그(EXT4-fs error·Aborting journal·rejecting I/O to offline device)와 /sys/class/iscsi_session, apt history(open-iscsi) 확인. Longhorn 볼륨이면 그 StatefulSet 을 0 → 볼륨 detached 확인 → 1 로 재연결(12/8 복구 절차)'
-                  # 위 규칙은 수집이 끊겨도 조용하다(noDataState OK). Ready 노드 중 node-exporter-fs 수집이 안 되는 노드 수를 본다.
-                  #   KSM 지표가 없으면 이 규칙도 데이터 없음 — 그때는 다른 알림이 먼저 울린다.
+                  # 위 규칙은 수집이 끊겨도 조용하다(noDataState OK). Ready 인데 readonly 시계열이 하나도 없는 노드를 본다 — 모든 노드에
+                  #   루트 xfs/ext4 가 있으므로 수집 실패(up=0)와 수집은 됐는데 지표가 빈 경우(수집기 오류·판 변경으로 keep 에 안 걸림)를 함께 잡는다.
+                  #   정상이면 데이터 없음(OK). KSM 지표가 없으면 이 규칙도 데이터 없음 — 그때는 다른 알림이 먼저 울린다.
                   - uid: node-filesystem-readonly-scrape-down
                     title: Node Filesystem Read-Only Check Down
                     noDataState: OK
@@ -845,7 +846,7 @@ spec:
                         relativeTimeRange: { from: 600, to: 0 }
                         datasourceUid: prometheus
                         model:
-                          expr: 'count(kube_node_status_condition{condition="Ready",status="true"} == 1) - (count(up{job="node-exporter-fs"} == 1 and on (node) (kube_node_status_condition{condition="Ready",status="true"} == 1)) or vector(0))'
+                          expr: 'max by (node) (kube_node_status_condition{condition="Ready",status="true"} == 1) unless on (node) count by (node) (node_filesystem_readonly{job="node-exporter-fs"})'
                           instant: true
                       - refId: C
                         datasourceUid: __expr__
@@ -860,7 +861,7 @@ spec:
                     notification_settings:
                       receiver: Slack (devops-alert)
                     annotations:
-                      summary: 'Ready 노드 {{`{{ "{{" }} printf "%.0f" $values.A.Value {{ "}}" }}`}}대의 node-exporter 를 읽지 못함 — 그 노드의 볼륨 읽기 전용 전환(ext4 저널 중단) 알림이 꺼진 상태. up{job="node-exporter-fs"} 와 node-exporter 파드, API 서버 노드 프록시(:9100) 확인'
+                      summary: 'Ready 노드 {{`{{ "{{" }} $labels.node {{ "}}" }}`}} 의 파일시스템 읽기 전용 지표가 없음(node-exporter 를 읽지 못하거나 지표가 빔) — 그 노드의 볼륨 읽기 전용 전환(ext4 저널 중단) 알림이 꺼진 상태. up{job="node-exporter-fs"} 와 node-exporter 파드, API 서버 노드 프록시(:9100) 확인'
               {{- end }}
         persistence:
           enabled: true
