@@ -7,8 +7,8 @@ imagePullSecret:
 rosterSync:
   enabled: true
   image:
-    # maple-go e61a946b — 게시판 serverVersion 1f137c1507193e · MSN 원천을 MSU Open API 랭킹으로(maple-go !877, 2026-12-07 손으로 구움)
-    tag: git-e61a946b8b6fc9dd1a8cbe53902db54489a3dd96
+    # maple-go 83150b8f — 게시판 serverVersion 0ce4387cedbb9f · Open API 직업 이름 · 번역(f1820195f) 포함(2026-12-09 손으로 구움 — 동글이 원천 6c8c53d1 이 credentials 링크로 막힘)
+    tag: git-83150b8fa4336f399d2ab140cc4ab2ec7e9dde0c
 
 # 9C 포탈 미션용 v8-gateway — 포탈이 메이플 GO 어드민 RPC adminPortalMission 을 부른다(maple-go !834, 9c-portal #1367).
 #   오픈(2026-11-19)용 새 verse(…0002, maple-go .env.prod). 토큰은 maple-go/prod 의 V8_ACCESS_TOKEN.
