@@ -1,5 +1,5 @@
 global:
-  appProtocolVersion: "200510/eE394bb942fa7c2d807C170C7Db7F26cb3EA037F/MEQCIGJ7PywJ.NZgAZCs4uazFMZPRQfwG19SCvMSAVYdpWtDAiAYrunIJSexLAAP.HXLwb+uSjaccgOSbsZ.7K.yyU+hgA==/ZHU5OnRpbWVzdGFtcHUxMDoyMDI2LTExLTIzZQ=="
+  appProtocolVersion: "200511/eE394bb942fa7c2d807C170C7Db7F26cb3EA037F/MEQCICFef6r.nOwSigo8jl9JcCGOKBwK2HHRNcoN2DODkn+ZAiBRZ8PfK0ptMTidS2T8Fwsboj1XdZAmbXO4+kKWsIBrzg==/ZHU5OnRpbWVzdGFtcHUxMDoyMDI2LTEyLTA5ZQ=="
   validatorPath: "heimdall-validator-1.nine-chronicles.com"
   genesisBlockPath: "https://planets.nine-chronicles.com/planets/0x000000000001/genesis"
   trustedAppProtocolVersionSigner: "031c5b9cb11b1cc07f8530599fa32338967e41cb364cca552a34ad2157ccb237bf"
