@@ -467,7 +467,8 @@ iap:
       # (2026-11-21) → git-b1a6cab9: #505 요청당 Session — DB 커넥션 누수(11/21 01:36 풀 고갈) 수정.
       #   b533b733 이후 api 코드 차이는 #505 와 shared/validator/web.py 타입 표기뿐(#501~#504 는 worker·테스트).
       # (2026-12-09) → git-c3d3503: #509 운영 차단 목록(API_BANNED_ADDRESSES) — c7742f7 위 1커밋.
-      tag: "git-c3d3503d1b506a9a34c90a25d32492597bc6fa53"
+      # (2026-12-09) → git-d50eeda: #510 차단 목록은 /free·/mileage 에만(유료 결제 /request 는 허용).
+      tag: "git-d50eeda11d84c40c2a7284dfe866158202ea6122"
     # 차트 iap-api.yaml 이 API_* 고정 env 뒤에 그대로 붙인다(iap.api.env 는 다른 용도의 기존 키라 extraEnv).
     extraEnv:
       - name: API_BANNED_ADDRESSES
