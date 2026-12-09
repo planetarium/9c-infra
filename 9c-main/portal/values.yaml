@@ -84,7 +84,9 @@ portalService:
     # (2026-12-07) → main-5f548cda: 보안 핫픽스(9c-portal #1392) — 모바일 구글·애플 로그인 aud/iss 검증, 브릿지 처리 API 키(미설정=log),
     #   대표 아바타 소유 확인, 토큰·서명 로그 가림, 백오피스 자동 등록 도메인 정확 일치·옵스 승인 상한(미설정). DB 커플링 없음.
     #   로그인 막히면 env MOBILE_ID_TOKEN_AUDIENCE_MODE=log.
-    tag: main-3e3d1bfe45597b6f9e2ca398023b13add4f3ba06
+    # (2026-12-09) → main-74c0b00d: Mead Ban 후원 재요청 차단 조회를 대소문자 무시로(9c-portal #1397). 3e3d1bfe..74c0b00d 의
+    #   apps/portal 변경은 이것뿐. DB 커플링 없음.
+    tag: main-74c0b00dd7b8843a980359b314e092f36edbdaa7
     pullPolicy: Always
   externalSecret:
     enabled: true
@@ -157,7 +159,9 @@ backofficeService:
     # (2026-12-07) → main-5f548cda: 보안 핫픽스(9c-portal #1392) — 모바일 구글·애플 로그인 aud/iss 검증, 브릿지 처리 API 키(미설정=log),
     #   대표 아바타 소유 확인, 토큰·서명 로그 가림, 백오피스 자동 등록 도메인 정확 일치·옵스 승인 상한(미설정). DB 커플링 없음.
     #   로그인 막히면 env MOBILE_ID_TOKEN_AUDIENCE_MODE=log.
-    tag: main-3e3d1bfe45597b6f9e2ca398023b13add4f3ba06
+    # (2026-12-09) → main-74c0b00d: ops JWT 로 Mead Ban 등록·목록·Apply(Admin, title 바인딩) 허용(9c-portal #1397, 운영자 결정 2026-12-09 —
+    #   동글이 옵스 ops-portal meadban-request → 카드 mb). 3e3d1bfe..74c0b00d 의 apps/backoffice 변경은 이것뿐(문서·시험 포함). DB 커플링 없음.
+    tag: main-74c0b00dd7b8843a980359b314e092f36edbdaa7
     pullPolicy: Always
   externalSecret:
     enabled: true
