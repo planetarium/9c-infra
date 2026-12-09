@@ -1,5 +1,5 @@
 global:
-  appProtocolVersion: "200510/AB2da648b9154F2cCcAFBD85e0Bc3d51f97330Fc/MEQCIANpf4YBDur57HBrNshS8jLgR1L76EUb5NQCU9msVZsOAiAsdSFixZCyfbYVpWi+xpbFBle2AZK2RhmvtErpkL.AqA==/ZHU5OnRpbWVzdGFtcHUxMDoyMDI2LTExLTIzZQ=="
+  appProtocolVersion: "200511/AB2da648b9154F2cCcAFBD85e0Bc3d51f97330Fc/MEUCIQC.A0h4LRgcbpJyd6Lr4PrekPp9a7tMkglLLBPx7NXwdgIgASLYVGF5u4WP2asP3XNOBLlJ.KUAc7D09pa+CKeMKtg=/ZHU5OnRpbWVzdGFtcHUxMDoyMDI2LTEyLTA5ZQ=="
 
   validatorPath: "odin-validator-5.nine-chronicles.com"
   genesisBlockPath: "https://release.nine-chronicles.com/genesis-block-9c-main"
