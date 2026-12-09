@@ -154,6 +154,9 @@ spec:
               value: "0.0.0.0"
             - name: API_STAGE
               value: {{ $.Values.iap.api.stage }}
+            {{- with $.Values.iap.api.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
             - name: API_STRIPE_SECRET_KEY
               valueFrom:
                 secretKeyRef:
