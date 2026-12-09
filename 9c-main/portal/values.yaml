@@ -86,7 +86,9 @@ portalService:
     #   로그인 막히면 env MOBILE_ID_TOKEN_AUDIENCE_MODE=log.
     # (2026-12-09) → main-74c0b00d: Mead Ban 후원 재요청 차단 조회를 대소문자 무시로(9c-portal #1397). 3e3d1bfe..74c0b00d 의
     #   apps/portal 변경은 이것뿐. DB 커플링 없음.
-    tag: main-74c0b00dd7b8843a980359b314e092f36edbdaa7
+    # (2026-12-09) → main-a5553ca1: 메이플 GO 정식 출시(12/10) 미션 · 딥링크 · Planetarium 탭(9c-portal #1373). 새 테이블 3개
+    #   (maple_go_integrations · v8_pledges · v8_pledge_daily_counters) — 배포 전에 마이그레이션 적용.
+    tag: main-a5553ca17aa08fcb0ca49a2cc8858d088a3095c9
     pullPolicy: Always
   externalSecret:
     enabled: true
@@ -161,7 +163,8 @@ backofficeService:
     #   로그인 막히면 env MOBILE_ID_TOKEN_AUDIENCE_MODE=log.
     # (2026-12-09) → main-74c0b00d: ops JWT 로 Mead Ban 등록·목록·Apply(Admin, title 바인딩) 허용(9c-portal #1397, 운영자 결정 2026-12-09 —
     #   동글이 옵스 ops-portal meadban-request → 카드 mb). 3e3d1bfe..74c0b00d 의 apps/backoffice 변경은 이것뿐(문서·시험 포함). DB 커플링 없음.
-    tag: main-74c0b00dd7b8843a980359b314e092f36edbdaa7
+    # (2026-12-09) → main-a5553ca1: 메이플 GO 정식 출시(9c-portal #1373) — 포탈과 같은 커밋, 공유 DB 의 새 테이블 3개는 배포 전에 적용.
+    tag: main-a5553ca17aa08fcb0ca49a2cc8858d088a3095c9
     pullPolicy: Always
   externalSecret:
     enabled: true
