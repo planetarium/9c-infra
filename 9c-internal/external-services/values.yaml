@@ -143,7 +143,7 @@ iap:
     image:
       # (2026-09-21) → git-31207d2c api 와 같은 커밋(파드 없음, 태그 정렬용).
       # (2026-11-30) → git-2cedc8a9 api 와 같은 커밋(파드 없음, 태그 정렬용).
-      tag: "git-2555929c373efd4a2a9c0705dc7af0bf15f90c05"
+      tag: "git-c0976005070e7bb728144b262666ab38b677dd42"
 
 
   api:
@@ -250,10 +250,10 @@ iap:
       #   을 **이 이미지보다 먼저** 적용한다 — 라벨이 없으면 지출·한도 조회가 enum 오류로
       #   기존 결제 경로까지 500. V8 가격 행이 생긴 뒤엔 옛 이미지로 되돌리지 않는다(옛 코드가
       #   store=V8 행을 못 읽음).
-      # (2026-12-10) → git-2555929c yang/internal-vx-plus-main = 2cedc8a9(V8 VX 시험) + main(IAP#507~#511)
+      # (2026-12-10) → git-c0976005 yang/internal-vx-plus-main = V8 VX 브랜치 최신 bfd9bad0(실제 인터널 api 는 503ccbb4 였음) + main(IAP#507~#511)
       #   + #512(유도 검사 강제, 머지 전 인터널 시험). 마이그레이션 차이 없음(2cedc8a9 와 같은 head).
       #   가짜 주소 요청은 영수증 없이 거절·로그 `fake_request`. 되돌림 env API_AVATAR_DERIVATION_ENFORCE=false.
-      tag: "git-2555929c373efd4a2a9c0705dc7af0bf15f90c05"
+      tag: "git-c0976005070e7bb728144b262666ab38b677dd42"
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-internal-v2-seasonpass-worker"
     # V8 VX 결제 env(차트 iap-api.yaml). verse 목록·게임 출처(CORS)는 비공개 verse id 가 들어가
@@ -321,8 +321,8 @@ iap:
       # (2026-11-30) → git-2cedc8a9 api 와 같은 커밋(yang/v8-vx-shop, V8 인터널 시험). 옛 워커는
       #   package com.planetariumlabs.ninechroniclesv8·Store.V8_TEST 를 몰라 V8 영수증 지급이
       #   실패하므로 api 와 함께 올린다. 새로 생기는 것: beat iap.v8_reprocess(10분).
-      # (2026-12-10) → git-2555929c api 와 같은 커밋(V8 VX 시험 + main 병합).
-      tag: "git-2555929c373efd4a2a9c0705dc7af0bf15f90c05"
+      # (2026-12-10) → git-c0976005 api 와 같은 커밋(V8 VX 시험 + main 병합).
+      tag: "git-c0976005070e7bb728144b262666ab38b677dd42"
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-internal-v2-iap-worker"
     # V8 정기 재처리용 WORKER_BACKOFFICE_JWT_SECRET(= iap-env backoffice-jwt-token, API 와 같은 값)
