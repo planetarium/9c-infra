@@ -164,7 +164,9 @@ backofficeService:
     # (2026-12-09) → main-74c0b00d: ops JWT 로 Mead Ban 등록·목록·Apply(Admin, title 바인딩) 허용(9c-portal #1397, 운영자 결정 2026-12-09 —
     #   동글이 옵스 ops-portal meadban-request → 카드 mb). 3e3d1bfe..74c0b00d 의 apps/backoffice 변경은 이것뿐(문서·시험 포함). DB 커플링 없음.
     # (2026-12-09) → main-a5553ca1: 메이플 GO 정식 출시(9c-portal #1373) — 포탈과 같은 커밋, 공유 DB 의 새 테이블 3개는 배포 전에 적용.
-    tag: main-a5553ca17aa08fcb0ca49a2cc8858d088a3095c9
+    # (2026-12-11) → main-6e34885b: 주소 모르는 플래닛(토르)에 mimir 요청 안 함·플래닛 목록에서 토르 제외, 출금 실패 표시(9c-portal #1399).
+    #   a5553ca1..6e34885b 의 apps/backoffice 변경은 이것뿐, packages 변경 없음. 포탈 태그는 그대로.
+    tag: main-6e34885b50b54c67447c39a505c345f17b4fb966
     pullPolicy: Always
   externalSecret:
     enabled: true
