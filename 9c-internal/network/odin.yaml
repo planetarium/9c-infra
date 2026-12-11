@@ -42,6 +42,12 @@ gateway:
     protocols:
       - web
       - grpc
+    compress:
+      # 웹 클라 등 Accept-Encoding 을 보내는 쪽만 압축(JSON 만, 1KB 미만 제외). gRPC 경로는 차트가 제외.
+      includedContentTypes:
+        - application/json
+        - application/graphql-response+json
+      minResponseBodyBytes: 1024
   - name: arena-service
     hostnames:
       - odin-internal-arena.9c.gg
