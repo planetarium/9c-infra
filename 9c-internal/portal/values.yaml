@@ -216,7 +216,8 @@ backofficeService:
     #   20261116120000_maple_go_integrations 를 먼저 적용했다(인터널 2026-11-17). getAccount 가 이 테이블을 읽는다.
     # (2026-11-23) → internal-cc4eff08: 이미지 빌드 방식 변경(9c-portal #1383). 0b09ee1e 이후 apps/backoffice·packages 코드 변경 없음.
     # (2026-12-07) → internal-76c35571: 포탈과 같은 커밋 — 미션 설정 화면의 메이플 GO 미션 끝 시각이 12/31 00:00 UTC(rewardTunables 공유, 9c-portal #1390).
-    tag: "internal-74edc48ee486990e43c6b6bd38c2ae2e9696ad82"
+    # (2026-12-11) → internal-4a0969f8: 주소 모르는 플래닛(토르)에 mimir 요청 안 함·플래닛 목록에서 토르 제외(9c-portal #1399).
+    tag: "internal-4a0969f8fa9283591a845e794ea750f1b13e657e"
     pullPolicy: Always
   externalSecret:
     enabled: true
