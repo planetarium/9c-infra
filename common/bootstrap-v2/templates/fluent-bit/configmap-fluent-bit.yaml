@@ -137,6 +137,22 @@ data:
         auto_kubernetes_labels       on
         line_format                  json
         workers                      2
+    # iap-api·seasonpass-api 로그 — 파드 로그만 있으면 kubelet 회전(~10MB)·파드 교체로 앞이 빠져 보안 리포트가
+    # 그 구간을 세지 못한다. api 두 개만(워커·트래커는 뺀다), 하루 ~5MB 원본. 보관은 Loki 기본 14일.
+    # 위 telemetry 분기가 9c-external-services 를 loki_telemetry_ns.* 로 복사해 두므로 그 태그에서 고른다.
+    [FILTER]
+        Name                         rewrite_tag
+        Match                        loki_telemetry_ns.*
+        Rule                         $kubernetes['container_name'] ^(iap-api|seasonpass-api)$ loki_svcapi.$kubernetes['namespace_name'].$kubernetes['container_name'].$TAG false
+        Emitter_Name                 for_loki_svcapi
+    [OUTPUT]
+        Name                         loki
+        Match                        loki_svcapi.*
+        host                         loki-gateway.monitoring.svc.cluster.local
+        port                         80
+        labels                       job=service-api, pod=$kubernetes['pod_name'], container=$kubernetes['container_name'], namespace=$kubernetes['namespace_name']
+        line_format                  json
+        workers                      1
     {{- end }}
 
     [INPUT]
