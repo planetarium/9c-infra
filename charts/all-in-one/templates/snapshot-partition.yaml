@@ -27,7 +27,7 @@ spec:
             - /bin/download_snapshot.sh
             args:
             - 'https://snapshots.nine-chronicles.com/{{ $.Values.snapshot.path }}'
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - /output/headless
             {{- else }}
             - /data/headless
@@ -64,7 +64,7 @@ spec:
             args:
             - $(APP_PROTOCOL_VERSION_KEY)
             - $(SLACK_WEBHOOK_URL)
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - /output/headless
             - /output/snapshot_logs
             {{- else }}
@@ -82,7 +82,7 @@ spec:
                   key: slack-webhook-url
             - name: SNAPSHOT_SOURCE_LABEL
               value: {{ $.Values.snapshot.sourceLabel | quote }}
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - name: PLUGIN_PATH
               value: "/output"
             {{- else }}
@@ -106,7 +106,7 @@ spec:
             args:
             - $(APP_PROTOCOL_VERSION_KEY)
             - $(SLACK_WEBHOOK_URL)
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - /output/snapshots
             - /output/headless
             {{- else }}
@@ -157,7 +157,7 @@ spec:
               dotnet NineChronicles.DataProvider.Executable.dll \
                 mysql-migration \
                 migration \
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
                 -o /output/headless \
             {{- else }}
                 -o /data/headless \
@@ -269,7 +269,7 @@ spec:
             - user-data-migration
             -  migration
             - -o
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - /output/headless
             {{- else }}
             - /data/headless
@@ -293,7 +293,7 @@ spec:
             - --network
             - $(DP_NETWORK)
             - --bulk-files-folder
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - /output
             {{- else }}
             - /data
@@ -372,7 +372,7 @@ spec:
             {{- else }}
             - {{ $.Values.snapshot.path }}
             {{- end }}
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - /output/snapshots
             - /output/headless
             {{- else }}

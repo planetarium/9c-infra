@@ -31,7 +31,7 @@ spec:
             args:
             - $(APP_PROTOCOL_VERSION_KEY)
             - $(SLACK_WEBHOOK_URL)
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - /output/headless
             - /output/snapshot_logs
             {{- else }}
@@ -49,7 +49,7 @@ spec:
                   key: slack-webhook-url
             - name: SNAPSHOT_SOURCE_LABEL
               value: {{ $.Values.snapshot.sourceLabel | quote }}
-            {{- if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+            {{- if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
             - name: PLUGIN_PATH
               value: "/output"
             {{- else }}
