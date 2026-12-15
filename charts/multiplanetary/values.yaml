@@ -7,6 +7,9 @@ destinationName: ""
 # Optional list of value-file paths included before the per-network files.
 # Useful for overlay clusters (e.g. pt6) that inherit base values from an
 # existing cluster directory and only override specific keys.
+# A map-form `network` entry may set its own `sharedValueFiles`, which then
+# replaces this list for that network only (e.g. pt6 odin inherits
+# 9c-main/network/odin.yaml while pt6 heimdall inherits heimdall.yaml).
 sharedValueFiles: []
 
 # Optional prefix prepended to the generated child Application name. Required

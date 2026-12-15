@@ -109,6 +109,14 @@ snapshot:
     #   hostPath: /data/snapshot-chain-data/tx
     outputVolume:
       name: snapshot-output
+      # Set create=true to render a static hostPath PV + PVC (both named
+      # `name`) instead of using a hand-made PVC. Needs hostPath; nodeName pins
+      # the PV to one node. Used by pt6 heimdall (9c-pt6/network/heimdall.yaml).
+      # create: false
+      # hostPath: /data/heimdall-snapshot-output
+      # nodeName: pt6
+      # size: 500Gi
+      # storageClassName: manual-hostpath
     dp:
       enabled: false
   preload:
