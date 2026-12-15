@@ -256,6 +256,7 @@ donggeulOps:
       - heimdall
       - thor
       - pt6-odin
+      - pt6-heimdall
 
 # Pushgateway 외부 입구(templates/pushgateway-ingress.yaml). 동글이 옵스 heartbeat 용.
 pushgatewayIngress:
