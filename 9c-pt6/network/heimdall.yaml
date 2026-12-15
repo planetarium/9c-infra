@@ -166,6 +166,10 @@ snapshot:
     # heimdall gate assumes the upload finishes well within 22h of Thursday
     # 01:00Z; a run that drags on (or a retry loop) must not publish later.
     activeDeadlineSeconds: 72000
+    # Skip a missed Thursday run older than 1h instead of starting it the moment
+    # the CronJob is unsuspended (it is created suspended and stays so across
+    # at least one Thursday while the first run is done by hand).
+    startingDeadlineSeconds: 3600
     zstd: true
     # Hybrid layout, same as pt6 odin: the full heimdall store (337~371G) does
     # not fit on the SSD's free space, so everything except the bulk `tx`

@@ -10,6 +10,9 @@ spec:
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 1
   schedule: {{ $.Values.snapshot.partition.schedule }}
+  {{- with $.Values.snapshot.partition.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ . }}
+  {{- end }}
   jobTemplate:
     spec:
       {{- with $.Values.snapshot.partition.activeDeadlineSeconds }}

@@ -94,6 +94,10 @@ snapshot:
     # no deadline, unchanged behavior). Caps retries so a run cannot publish
     # outside the window consumers (ops-rotate) assume.
     # activeDeadlineSeconds: 72000
+    # Optional CronJob startingDeadlineSeconds (unset = unchanged). Without it,
+    # unsuspending a CronJob that was suspended across a scheduled time starts
+    # that missed run immediately; a short deadline skips stale missed runs.
+    # startingDeadlineSeconds: 3600
     # Volume layout for the snapshot CronJob.
     #   "single" (default) — one PVC mounted at /data (existing 9c-main setup)
     #   "hybrid"           — chainDataVolume (SSD) at /data/headless,
