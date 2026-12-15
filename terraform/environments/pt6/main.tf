@@ -48,9 +48,10 @@ resource "aws_iam_role" "pt6_external_secrets" {
   })
 }
 
-# Least-privilege: only the two Secrets Manager entries the pt6 snapshot
-# CronJob needs. Expand the Resource list if additional ExternalSecret CRs
-# are added to the pt6 deployment.
+# Least-privilege: only the Secrets Manager entries the pt6 snapshot CronJobs
+# need (odin: 9c-main-v2/{aws-keys,slack}; heimdall, moved from baremetal-1:
+# 9c-main-v2/heimdall/{aws-keys,slack}). Expand the Resource list if additional
+# ExternalSecret CRs are added to the pt6 deployment.
 resource "aws_iam_policy" "pt6_external_secrets" {
   name = "rke2-pt6-external-secrets"
 
@@ -66,6 +67,8 @@ resource "aws_iam_policy" "pt6_external_secrets" {
         Resource = [
           "arn:aws:secretsmanager:us-east-2:319679068466:secret:9c-main-v2/aws-keys*",
           "arn:aws:secretsmanager:us-east-2:319679068466:secret:9c-main-v2/slack*",
+          "arn:aws:secretsmanager:us-east-2:319679068466:secret:9c-main-v2/heimdall/aws-keys*",
+          "arn:aws:secretsmanager:us-east-2:319679068466:secret:9c-main-v2/heimdall/slack*",
         ]
       },
     ]
