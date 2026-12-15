@@ -162,6 +162,10 @@ snapshot:
     # The first run is a manual `kubectl create job --from=cronjob/...` after
     # the host store is seeded; flip to false once that run is verified.
     suspend: true
+    # Hard stop 20h after the Job starts (retries included). ops-rotate's weekly
+    # heimdall gate assumes the upload finishes well within 22h of Thursday
+    # 01:00Z; a run that drags on (or a retry loop) must not publish later.
+    activeDeadlineSeconds: 72000
     zstd: true
     # Hybrid layout, same as pt6 odin: the full heimdall store (337~371G) does
     # not fit on the SSD's free space, so everything except the bulk `tx`

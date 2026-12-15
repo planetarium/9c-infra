@@ -12,6 +12,9 @@ spec:
   schedule: {{ $.Values.snapshot.partition.schedule }}
   jobTemplate:
     spec:
+      {{- with $.Values.snapshot.partition.activeDeadlineSeconds }}
+      activeDeadlineSeconds: {{ . }}
+      {{- end }}
       template:
         spec:
           initContainers:
