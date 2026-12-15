@@ -84,7 +84,11 @@ snapshot:
   partition:
     enabled: true
     schedule: "0 0 */2 * *"
-    suspend: false
+    # Suspended 2026-12: the weekly heimdall snapshot now runs on pt6 (Thursday
+    # 01:00 UTC), which stops ~1.6TB/month of snapshot egress from baremetal-1.
+    # Kept enabled (CronJob + script ConfigMap stay rendered) and the hostPath
+    # store /output is left untouched, so the fallback is just `suspend: false`.
+    suspend: true
     zstd: true
     dp:
       enabled: false
