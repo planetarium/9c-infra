@@ -83,11 +83,16 @@ snapshot:
 
   partition:
     enabled: true
-    schedule: "0 0 */2 * *"
-    # Suspended 2026-12: the weekly heimdall snapshot now runs on pt6 (Thursday
-    # 01:00 UTC), which stops ~1.6TB/month of snapshot egress from baremetal-1.
-    # Kept enabled (CronJob + script ConfigMap stay rendered) and the hostPath
-    # store /output is left untouched, so the fallback is just `suspend: false`.
+    # Same slot as the pt6 heimdall CronJob (Thursday 01:00 UTC), which is what
+    # 9c-ops ops-rotate's reset gate assumes — so if this fallback is ever
+    # unsuspended, its regular runs line up with the gate.
+    schedule: "0 1 * * 4"
+    # Suspended 2026-12: the weekly heimdall snapshot now runs on pt6, which
+    # stops ~1.6TB/month of snapshot egress from baremetal-1. Kept enabled
+    # (CronJob + script ConfigMap stay rendered) and the hostPath store /output
+    # is left untouched as the fallback. Unsuspending is NOT a one-liner: see
+    # the rollback steps in 9c-infra #3916 (ops-rotate hold, suspend pt6 first,
+    # a missed run fires immediately, this config re-uploads .part chunks).
     suspend: true
     zstd: true
     dp:
