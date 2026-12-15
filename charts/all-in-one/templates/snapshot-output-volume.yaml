@@ -9,7 +9,7 @@ type: Directory (not DirectoryOrCreate) so a missing/unmounted HDD makes the pod
 fail to start instead of silently writing to the root disk.
 */ -}}
 {{- $ov := $.Values.snapshot.partition.outputVolume }}
-{{- if and $.Values.snapshot.partition.enabled (eq $.Values.snapshot.partition.volumeMode "hybrid") $ov.create }}
+{{- if and (or $.Values.snapshot.partition.enabled $.Values.snapshot.preload.enabled) (eq $.Values.snapshot.partition.volumeMode "hybrid") $ov.create }}
 apiVersion: v1
 kind: PersistentVolume
 metadata:
