@@ -90,6 +90,14 @@ snapshot:
     bypassCopystates: false
     zstd: false
     compressionLevel: 0
+    # Optional Job activeDeadlineSeconds for the partition CronJob (unset =
+    # no deadline, unchanged behavior). Caps retries so a run cannot publish
+    # outside the window consumers (ops-rotate) assume.
+    # activeDeadlineSeconds: 72000
+    # Optional CronJob startingDeadlineSeconds (unset = unchanged). Without it,
+    # unsuspending a CronJob that was suspended across a scheduled time starts
+    # that missed run immediately; a short deadline skips stale missed runs.
+    # startingDeadlineSeconds: 3600
     # Volume layout for the snapshot CronJob.
     #   "single" (default) — one PVC mounted at /data (existing 9c-main setup)
     #   "hybrid"           — chainDataVolume (SSD) at /data/headless,
@@ -109,6 +117,14 @@ snapshot:
     #   hostPath: /data/snapshot-chain-data/tx
     outputVolume:
       name: snapshot-output
+      # Set create=true to render a static hostPath PV + PVC (both named
+      # `name`) instead of using a hand-made PVC. Needs hostPath; nodeName pins
+      # the PV to one node. Used by pt6 heimdall (9c-pt6/network/heimdall.yaml).
+      # create: false
+      # hostPath: /data/heimdall-snapshot-output
+      # nodeName: pt6
+      # size: 500Gi
+      # storageClassName: manual-hostpath
     dp:
       enabled: false
   preload:

@@ -1,0 +1,62 @@
+{{- /*
+Optional static hostPath PV + PVC for the hybrid-mode snapshot output volume
+(snapshot.partition.outputVolume). Off unless outputVolume.create is true, so
+existing releases that point at a hand-made PVC (pt6 odin: snapshot-output-pt6)
+render nothing here. Each release needs its OWN output dir: upload_snapshot.sh
+deletes every *.part* in it and publishes the newest file, so a shared dir can
+publish another planet's snapshot.
+type: Directory (not DirectoryOrCreate) so a missing/unmounted HDD makes the pod
+fail to start instead of silently writing to the root disk.
+*/ -}}
+{{- $ov := $.Values.snapshot.partition.outputVolume }}
+{{- if and (or $.Values.snapshot.partition.enabled $.Values.snapshot.preload.enabled) (eq $.Values.snapshot.partition.volumeMode "hybrid") $ov.create }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ $ov.name }}
+  labels:
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+spec:
+  capacity:
+    storage: {{ $ov.size | default "500Gi" }}
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: {{ $ov.storageClassName | default "manual-hostpath" }}
+  volumeMode: Filesystem
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    namespace: {{ $.Release.Name }}
+    name: {{ $ov.name }}
+  hostPath:
+    path: {{ required "snapshot.partition.outputVolume.hostPath is required when outputVolume.create is true" $ov.hostPath }}
+    type: Directory
+  {{- with $ov.nodeName }}
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - {{ . }}
+  {{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $ov.name }}
+  namespace: {{ $.Release.Name }}
+  labels:
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ $ov.size | default "500Gi" }}
+  storageClassName: {{ $ov.storageClassName | default "manual-hostpath" }}
+  volumeMode: Filesystem
+  volumeName: {{ $ov.name }}
+{{- end }}

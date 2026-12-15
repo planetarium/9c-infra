@@ -1,0 +1,220 @@
+# pt6 heimdall overlay: only the mainnet heimdall snapshot CronJob runs here
+# (moved from 9c-main baremetal-1, see 9c-main/network/heimdall.yaml).
+# Inherits image tags, appProtocolVersion, etc. from
+# /9c-main/network/{general,heimdall}.yaml via the per-network sharedValueFiles
+# in 9c-pt6/multiplanetary.yaml. Mirrors 9c-pt6/network/odin.yaml.
+
+# 9c-pt6/network/general.yaml sets prefix "9c-main-v2" (odin's keys). heimdall
+# must read its own aws-keys (R2 token scoped to main/heimdall/) and slack, so
+# restore the heimdall prefix. The pt6 IRSA policy must allow
+# 9c-main-v2/heimdall/{aws-keys,slack} (terraform/environments/pt6/main.tf).
+externalSecret:
+  prefix: "9c-main-v2/heimdall"
+
+gateway:
+  enabled: false
+
+# pt6 is a standalone single-node cluster without MetalLB installed. Skip
+# emitting the per-network IPAddressPool.
+metallb:
+  enabled: false
+
+# pt6 does not provision the remote-headless / data-provider PVCs that
+# 9c-main lists under global.storage.
+global:
+  storage: []
+  resetSnapshot: false
+  rollbackSnapshot: false
+
+  # Override the inherited single-seed peer list (lists are replaced, not merged),
+  # same reasoning as pt6 odin: a single peer halts preload on a transient drop.
+  # 1) heimdall-seed-1 (115.68.193.219), key from 9c-main/network/heimdall.yaml.
+  # 2) heimdall validator-5 at its colo MetalLB IP on the swarm port
+  #    (115.68.194.151:31234, no DNS for it). The validator uses one key for
+  #    swarm/consensus, so its swarm pubkey is the block signer key
+  #    (blockQuery publicKey on heimdall-rpc, single proposer, 2026-12-15).
+  peerStrings:
+  - "03380b4ba8722057c9b4d8594f8de9481eb296aba4b3c168666f57b17596452ae7,heimdall-seed-1.nine-chronicles.com,31234"
+  - "03e3121bba80e0e9599c75d59c911bb3f9dfe90d3fe7193db1085a0b0d95d0ed7e,115.68.194.151,31234"
+
+# Disable components that pt6 does not run.
+seed:
+  count: 0
+
+validator:
+  count: 0
+
+remoteHeadless:
+  count: 0
+
+volumePreloader:
+  count: 0
+
+dataProvider:
+  enabled: false
+
+marketService:
+  enabled: false
+
+arenaService:
+  enabled: false
+  backoffice:
+    enabled: false
+
+iap:
+  backoffice:
+    enabled: false
+
+seasonpass:
+  enabled: false
+
+mimir:
+  enabled: false
+  gql:
+    enabled: false
+  diffWorker:
+    enabled: false
+  blockWorker:
+    enabled: false
+
+stateMigrationService:
+  enabled: false
+
+bridgeService:
+  enabled: false
+
+bridgeServiceApi:
+  enabled: false
+
+bridge:
+  enabled: false
+
+worldBoss:
+  enabled: false
+
+remoteActionEvaluatorHeadless:
+  enabled: false
+
+blockIntervalNotifier:
+  enabled: false
+
+rudolfService:
+  enabled: false
+
+rudolfCurrencyNotifier:
+  enabled: false
+
+acc:
+  enabled: false
+  redis:
+    enabled: false
+
+fullState:
+  enabled: false
+
+jwtHeadless:
+  enabled: false
+
+lib9cStateService:
+  enabled: false
+
+dataProviderDataMigrator:
+  enabled: false
+
+# Snapshot CronJob is the only workload on pt6.
+snapshot:
+  slackChannel: "9c-mainnet"
+  sourceLabel: "pt6"
+  # Same public path as the old baremetal-1 job, so consumers do not change.
+  path: "main/heimdall/partition"
+
+  # Same publish tuning as pt6 odin: R2 only (no S3 GLACIER archive, the
+  # on-prem -> AWS multipart path hangs), 16 streams, no .partNNN re-upload.
+  # The old part001~010 objects on R2 must be deleted before the first run
+  # (download_snapshot.sh prefers .part001 over the whole file).
+  archiveToS3: false
+  rcloneUploadConcurrency: 16
+  uploadSplitParts: false
+
+  fullSnapshot:
+    enabled: false
+    suspend: false
+
+  partitionReset:
+    enabled: false
+    suspend: false
+
+  # Optional daily preload-only run (keeps the store near tip so Thursday's
+  # catchup is ~25 min instead of ~2.7 h). Disabled for now; to enable, set
+  # enabled: true. 12:00 UTC every day except Thursday, clear of odin's 00:00
+  # partition/preload; CPU request 4 (of 8) keeps it from co-running with odin.
+  preload:
+    enabled: false
+    schedule: "0 12 * * 0-3,5,6"
+    suspend: false
+
+  partition:
+    enabled: true
+    # Weekly, Thursday 01:00 UTC: after odin's weekday 00:00 preload (~25 min)
+    # and three days away from odin's Sunday 00:00 partition (~5 h).
+    schedule: "0 1 * * 4"
+    # Shipped suspended: the first sync creates the CronJob without running it.
+    # The first run is a manual `kubectl create job --from=cronjob/...` after
+    # the host store is seeded; flip to false once that run is verified.
+    suspend: true
+    # Hard stop 20h after the Job starts (retries included). ops-rotate's weekly
+    # heimdall gate assumes the upload finishes well within 22h of Thursday
+    # 01:00Z; a run that drags on (or a retry loop) must not publish later.
+    activeDeadlineSeconds: 72000
+    # Skip a missed Thursday run older than 1h instead of starting it the moment
+    # the CronJob is unsuspended (it is created suspended and stays so across
+    # at least one Thursday while the first run is done by hand).
+    startingDeadlineSeconds: 3600
+    zstd: true
+    # Hybrid layout, same as pt6 odin: the full heimdall store (337~371G) does
+    # not fit on the SSD's free space, so everything except the bulk `tx`
+    # column family lives on the SSD host dir, and `tx` is submounted from the
+    # HDD at /data/headless/tx. Output (tar.zst + logs) goes to its own
+    # HDD-backed PV/PVC, separate from odin's snapshot-output-pt6.
+    # Host dirs are pre-created on pt6 (see runbook); type Directory fails fast
+    # if any is missing.
+    volumeMode: hybrid
+    chainDataVolume:
+      hostPath: /opt/heimdall-store
+    txVolume:
+      hostPath: /data/heimdall-chain-data/tx
+    outputVolume:
+      name: snapshot-output-pt6-heimdall
+      create: true
+      hostPath: /data/heimdall-snapshot-output
+      nodeName: pt6
+      size: 500Gi
+      storageClassName: manual-hostpath
+    volume:
+      create: false
+      name: snapshot-partition-pt6  # unused in hybrid mode
+    dp:
+      enabled: false
+
+  # CPU request 4 (node has 8 threads, ~1.7 already requested) so this job and
+  # odin's can never be scheduled at the same time. Memory like pt6 odin.
+  resources:
+    requests:
+      cpu: "4"
+      memory: 20Gi
+    limits:
+      memory: 24Gi
+
+  uploadResources:
+    requests:
+      cpu: "1"
+      memory: 4Gi
+    limits:
+      memory: 6Gi
+
+  # Override 9c-main inherited selector (baremetal-1) to target pt6's label.
+  nodeSelector:
+    node.kubernetes.io/type: baremetal
+    node.kubernetes.io/node-index: "6"
+
+volumeReclaimPolicy: "Retain"

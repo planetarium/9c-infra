@@ -22,13 +22,32 @@ Three modes are supported, determined by snapshot.partition.volumeMode:
     - Intended for pt6 where Samsung 850 PRO SSD handles RocksDB random
       I/O while the Toshiba HDD absorbs large sequential zip writes.
 
-  heimdall (9c-main only)
+  heimdall (9c-main baremetal-1 only)
     - Special-case hostPath /output (existing behavior, unchanged).
+    - Applies only when volumeMode is NOT hybrid. A heimdall release in
+      hybrid mode (pt6) must use the mounted /data/... paths like any other
+      release; otherwise the job writes to an unmounted /output and fills
+      the node's root disk. Every path switch in snapshot-partition.yaml and
+      snapshot-preload.yaml goes through "snapshot.partition.legacyOutputPath"
+      below so the args always match the mounts chosen here.
 
 Both the mount spec (`snapshot.partition.volumeMounts`) and the volume
 spec (`snapshot.partition.volumes`) must be kept in sync across the two
 helpers below.
 */}}
+
+{{/*
+"true" when the job uses the legacy 9c-main heimdall hostPath layout
+(/output/...), "false" otherwise. Hybrid mode always wins over the release
+name so the container args follow the hybrid mounts.
+*/}}
+{{- define "snapshot.partition.legacyOutputPath" -}}
+{{- if and (ne $.Values.snapshot.partition.volumeMode "hybrid") (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") -}}
+true
+{{- else -}}
+false
+{{- end -}}
+{{- end }}
 
 {{- define "snapshot.partition.volumeMounts" -}}
 {{- if eq $.Values.snapshot.partition.volumeMode "hybrid" }}
@@ -43,7 +62,7 @@ helpers below.
 - name: snapshot-output
   mountPath: /data/snapshot_logs
   subPath: snapshot_logs
-{{- else if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+{{- else if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
 - name: snapshot-volume-partition
   mountPath: /output
 {{- else }}
@@ -72,7 +91,7 @@ helpers below.
 - name: snapshot-output
   persistentVolumeClaim:
     claimName: {{ $.Values.snapshot.partition.outputVolume.name }}
-{{- else if and (eq $.Values.provider "RKE2") (eq $.Release.Name "heimdall") }}
+{{- else if eq (include "snapshot.partition.legacyOutputPath" $) "true" }}
 - name: snapshot-volume-partition
   hostPath:
     path: /output

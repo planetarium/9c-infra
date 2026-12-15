@@ -1,10 +1,14 @@
 {{- range $.Values.network }}
 {{- $name := . }}
 {{- $enabled := true }}
+{{- $sharedValueFiles := $.Values.sharedValueFiles }}
 {{- if kindIs "map" . }}
   {{- $name = .name }}
   {{- if hasKey . "enabled" }}
     {{- $enabled = .enabled }}
+  {{- end }}
+  {{- if hasKey . "sharedValueFiles" }}
+    {{- $sharedValueFiles = .sharedValueFiles }}
   {{- end }}
 {{- end }}
 {{- if $enabled }}
@@ -24,7 +28,7 @@ spec:
     helm:
       releaseName: {{ $name }}
       valueFiles:
-      {{- range $f := $.Values.sharedValueFiles }}
+      {{- range $f := $sharedValueFiles }}
       - {{ $f }}
       {{- end }}
       - /{{ $.Values.path }}/network/general.yaml
