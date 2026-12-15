@@ -1,6 +1,7 @@
 # pt6 odin overlay: only the snapshot CronJob runs here.
 # Inherits image tags, appProtocolVersion, peerStrings, etc. from
-# /9c-main/network/{general,odin}.yaml via multiplanetary sharedValueFiles.
+# /9c-main/network/{general,odin}.yaml via the per-network sharedValueFiles in
+# 9c-pt6/multiplanetary.yaml.
 
 gateway:
   enabled: false
