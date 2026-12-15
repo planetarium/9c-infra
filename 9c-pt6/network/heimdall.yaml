@@ -158,10 +158,10 @@ snapshot:
     # Weekly, Thursday 01:00 UTC: after odin's weekday 00:00 preload (~25 min)
     # and three days away from odin's Sunday 00:00 partition (~5 h).
     schedule: "0 1 * * 4"
-    # Shipped suspended: the first sync creates the CronJob without running it.
-    # The first run is a manual `kubectl create job --from=cronjob/...` after
-    # the host store is seeded; flip to false once that run is verified.
-    suspend: true
+    # Shipped suspended; the first run was done by hand on 2026-12-15
+    # (snapshot-partition-manual-1215, block 12,142,562) and verified, so the
+    # weekly schedule is now live.
+    suspend: false
     # Hard stop 20h after the Job starts (retries included). ops-rotate's weekly
     # heimdall gate assumes the upload finishes well within 22h of Thursday
     # 01:00Z; a run that drags on (or a retry loop) must not publish later.
