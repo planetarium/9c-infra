@@ -114,6 +114,12 @@ kubectl --context <새 컨텍스트> patch pv <PV 이름> --type json \
 
 6. 양쪽의 덤프 파일(`all.sql`)과 작업 중 복사본을 지웁니다. 계정 비밀번호 해시가 들어 있습니다. 그다음 `psql-guard` 를 켭니다.
 
+## DB 접속 주소
+
+- 클러스터 안: `psql-service.common-dbs.svc.cluster.local`, `mongodb-service.common-dbs.svc.cluster.local`. 쓰는 네임스페이스는 `common-dbs/network-policy.yaml` 에 있어야 합니다. 포탈 DB(`portal-internal`)도 2026-12-16 부터 여기 있습니다.
+- 클러스터 밖: `psql-internal.9c.gg`, `mongodb-internal.9c.gg`(허용 IP + TLS, 읽기 전용 계정). 서비스는 쓰지 않습니다.
+- 인터널 공개 이름(`*-internal-rpc`, `*-internal-mimir` 등)을 클러스터 안에서 부르면 CoreDNS 가 traefik 서비스로 바로 보냅니다(`cluster-dns/coredns.yaml`). 새 공개 이름을 안에서 부르게 되면 정규식에 추가합니다.
+
 ## 노드 설정에서 놓치기 쉬운 것
 
 실제 서버에서 확인한 내용입니다.

@@ -1,4 +1,5 @@
 # DB 에 붙을 수 있는 네임스페이스를 실제 사용처로 제한.
+# traefik 은 외부 조회(external-access.yaml, 허용 IP + TLS)용이다. portal 은 2026-12-16 에 iwinv DB 에서 이리로 옮겼다.
 # 새 서비스가 이 DB 를 쓰려면 여기에 네임스페이스를 추가할 것. kubectl exec/port-forward 는 영향 없음.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -16,7 +17,7 @@ spec:
             matchExpressions:
               - key: kubernetes.io/metadata.name
                 operator: In
-                values: [petpop, 9c-external-services, heimdall, odin]
+                values: [petpop, 9c-external-services, heimdall, odin, portal, traefik]
         - podSelector:
             matchLabels:
               app: psql-guard
@@ -40,7 +41,7 @@ spec:
             matchExpressions:
               - key: kubernetes.io/metadata.name
                 operator: In
-                values: [heimdall, odin]
+                values: [heimdall, odin, traefik]
       ports:
         - port: 27017
           protocol: TCP
