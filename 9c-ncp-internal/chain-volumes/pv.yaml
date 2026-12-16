@@ -1,0 +1,85 @@
+# 체인 스토어 정적 local PV. 호스트 nc-internal-1 에 블록 볼륨이 아래 경로로 마운트돼 있어야 한다(/etc/fstab, ext4).
+# claimRef 로 차트가 만드는 PVC(9c-ncp-internal/network/*.yaml global.storage, volumeName 도 같은 이름)에만 묶인다.
+# local PV 는 크기를 강제하지 않는다 — capacity 는 PVC 와 맞추는 표기일 뿐(실제 한도는 볼륨 크기).
+# Retain: PVC·PV 를 지워도 호스트 데이터는 그대로 남는다.
+# app.kubernetes.io/instance 라벨을 달지 않는다 — ArgoCD 가 라벨로 소유 앱을 가린다(odin 앱이 자기 것으로 잘못 볼 수 있다).
+# 오딘 검증자(validator-5) 스토어 — 600GB 블록 볼륨
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: odin-validator-5
+spec:
+  capacity:
+    storage: 550Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: chain-local
+  claimRef:
+    namespace: odin
+    name: validator-data-5-validator-5-0
+  local:
+    path: /mnt/chain/odin-validator
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - nc-internal-1
+---
+# 하임달 검증자(validator-5) 스토어 — 250GB 블록 볼륨
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: heimdall-validator-5
+spec:
+  capacity:
+    storage: 230Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: chain-local
+  claimRef:
+    namespace: heimdall
+    name: validator-data-5-validator-5-0
+  local:
+    path: /mnt/chain/heimdall-validator
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - nc-internal-1
+---
+# 하임달 RPC 노드(remote-headless-1) 스토어 — 250GB 블록 볼륨
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: heimdall-remote-headless-1
+spec:
+  capacity:
+    storage: 230Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: chain-local
+  claimRef:
+    namespace: heimdall
+    name: remote-headless-data-1-remote-headless-1-0
+  local:
+    path: /mnt/chain/heimdall-rpc
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - nc-internal-1

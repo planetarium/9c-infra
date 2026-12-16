@@ -1,0 +1,11 @@
+# 9c-internal/ragnarok-breaker-staging-web2/values.yaml 위에 얹는 9c-ncp-internal 차이.
+# 검증 워커 두 개의 CPU 요청(각 200m)만 낮춘다 — 4 vCPU 한 노드에 다른 파드와 같이 올라간다. limits 는 그대로.
+workers:
+  stageValidation:
+    resources:
+      requests:
+        cpu: 50m
+  leagueValidation:
+    resources:
+      requests:
+        cpu: 50m

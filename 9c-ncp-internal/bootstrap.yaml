@@ -1,0 +1,32 @@
+# 9c-ncp-internal(NCP nc-internal-1) 부트스트랩. 이 클러스터의 ArgoCD 에 한 번 `kubectl apply` 한다 — 다른 클러스터에 적용하지 않는다.
+# 이름을 9c-internal 의 `bootstrap` 과 다르게 둬서, 컨텍스트를 잘못 잡고 적용해도 옛 클러스터의 bootstrap 을 덮어쓰지 않는다.
+# 자동 sync 없음 → 수동 sync(operation patch 의 이름만 bootstrap-ncp-internal 로).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bootstrap-ncp-internal
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  sources:
+    - repoURL: https://github.com/planetarium/9c-infra
+      path: common/bootstrap-v2
+      targetRevision: main
+      helm:
+        valueFiles:
+          - /9c-ncp-internal/values.yaml
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      path: charts/multiplanetary
+      targetRevision: main
+      helm:
+        valueFiles:
+          - /9c-ncp-internal/multiplanetary.yaml
+    # 체인 스토어 정적 PV 3개 + chain-local StorageClass(호스트의 /mnt/chain/*).
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      path: 9c-ncp-internal/chain-volumes
+      targetRevision: main

@@ -1,0 +1,10 @@
+# 9c-internal/petpop/values.yaml 위에 얹는 9c-ncp-internal 차이.
+# 옛 클러스터는 Redis 에 닿는 노드(9c-internal-2)에 고정했다. 여기는 노드가 하나라 그 노드로 바꾼다(같은 키라 값만 덮인다).
+backoffice:
+  nodeSelector:
+    kubernetes.io/hostname: nc-internal-1
+
+workers:
+  seasonAutomation:
+    nodeSelector:
+      kubernetes.io/hostname: nc-internal-1

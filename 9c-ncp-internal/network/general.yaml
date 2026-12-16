@@ -1,0 +1,14 @@
+# 9c-internal/network/general.yaml(이미지 태그) 위에 얹는 클러스터 덮어쓰기.
+clusterName: 9c-ncp-internal
+provider: RKE2
+
+# LB 없음 — 헤드리스는 ClusterIP, 밖으로는 traefik(hostPort) 의 HTTPRoute·GRPCRoute·Ingress 로만.
+metallb:
+  enabled: false
+# <release>-longhorn StorageClass 를 만들지 않는다.
+longhorn:
+  enabled: false
+
+global:
+  # 체인 스토어 PVC 는 정적 local PV(9c-ncp-internal/chain-volumes)에 묶는다. 각 storage 항목의 volumeName 으로 PV 를 고른다.
+  storageClassName: chain-local

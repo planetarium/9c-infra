@@ -1,0 +1,230 @@
+# 9c-internal/network/odin.yaml 의 사본 + NCP 단일 서버(nc-internal-1) 차이.
+# 차이: 검증자 ClusterIP·external-dns 주석 없음·--host 는 클러스터 안 이름, 메모리 상한, 정적 PV(chain-local),
+#       노드 고정은 kubernetes.io/hostname, LB IP 없음, *-rpc-1 이름은 gateway(traefik) 로.
+# ⚠️ APV·피어·genesis 등 체인 값은 9c-internal/network/odin.yaml 과 같아야 한다 — 같이 고친다.
+global:
+  # 클러스터 안 이름(옛 값 odin-internal-validator-1.nine-chronicles.com 은 DNS 레코드가 없다).
+  validatorPath: "validator-5.odin.svc.cluster.local"
+  genesisBlockPath: "https://release.nine-chronicles.com/genesis-block-9c-main"
+  headlessAppsettingsPath: "https://9c-cluster-config.s3.us-east-2.amazonaws.com/9c-internal/odin/appsettings-x64.json"
+
+  appProtocolVersion: "200290/AB2da648b9154F2cCcAFBD85e0Bc3d51f97330Fc/MEQCIGBEfoD9FP.BE1UaAlJjayiEftsriqhm+UZVUiylN6TYAiBvZHp9RWCKGLcVKOUKLtv0WPSmMWPEncC5csv2mKYO3g==/ZHU5OnRpbWVzdGFtcHUxMDoyMDI1LTAzLTEwZQ=="
+
+  peerStrings:
+  - "033369e95dbfd970dd9a7b4df31dcf5004d7cfd63289d26cc42bbdd01e25675b6f,tcp-seed-1.odin.svc.cluster.local,31234"
+
+  trustedAppProtocolVersionSigner: "02529a61b9002ba8f21c858224234af971e962cac9bd7e6b365e71e125c6463478"
+
+  networkType: Internal
+  planet: OdinInternal
+  consensusType: pbft
+
+  resetSnapshot: false
+  rollbackSnapshot: false
+
+  # 정적 PV odin-validator-5(9c-ncp-internal/chain-volumes/pv.yaml, 호스트 /mnt/chain/odin-validator)에 묶는다.
+  storage:
+  - name: validator-data-5-validator-5-0
+    data: 550Gi
+    volumeName: odin-validator-5
+
+externalSecret:
+  enabled: true
+  provider: AWS
+  prefix: "9c-internal-v2"
+
+gateway:
+  enabled: true
+  services:
+  - name: remote-headless
+    hostnames:
+      - odin-internal-rpc.nine-chronicles.com
+      - odin-preview-rpc.nine-chronicles.com
+      # 옛 클러스터에서는 검증자 LB 에 직결(서비스 external-dns 주석)이던 이름 — 여기서는 traefik 이름 라우팅으로 받는다.
+      - odin-internal-rpc-1.nine-chronicles.com
+      - odin-preview-rpc-1.nine-chronicles.com
+    backendRefs:
+      - name: validator-5
+    protocols:
+      - web
+      - grpc
+    compress:
+      # 웹 클라 등 Accept-Encoding 을 보내는 쪽만 압축(JSON 만, 1KB 미만 제외). gRPC 경로는 차트가 제외.
+      includedContentTypes:
+        - application/json
+        - application/graphql-response+json
+      minResponseBodyBytes: 1024
+  - name: arena-service
+    hostnames:
+      - odin-internal-arena.9c.gg
+      - odin-preview-arena.9c.gg
+  - name: arena-backoffice
+    hostnames:
+      - odin-internal-arena-backoffice.9c.gg
+      - odin-preview-arena-backoffice.9c.gg
+  - name: mimir-gql
+    hostnames:
+      - odin-internal-mimir.9c.gg
+      - odin-preview-mimir.9c.gg
+  - name: market-service
+    hostnames:
+      - odin-internal-market.9c.gg
+      - odin-preview-market.9c.gg
+    cors:
+      # Web game builds call the market from the verse8 game origins (browser fetch with
+      # X-Agent-Address / X-Avatar-Address → preflight). Traefik answers the preflight.
+      allowOriginListRegex:
+        - '^https://[0-9a-z-]+\.(staging\.)?verse8\.games$'
+      allowHeaders:
+        - X-Agent-Address
+        - X-Avatar-Address
+      allowMethods:
+        - GET
+        - OPTIONS
+
+bridgeService:
+  enabled: false
+
+snapshot:
+  downloadSnapshot: true
+  slackChannel: "9c-internal"
+  image: "planetariumhq/ninechronicles-snapshot:git-9e25be8ff023d76a8393cc20a282a870611400eb"
+  partition:
+    enabled: false
+    suspend: true
+  path: internal
+  uploadPath: internal/migration
+  nodeSelector:
+
+# if you want to delete PVC with the volume provisioned together, set this value "Delete"
+volumeReclaimPolicy: "Retain"
+
+seed:
+  count: 1
+  clusterLocal: true
+  useTurnServer: false
+  image:
+    repository: planetariumhq/libplanet-seed
+    pullPolicy: Always # Overrides the image tag whose default is the chart appVersion.
+
+  hosts:
+  - "tcp-seed-1.odin.svc.cluster.local"
+
+  # 차트 기본 요청(1코어)은 4 vCPU 한 노드에 과하다 — 시드는 거의 안 쓴다.
+  resources:
+    requests:
+      cpu: 50m
+
+remoteHeadless:
+  count: 0
+  image:
+    repository: planetariumhq/ninechronicles-headless
+    pullPolicy: Always
+
+  hosts:
+
+  ports:
+    headless: 31234
+    graphql: 80
+    rpc: 31238
+
+  storage:
+    data: 600Gi
+
+  resources:
+    requests:
+      cpu: 1
+      memory: 12Gi
+
+  loggingEnabled: true
+
+  extraArgs:
+  - --tx-quota-per-signer=1
+  - --remote-key-value-service
+
+  nodeSelector:
+
+validator:
+  # ⚠️ 전환 전까지 0. 옛 인터널 검증자와 같은 키를 읽으므로 두 클러스터에서 동시에 띄우지 않는다.
+  #   전환 때 옛 validator-5 가 내려간 것을 확인한 뒤 1 로 바꾼다.
+  count: 0
+
+  consensusSeedStrings:
+  - "033369e95dbfd970dd9a7b4df31dcf5004d7cfd63289d26cc42bbdd01e25675b6f,tcp-seed-1.odin.svc.cluster.local,31235"
+
+  # 첫 이름 = --host(피어에게 알리는 주소). 피어가 전부 클러스터 안이라 클러스터 안 이름을 쓴다.
+  #   P2P(31234)·합의(6000)는 밖에 열지 않는다. 공개 이름(*-rpc, *-rpc-1)은 위 gateway 가 받는다.
+  hosts:
+  - validator-5.odin.svc.cluster.local
+
+  # LB 없음 — ClusterIP, external-dns 주석 없음(hosts 가 클러스터 안 이름이라).
+  service:
+    type: ClusterIP
+    externalDns: false
+
+  ports:
+    rpc: 31238
+
+  # 한 노드(32GB)에 헤드리스 셋 + 서비스 전부가 올라간다 — 상한을 걸어 메모리가 튀면 노드가 아니라 이 파드만 재시작되게 한다.
+  resources:
+    requests:
+      cpu: 300m
+      memory: 3Gi
+    limits:
+      memory: 6Gi
+
+  loggingEnabled: true
+
+  extraArgs:
+  - --tx-life-time=2000000000
+  - --rpc-server
+  - --rpc-remote-server
+  - --rpc-listen-host=0.0.0.0
+  - --rpc-listen-port=31238
+  - --consensus-enter-precommit-delay=300
+
+  storage:
+    volumeNames:
+    - "validator-data-5-validator-5-0"
+
+  nodeSelector:
+    - kubernetes.io/hostname: nc-internal-1
+
+arenaService:
+  enabled: true
+
+  planet: "odin"
+
+  recipientAddress: "0x6EC1Fd2c95C409747CAE6F836182666F8EC31C9C"
+
+  redis:
+    port: "6379"
+    hangfireDbNumber: "0"
+    rankingDbNumber: "1"
+
+  ssh:
+    enabled: false
+
+  backoffice:
+    enabled: true
+
+mimir:
+  enabled: true
+  planetType: "Odin"
+
+  gql:
+    enabled: true
+
+  diffWorker:
+    enabled: true
+
+marketService:
+  enabled: true
+  rwMode: false
+  env:
+    - name: DOTNET_gcServer
+      value: "1"
+    - name: WorkerConfig__SyncShop
+      value: "false"
+    - name: WorkerConfig__SyncProduct
+      value: "true"

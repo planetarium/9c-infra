@@ -1,0 +1,83 @@
+# 9c-ncp-internal 부트스트랩(common/bootstrap-v2) 값 — NCP 단일 서버 nc-internal-1(RKE2 한 노드 = 컨트롤 플레인 + 워크로드).
+# 9c-internal/values.yaml 과의 차이만 적는 게 아니라 이 클러스터 값 전체다(부트스트랩은 값 파일 하나만 읽는다).
+# Longhorn·Rancher·metallb 를 깔지 않는다. 볼륨은 체인 3개 = 정적 local PV(9c-ncp-internal/chain-volumes),
+# 나머지 = local-path(/data/local-path, 기본 StorageClass). LB 대신 traefik 이 노드 포트를 직접 연다(hostPort).
+clusterName: 9c-ncp-internal
+provider: RKE2
+RKE2:
+  # API 서버·IRSA 발급자(service-account-issuer) 이름. 발급자 문서는 traefik 이 받는다(templates/rke2-irsa.yaml).
+  domain: ncp-internal.planetarium.network
+argocd:
+  domain: argocd-ncp-internal.planetarium.network
+# 역할은 이 클러스터 전용(새 OIDC 공급자 ncp-internal.planetarium.network + sub 고정). terraform/environments/ncp-internal.
+externalSecrets:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-internal-external-secrets
+externalDns:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-internal-external-dns
+certManager:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-internal-external-dns
+  dnsNames:
+    - "*.nine-chronicles.com"
+    - "*.planetarium.network"
+    - "*.planetarium.team"
+    - "*.9c.gg"
+    - "*.petpop.fun"
+  issuer:
+    email: devops@planetariumhq.com
+
+metallb:
+  enabled: false
+longhorn:
+  enabled: false
+# Rancher 대신 사람·봇마다 ServiceAccount 토큰을 쓴다(동글이 옵스는 아래 donggeulOps).
+rancher:
+  enabled: false
+
+localPath:
+  enabled: true
+  path: /data/local-path
+
+traefik:
+  nodeSelector:
+    kubernetes.io/hostname: nc-internal-1
+  hostPort:
+    enabled: true
+    # external-dns 가 모든 Ingress·HTTPRoute·GRPCRoute 이름을 이 이름의 CNAME 으로 만든다.
+    # 이 이름의 A 레코드(서버 공인 IP)는 손으로 만든다 — 공개 저장소라 IP 를 여기 두지 않는다.
+    publishedHostname: ncp-internal-edge.planetarium.network
+  # X-Forwarded-*·PROXY 를 믿을 출발지. 앞단 LB 가 없어 traefik 이 맨 앞이다 → VPC(10.20.0.0/16)만.
+  #   - 서비스 대역(10.43.0.0/16)은 출발지로 나타나지 않아 넣지 않는다.
+  #   - 파드 대역(10.42.0.0/16)은 넣지 않는다 — 넣으면 아무 파드나 X-Forwarded-For 로 출발지를 속일 수 있다.
+  trustedIPs:
+  - 10.20.0.0/16
+  # DB 외부 접속(postgresql·mongodb 엔트리포인트)은 열지 않는다(hostPort 로 노드에 바로 열리므로).
+  #   필요해지면 9c-internal/values.yaml 의 ports 와 9c-internal/common-dbs/external-access.yaml 을 옮긴다.
+  #   grpc(31238) 엔트리포인트는 차트 기본값이다.
+
+grafana:
+  hosts:
+    - monitoring-ncp-internal.planetarium.network
+prometheus:
+  server:
+    persistentVolume:
+      size: 30Gi
+
+# 동글이 옵스 ServiceAccount — 9c-internal 과 같게(읽기 + ArgoCD 지정 동기화만).
+donggeulOps:
+  enabled: true
+  sync:
+    enabled: true
+    apps:
+      - petpop
+      - portal
+      - 9c-external-services
+      - ragnarok-breaker-staging-web2
+      - common-dbs
+      - odin
+      - heimdall

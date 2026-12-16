@@ -29,3 +29,17 @@ for cluster in "${CLUSTERS[@]}"; do
     helm template --values "$cluster/portal/values.yaml" \
         "charts/portal" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 done
+
+# 9c-ncp-internal 은 9c-internal/network/general.yaml(이미지 태그) 위에 얹는 오버레이다(multiplanetary.yaml sharedValueFiles).
+#   전환 전 기본값은 검증자 0·브릿지 끔이라, 검증자는 켠 상태로 렌더해 검사한다.
+for network in "${NETWORKS[@]}"; do
+    echo "Validating charts/all-in-one with 9c-ncp-internal/$network..."
+    helm template "$network" --values "9c-internal/network/general.yaml" \
+        --values "9c-ncp-internal/network/general.yaml" \
+        --values "9c-ncp-internal/network/$network.yaml" \
+        --set validator.count=1 \
+        "charts/all-in-one" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+done
+echo "Validating common/bootstrap-v2 with 9c-ncp-internal..."
+helm template bootstrap --values "9c-ncp-internal/values.yaml" \
+    "common/bootstrap-v2" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
