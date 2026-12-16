@@ -1,7 +1,7 @@
 # 9c-internal/network/heimdall.yaml 의 사본 + NCP 단일 서버(nc-internal-1) 차이.
 # 차이: 검증자·RPC 노드 ClusterIP·external-dns 주석 없음·검증자 --host 는 클러스터 안 이름, 메모리 상한,
 #       정적 PV(chain-local), 노드 고정은 kubernetes.io/hostname, LB IP 없음, *-rpc-1 이름은 gateway(traefik) 로,
-#       브릿지 역할·볼륨.
+#       브릿지 볼륨.
 # ⚠️ APV·피어·genesis 등 체인 값은 9c-internal/network/heimdall.yaml 과 같아야 한다 — 같이 고친다.
 global:
   # 클러스터 안 이름(클러스터 밖을 돌아오지 않게).
@@ -98,15 +98,23 @@ gateway:
 
 bridgeService:
   # ⚠️ 전환 전까지 끈다 — 옛 인터널 브릿지와 같은 KMS 키로 서명하므로 두 클러스터에서 동시에 돌리지 않는다.
+  #   켤 때는 db.enabled 도 같이 켠다(차트에서 서로 독립이다).
   enabled: false
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
 
   multiplanetary:
     registryEndpoint: "https://9c-dx.s3.ap-northeast-2.amazonaws.com/planets-internal.json"
     upstream: "0x100000000000"
     downstream: "0x100000000001"
 
+  # 이 클러스터용 IAM 역할은 아직 없다 — 브릿지를 켜기로 하면 terraform/environments/ncp-internal 에 역할을 만들고 여기에 적는다.
   serviceAccount:
-    roleArn: "arn:aws:iam::319679068466:role/9c-ncp-internal-bridge-service"
+    roleArn: ""
 
   storage:
     size: "50Gi"
@@ -128,11 +136,18 @@ bridgeService:
       channel: "9c-relay-bridge-bot-test-rdb"
 
   db:
-    enabled: true
+    enabled: false
     size: "10Gi"
+    resources:
+      requests:
+        cpu: 20m
+        memory: 192Mi
+      limits:
+        memory: 512Mi
 
   rdb:
     enabled: true
+    # reset-bridge-service 워크플로는 9c-internal/network/heimdall.yaml 만 고친다 — 켜기 직전에 그쪽 값으로 맞춘다.
     defaultStartBlockIndex:
       upstream: "16666550"
       downstream: "8178769"
@@ -166,7 +181,10 @@ seed:
   # 차트 기본 요청(1코어)은 4 vCPU 한 노드에 과하다 — 시드는 거의 안 쓴다.
   resources:
     requests:
-      cpu: 50m
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
 
 remoteHeadless:
   count: 1
@@ -264,8 +282,16 @@ validator:
   nodeSelector:
   - kubernetes.io/hostname: nc-internal-1
 
+# ⚠️ 전환 전까지 아레나·아레나 백오피스·mimir·마켓을 끈다(validator.count·브릿지와 같은 이유 — 옛 클러스터와 같은 DB·키를 쓴다).
+#   켜는 목록은 9c-ncp-internal/README.md 한 곳에 있다.
 arenaService:
-  enabled: true
+  enabled: false
+  resources:
+    requests:
+      cpu: 30m
+      memory: 768Mi
+    limits:
+      memory: 2Gi
 
   planet: "heimdall"
 
@@ -280,20 +306,54 @@ arenaService:
     enabled: false
 
   backoffice:
-    enabled: true
+    enabled: false
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
 
 mimir:
-  enabled: true
+  # gql·diffWorker·blockWorker 를 한 번에 끄고 켠다.
+  enabled: false
   planetType: "Heimdall"
 
   gql:
     enabled: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 384Mi
+      limits:
+        memory: 1Gi
 
   diffWorker:
     enabled: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+
+  blockWorker:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
 
 marketService:
-  enabled: true
+  enabled: false
+  # 옛 클러스터는 상한이 없어 7일 최대 오딘 3.0Gi·하임달 1.7Gi 까지 잡았다(평소 0.5Gi). .NET 은 상한에 맞춰 힙을 줄인다.
+  readResources:
+    requests:
+      cpu: 30m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
   rwMode: false
   env:
   - name: DOTNET_gcServer

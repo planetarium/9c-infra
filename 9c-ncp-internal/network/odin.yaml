@@ -22,7 +22,7 @@ global:
   resetSnapshot: false
   rollbackSnapshot: false
 
-  # 정적 PV odin-validator-5(9c-ncp-internal/chain-volumes/pv.yaml, 호스트 /mnt/chain/odin-validator)에 묶는다.
+  # 정적 PV odin-validator-5(9c-ncp-internal/chain-volumes/pv.yaml, 호스트 /mnt/chain/odin-validator/store)에 묶는다.
   storage:
   - name: validator-data-5-validator-5-0
     data: 550Gi
@@ -113,7 +113,10 @@ seed:
   # 차트 기본 요청(1코어)은 4 vCPU 한 노드에 과하다 — 시드는 거의 안 쓴다.
   resources:
     requests:
-      cpu: 50m
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
 
 remoteHeadless:
   count: 0
@@ -190,8 +193,16 @@ validator:
   nodeSelector:
     - kubernetes.io/hostname: nc-internal-1
 
+# ⚠️ 전환 전까지 아레나·아레나 백오피스·mimir·마켓을 끈다(validator.count·브릿지와 같은 이유 — 옛 클러스터와 같은 DB·키를 쓴다).
+#   켜는 목록은 9c-ncp-internal/README.md 한 곳에 있다.
 arenaService:
-  enabled: true
+  enabled: false
+  resources:
+    requests:
+      cpu: 30m
+      memory: 768Mi
+    limits:
+      memory: 2Gi
 
   planet: "odin"
 
@@ -206,20 +217,54 @@ arenaService:
     enabled: false
 
   backoffice:
-    enabled: true
+    enabled: false
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
 
 mimir:
-  enabled: true
+  # gql·diffWorker·blockWorker 를 한 번에 끄고 켠다.
+  enabled: false
   planetType: "Odin"
 
   gql:
     enabled: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 384Mi
+      limits:
+        memory: 1Gi
 
   diffWorker:
     enabled: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+
+  blockWorker:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
 
 marketService:
-  enabled: true
+  enabled: false
+  # 옛 클러스터는 상한이 없어 7일 최대 오딘 3.0Gi·하임달 1.7Gi 까지 잡았다(평소 0.5Gi). .NET 은 상한에 맞춰 힙을 줄인다.
+  readResources:
+    requests:
+      cpu: 30m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
   rwMode: false
   env:
     - name: DOTNET_gcServer

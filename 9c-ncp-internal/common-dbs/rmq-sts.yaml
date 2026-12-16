@@ -20,6 +20,13 @@ spec:
       containers:
         - name: rmq
           image: rabbitmq:3.13.7-management
+          # 메모리 경보 문턱은 상한의 40%(약 400Mi)다 — 평소 약 210Mi.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
           ports:
             - containerPort: 5672
               name: amqp

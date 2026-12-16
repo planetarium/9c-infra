@@ -1,3 +1,6 @@
-# 9c-internal/maple-go/values.yaml 위에 얹는 9c-ncp-internal 차이 — 지금은 없다(클러스터에 묶인 값이 없다).
-# ArgoCD 는 없는 값 파일을 오류로 보므로 빈 파일을 둔다. 이 클러스터에만 다른 값이 생기면 여기에 적는다.
-{}
+# 9c-internal/maple-go/values.yaml 위에 얹는 9c-ncp-internal 차이.
+# CPU 요청만 낮춘다(한 노드). limits 는 그대로.
+v8Gateway:
+  resources:
+    requests:
+      cpu: 20m

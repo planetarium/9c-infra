@@ -3,6 +3,21 @@
 backoffice:
   nodeSelector:
     kubernetes.io/hostname: nc-internal-1
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+# 차트 기본(요청 0.5코어·512Mi, 메모리 상한 2Gi)에서 낮춘다 — 실사용은 최대 147Mi(2026-12-16, 7일). CPU 상한 1코어는 그대로.
+server:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      memory: 1Gi
 
 workers:
   seasonAutomation:

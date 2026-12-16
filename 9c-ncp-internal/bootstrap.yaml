@@ -1,5 +1,7 @@
 # 9c-ncp-internal(NCP nc-internal-1) 부트스트랩. 이 클러스터의 ArgoCD 에 한 번 `kubectl apply` 한다 — 다른 클러스터에 적용하지 않는다.
 # 이름을 9c-internal 의 `bootstrap` 과 다르게 둬서, 컨텍스트를 잘못 잡고 적용해도 옛 클러스터의 bootstrap 을 덮어쓰지 않는다.
+# ⚠️ 나머지 앱 이름(odin, heimdall, petpop, portal …)과 네임스페이스는 옛 인터널·메인넷과 똑같다 — kubectl·argocd 명령에는 항상
+#   --context 를 적고, 붙이기 전에 그 컨텍스트의 노드 이름이 nc-internal-1 인지 확인한다. 전환 때 켤 값 목록은 README.md.
 # 자동 sync 없음 → 수동 sync(operation patch 의 이름만 bootstrap-ncp-internal 로).
 apiVersion: argoproj.io/v1alpha1
 kind: Application

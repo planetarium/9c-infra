@@ -1,9 +1,10 @@
 # IRSA for the 9c-ncp-internal cluster (single NCP server nc-internal-1, RKE2).
 #
 # kube-apiserver signs service-account tokens with issuer
-# https://ncp-internal.planetarium.network (RKE2 `service-account-issuer`), and
-# serves /.well-known/openid-configuration + /openid/v1/jwks through traefik
-# (common/bootstrap-v2/templates/rke2-irsa.yaml, Let's Encrypt cert).
+# https://ncp-internal.planetarium.network (RKE2 `service-account-issuer`). The
+# discovery documents (/.well-known/openid-configuration + /openid/v1/jwks) are
+# served through traefik by a small static pod, so kube-apiserver keeps
+# anonymous-auth=false (common/bootstrap-v2/templates/oidc-discovery.yaml).
 #
 # Every role trusts ONLY this provider and ONLY one pinned service account
 # (sub + aud), same as the 9c-internal roles. The old internal
@@ -47,8 +48,6 @@ locals {
     "9c-ncp-internal-iap-worker" = ["system:serviceaccount:9c-external-services:9c-external-services-iap-iam-role"]
     # charts/external-services seasonpass-worker-sa.yaml
     "9c-ncp-internal-seasonpass-worker" = ["system:serviceaccount:9c-external-services:9c-external-services-seasonpass-iam-role"]
-    # charts/all-in-one bridge-service.yaml (release heimdall)
-    "9c-ncp-internal-bridge-service" = ["system:serviceaccount:heimdall:heimdall-bridge-service"]
   }
 }
 
@@ -76,7 +75,14 @@ resource "aws_iam_role" "irsa" {
   })
 }
 
-# --- permissions: same as the matching 9c-internal role ---------------------
+# --- permissions: what the matching 9c-internal role needs, minus what the new
+# cluster does not use (see the PR that introduced this file) ----------------
+#
+# Deliberately NOT here:
+# - bridge-service: the bridge is off in 9c-ncp-internal, and its KMS key is
+#   shared with mainnet. Add a role when the internal bridge is turned on.
+# - iap-worker S3/CloudFront: only the product-image upload / cache purge paths
+#   need it, and the bucket and distribution are the mainnet asset CDN.
 
 # = 9c-internal-rke2-external-secrets inline "read-internal-secrets", except the
 # bootstrap prefix: clusterName 9c-ncp-internal reads 9c-ncp-internal-rke2/*
@@ -108,17 +114,50 @@ resource "aws_iam_role_policy" "external_secrets" {
   })
 }
 
-# = gke-external-dns (attached managed policy)
-data "aws_iam_policy" "route53_external_dns" {
-  name = "route53-external-dns"
+# external-dns + cert-manager. The shared managed policy route53-external-dns
+# can change records in every hosted zone, so this role gets its own policy:
+# writes only in the zones the cluster has hostnames or wildcard certs in.
+# Reads stay account-wide: external-dns lists the records of every zone it can
+# see and the whole sync fails if one of them is denied.
+locals {
+  dns_zones = ["nine-chronicles.com", "planetarium.network", "planetarium.team", "9c.gg", "petpop.fun"]
 }
 
-resource "aws_iam_role_policy_attachment" "external_dns" {
-  role       = aws_iam_role.irsa["9c-ncp-internal-external-dns"].name
-  policy_arn = data.aws_iam_policy.route53_external_dns.arn
+data "aws_route53_zone" "managed" {
+  for_each     = toset(local.dns_zones)
+  name         = each.value
+  private_zone = false
 }
 
-# = 9c-internal-v2-iap-worker (attached 9c-iap-kms-policy + inline iap-worker-inline-policy)
+resource "aws_iam_role_policy" "external_dns" {
+  name = "route53-managed-zones"
+  role = aws_iam_role.irsa["9c-ncp-internal-external-dns"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ChangeManagedZones"
+        Effect   = "Allow"
+        Action   = ["route53:ChangeResourceRecordSets"]
+        Resource = [for z in data.aws_route53_zone.managed : z.arn]
+      },
+      {
+        Sid    = "Read"
+        Effect = "Allow"
+        Action = [
+          "route53:ListHostedZones",
+          "route53:ListHostedZonesByName",
+          "route53:ListResourceRecordSets",
+          "route53:GetChange",
+        ]
+        Resource = ["*"]
+      },
+    ]
+  })
+}
+
+# = 9c-internal-v2-iap-worker without its inline S3/CloudFront policy
 data "aws_iam_policy" "iap_kms" {
   name = "9c-iap-kms-policy"
 }
@@ -126,27 +165,6 @@ data "aws_iam_policy" "iap_kms" {
 resource "aws_iam_role_policy_attachment" "iap_worker_kms" {
   role       = aws_iam_role.irsa["9c-ncp-internal-iap-worker"].name
   policy_arn = data.aws_iam_policy.iap_kms.arn
-}
-
-resource "aws_iam_role_policy" "iap_worker" {
-  name = "iap-worker-inline-policy"
-  role = aws_iam_role.irsa["9c-ncp-internal-iap-worker"].id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["s3:*"]
-        Resource = ["arn:aws:s3:::9c-assets/*", "arn:aws:s3:::9c-assets"]
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["cloudfront:CreateInvalidation"]
-        Resource = ["arn:aws:cloudfront::${local.account_id}:distribution/E2GXMKAPM5ZJS2"]
-      },
-    ]
-  })
 }
 
 # = 9c-internal-v2-seasonpass-worker (attached 9c-seasonpass-kms-policy)
@@ -159,27 +177,7 @@ resource "aws_iam_role_policy_attachment" "seasonpass_worker_kms" {
   policy_arn = data.aws_iam_policy.seasonpass_kms.arn
 }
 
-# = 9c-internal-v2-bridge-service inline "9c-internal-v2-bridge-service-kms"
-resource "aws_iam_role_policy" "bridge_service" {
-  name = "9c-ncp-internal-bridge-service-kms"
-  role = aws_iam_role.irsa["9c-ncp-internal-bridge-service"].id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = ["kms:GetPublicKey", "kms:Sign"]
-        Resource = [
-          "arn:aws:kms:us-east-2:${local.account_id}:key/7b912d9b-b682-4403-a794-2d6421d108c9",
-          "arn:aws:kms:us-east-2:${local.account_id}:key/722200cf-4f40-44e9-b227-9b82977a8ca2",
-        ]
-      },
-    ]
-  })
-}
-
 output "role_arns" {
   value       = { for k, r in aws_iam_role.irsa : k => r.arn }
-  description = "9c-ncp-internal/values.yaml, 9c-ncp-internal/network/heimdall.yaml, 9c-ncp-internal/external-services/values.yaml 에 적힌 역할과 같아야 한다"
+  description = "9c-ncp-internal/values.yaml, 9c-ncp-internal/external-services/values.yaml 에 적힌 역할과 같아야 한다"
 }

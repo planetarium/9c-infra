@@ -14,19 +14,26 @@ seasonpass:
   api:
     resources:
       requests:
-        cpu: 50m
+        cpu: 20m
         memory: 256Mi
   worker:
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-ncp-internal-seasonpass-worker"
     resources:
       requests:
-        cpu: 50m
+        cpu: 20m
         memory: 256Mi
+    flower:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 128Mi
+        limits:
+          memory: 384Mi
   tracker:
     resources:
       requests:
-        cpu: 50m
+        cpu: 20m
         memory: 256Mi
 
 iap:
@@ -34,6 +41,14 @@ iap:
     # 9c-internal 도 시즌패스 워커 역할을 쓴다(9c-internal-v2-seasonpass-worker). 같은 짝으로 옮긴다.
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-ncp-internal-seasonpass-worker"
+    resources: &iapResources
+      requests:
+        cpu: 20m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+  # background-job·product 워커와 beat 가 같은 resources 를 쓴다.
   worker:
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-ncp-internal-iap-worker"
+    resources: *iapResources

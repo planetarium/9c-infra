@@ -4,11 +4,11 @@
 portalService:
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 512Mi
 
 backofficeService:
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 512Mi

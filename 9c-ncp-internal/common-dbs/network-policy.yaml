@@ -16,7 +16,7 @@ spec:
             matchExpressions:
               - key: kubernetes.io/metadata.name
                 operator: In
-                values: [petpop, 9c-external-services, heimdall, odin, traefik]
+                values: [petpop, 9c-external-services, heimdall, odin]
         - podSelector:
             matchLabels:
               app: psql-guard
@@ -40,7 +40,7 @@ spec:
             matchExpressions:
               - key: kubernetes.io/metadata.name
                 operator: In
-                values: [heimdall, odin, traefik]
+                values: [heimdall, odin]
       ports:
         - port: 27017
           protocol: TCP

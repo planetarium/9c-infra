@@ -5,4 +5,4 @@ metadata:
   namespace: common-dbs
 data:
   postgresql.auto.conf: |
-    # 읽기 전용(9c-infra 9c-internal/common-dbs/psql-sts.yaml) — ALTER SYSTEM 금지. 설정은 sts args 로.
+    # 읽기 전용(9c-infra 9c-ncp-internal/common-dbs/psql-sts.yaml) — ALTER SYSTEM 금지. 설정은 sts args 로.
