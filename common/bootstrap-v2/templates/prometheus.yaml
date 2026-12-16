@@ -19,6 +19,9 @@ spec:
     chart: prometheus
     targetRevision: 27.6.0
     helm:
+      {{- with include "bootstrap.helmParameters" (dict "root" $ "app" "prometheus") }}
+      {{- . | nindent 6 }}
+      {{- end }}
       values: |-
         serviceAccounts:
           alertmanager:

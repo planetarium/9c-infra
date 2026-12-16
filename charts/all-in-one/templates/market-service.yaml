@@ -44,6 +44,10 @@ spec:
           {{- end }}
           image: {{ $.Values.marketService.image.repository }}:{{ $.Values.marketService.image.tag }}
           name: market-service
+          {{- with $.Values.marketService.readResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - containerPort: 80
       restartPolicy: Always

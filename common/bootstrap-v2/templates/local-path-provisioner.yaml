@@ -26,6 +26,9 @@ spec:
     path: deploy/chart/local-path-provisioner
     targetRevision: {{ .version }}
     helm:
+      {{- with include "bootstrap.helmParameters" (dict "root" $ "app" "local-path-provisioner") }}
+      {{- . | nindent 6 }}
+      {{- end }}
       values: |-
         storageClass:
           create: true

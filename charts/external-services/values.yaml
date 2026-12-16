@@ -68,6 +68,7 @@ seasonpass:
       roleArn: ""
     flower:
       enabled: false
+      resources: {}
     # 지급 워커(seasonpass-claim-worker)에 더할 env. 비밀값은 넣지 않는다(seasonpass-env 시크릿).
     #   재서명(SeasonPass B2): WORKER_RESIGN_MODE(off|dry_run|on, 앱 기본 off), WORKER_RESIGN_AFTER_MINUTES,
     #   WORKER_NONCE_GQL_URL_MAP·WORKER_REFERENCE_GQL_URL_MAP(플래닛 id → GraphQL 주소 JSON).

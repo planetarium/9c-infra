@@ -19,7 +19,11 @@ spec:
     chart: grafana
     targetRevision: 10.1.2
     helm:
+      {{- with include "bootstrap.helmParameters" (dict "root" $ "app" "grafana") }}
+      {{- . | nindent 6 }}
+      {{- end }}
       values: |-
+        {{- if .Values.grafana.slackAlerting.enabled }}
         envValueFrom:
           SLACK_WEBHOOK_URL:
             secretKeyRef:
@@ -31,6 +35,7 @@ spec:
             secretKeyRef:
               name: slack-iap
               key: slack-webhook-iap
+        {{- end }}
         datasources:
           datasources.yaml:
             apiVersion: 1
@@ -43,6 +48,7 @@ spec:
               url: http://prometheus-server.monitoring.svc.cluster.local
               access: proxy
               isDefault: true
+        {{- if .Values.grafana.slackAlerting.enabled }}
         alerting:
           contactpoints.yaml:
             apiVersion: 1
@@ -1119,6 +1125,7 @@ spec:
                     annotations:
                       summary: 'Ready 노드 {{`{{ "{{" }} $labels.node {{ "}}" }}`}} 의 파일시스템 읽기 전용 지표가 없음(node-exporter 를 읽지 못하거나 지표가 빔) — 그 노드의 볼륨 읽기 전용 전환(ext4 저널 중단) 알림이 꺼진 상태. up{job="node-exporter-fs"} 와 node-exporter 파드, API 서버 노드 프록시(:9100) 확인'
               {{- end }}
+        {{- end }}
         persistence:
           enabled: true
         initChownData:

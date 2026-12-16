@@ -19,8 +19,11 @@ spec:
   source:
     repoURL: https://kubernetes-sigs.github.io/external-dns/
     chart: external-dns
-    targetRevision: 1.15.0
+    targetRevision: {{ .Values.externalDns.version }}
     helm:
+      {{- with include "bootstrap.helmParameters" (dict "root" $ "app" "external-dns") }}
+      {{- . | nindent 6 }}
+      {{- end }}
       values: |-
         policy: sync
         txtOwnerId: "{{ .Values.clusterName }}"
@@ -35,6 +38,14 @@ spec:
           - AAAA
           - CNAME
           - TXT
+        {{- with .Values.externalDns.extraArgs }}
+        extraArgs:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        {{- with .Values.externalDns.env }}
+        env:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         serviceAccount:
           annotations:
             {{- with .Values.externalDns.serviceAccount.annotations }}

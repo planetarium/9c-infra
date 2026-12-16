@@ -20,6 +20,10 @@ spec:
       containers:
         - name: mimir-diff-worker
           image: {{ $.Values.mimir.diffWorker.image.repository }}:{{ $.Values.mimir.diffWorker.image.tag }}
+          {{- with $.Values.mimir.diffWorker.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           env:
             - name: WORKER_Configuration__JwtSecretKey
               valueFrom:

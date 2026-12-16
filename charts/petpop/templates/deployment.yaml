@@ -32,11 +32,11 @@ spec:
                 name: petpop-env
           resources:
             requests:
-              cpu: 500m
-              memory: 512Mi
+              cpu: {{ .Values.server.resources.requests.cpu }}
+              memory: {{ .Values.server.resources.requests.memory }}
             limits:
-              cpu: 1000m
-              memory: 2Gi
+              cpu: {{ .Values.server.resources.limits.cpu }}
+              memory: {{ .Values.server.resources.limits.memory }}
       {{- with .Values.server.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

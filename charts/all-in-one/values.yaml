@@ -644,7 +644,9 @@ marketService:
     read: {}
     write: {}
 
+  # 쓰기 디플로이먼트(rwMode)용. 읽기 StatefulSet 은 readResources.
   resources: {}
+  readResources: {}
 
   env: []
 
@@ -794,6 +796,7 @@ bridgeService:
     storageClassName: ""
 
   nodeSelector: {}
+  resources: {}
 
   rdb:
     enabled: false
@@ -801,6 +804,7 @@ bridgeService:
   db:
     enabled: false
     size: "10Gi"
+    resources: {}
 
 bridgeServiceApi:
   enabled: false
@@ -887,6 +891,7 @@ arenaService:
 
   backoffice:
     enabled: false
+    resources: {}
 
 seasonpass:
   image:
@@ -915,12 +920,15 @@ mimir:
   diffWorker:
     enabled: false
     nodeSelector: {}
+    resources: {}
   gql:
     enabled: false
     nodeSelector: {}
+    resources: {}
   blockWorker:
     enabled: true
     nodeSelector: {}
+    resources: {}
   rateLimit:
     enabled: false
 

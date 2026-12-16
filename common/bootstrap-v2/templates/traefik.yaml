@@ -24,6 +24,9 @@ spec:
     chart: traefik
     targetRevision: 34.1.0
     helm:
+      {{- with include "bootstrap.helmParameters" (dict "root" $ "app" "traefik") }}
+      {{- . | nindent 6 }}
+      {{- end }}
       values: |-
         additionalArguments:
           - "--serversTransport.insecureSkipVerify=true"
