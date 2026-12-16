@@ -118,6 +118,7 @@ dataProviderDataMigrator:
 
 # Snapshot CronJob is the only workload on pt6.
 snapshot:
+  useTurnServer: false
   slackChannel: "9c-mainnet"
   sourceLabel: "pt6"
   path: "main/partition"

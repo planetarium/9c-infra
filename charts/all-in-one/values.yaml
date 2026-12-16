@@ -78,6 +78,13 @@ externalSecret:
 
 snapshot:
   downloadSnapshot: false
+  # How the snapshot/preload headless announces itself to peers.
+  #   true  (default) — through the TURN server in preload_headless.sh.
+  #   false           — no TURN. It announces 192.0.2.1 (RFC 5737, never routed),
+  #                     so peers cannot dial back; preload only needs the
+  #                     connections it opens itself. Not 127.0.0.1: a seed would
+  #                     then ping its own port.
+  useTurnServer: true
   # Publish tuning (consumed by partition/upload_snapshot.sh). Defaults preserve
   # legacy behavior; pt6 overrides these (see 9c-pt6/network/odin.yaml):
   #   archiveToS3=false       — skip the AWS S3 GLACIER archive, upload to R2
