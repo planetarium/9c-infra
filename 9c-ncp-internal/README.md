@@ -15,6 +15,7 @@ NCP 단일 서버 `nc-internal-1`(RKE2 한 노드)용 인터널 값입니다. �
 | 〃 | `arenaService.backoffice.enabled` | false → true |
 | 〃 | `mimir.enabled`(gql·diff·block 워커 전부) | false → true |
 | 〃 | `marketService.enabled` | false → true |
+| `common-dbs/psql-guard.yaml` | `spec.suspend` | true → false. DB 덤프를 복원하고 `dbguard` 로그인을 확인한 뒤 |
 | `network/heimdall.yaml` | `bridgeService.enabled`, `bridgeService.db.enabled` | false → true. 먼저 IAM 역할을 만들어 `serviceAccount.roleArn` 에 적는다 |
 
 서비스 앱(`external-services`, `portal`, `petpop`, `maple-go`, `ragnarok-breaker-staging-web2`)은 끄는 값 대신 **전환 전에 sync 하지 않는 것**이 안전장치입니다(자동 sync 없음). 전환 전에 기동만 보려면 먼저 끌 값:

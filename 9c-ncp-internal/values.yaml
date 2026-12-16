@@ -147,7 +147,7 @@ helmParameters:
   traefik:
     resources.requests.cpu: 30m
     resources.requests.memory: 128Mi
-    resources.limits.memory: 512Mi
+    resources.limits.memory: 1Gi
   cert-manager:
     resources.requests.cpu: 10m
     resources.requests.memory: 48Mi

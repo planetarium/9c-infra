@@ -258,13 +258,13 @@ mimir:
 
 marketService:
   enabled: false
-  # 옛 클러스터는 상한이 없어 7일 최대 오딘 3.0Gi·하임달 1.7Gi 까지 잡았다(평소 0.5Gi). .NET 은 상한에 맞춰 힙을 줄인다.
+  # 옛 클러스터 14일 최대: 오딘 3.3Gi, 하임달 2.0Gi(평소 0.5Gi). 상한은 그 위로 둔다.
   readResources:
     requests:
       cpu: 30m
       memory: 512Mi
     limits:
-      memory: 2Gi
+      memory: 4Gi
   rwMode: false
   env:
     - name: DOTNET_gcServer
