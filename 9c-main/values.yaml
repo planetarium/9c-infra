@@ -295,6 +295,19 @@ nodeWatch:
   #   목록이 2025-06 그대로다(2026-12-08 확인) — 자동 판올림 위험은 없고, 새 판 안내는 다른 노드 목록으로 나온다.
   aptListsStaleExclude: 9c-main-baremetal-1
 
+# 메인넷 RPC 입구 외부 감시(templates/edge-probe.yaml + grafana.yaml 의 edge-probe-alerts). 유저가 쓰는 공개 주소를 30초마다 조회한다.
+edgeProbe:
+  enabled: true
+  nodeSelector:
+    node.kubernetes.io/type: general
+  targets:
+    odin:
+      graphql: https://odin-rpc-1.nine-chronicles.com/graphql
+      grpc: odin-rpc-1.nine-chronicles.com:31238
+    heimdall:
+      graphql: https://heimdall-rpc-1.nine-chronicles.com/graphql
+      grpc: heimdall-rpc-1.nine-chronicles.com:31238
+
 # mimir(9cscan) 색인 지연 감시(templates/mimir-index-lag.yaml + grafana.yaml 의 mimir-index-alerts).
 #   색인 워커는 pt2 docker 라 클러스터 밖이다. 여기서는 mimir-gql 의 색인 블록과 rpc tip 만 잰다.
 mimirIndexLag:
