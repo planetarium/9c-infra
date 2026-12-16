@@ -296,6 +296,7 @@ nodeWatch:
   aptListsStaleExclude: 9c-main-baremetal-1
 
 # 메인넷 RPC 입구 외부 감시(templates/edge-probe.yaml + grafana.yaml 의 edge-probe-alerts). 유저가 쓰는 공개 주소를 30초마다 조회한다.
+#   플래닛 레지스트리에서 이 주소를 바꾸면 여기도 같이 바꾼다.
 edgeProbe:
   enabled: true
   nodeSelector:

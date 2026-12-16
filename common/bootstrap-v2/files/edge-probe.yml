@@ -1,0 +1,23 @@
+modules:
+  graphql_tip:
+    prober: http
+    timeout: 8s
+    http:
+      method: POST
+      headers:
+        Content-Type: application/json
+      body: '{"query":"{nodeStatus{tip{index}}}"}'
+      valid_status_codes: [200]
+      fail_if_not_ssl: true
+      fail_if_body_not_matches_regexp: ['"index":\s*[0-9]+']
+      preferred_ip_protocol: ip4
+  # 헤드리스에는 gRPC health 서비스가 없어 정상이어도 12(Unimplemented)로 답하고 probe_success 는 0 이다.
+  #   그래서 12 를 정상으로 본다. 연결 실패·입구나 노드 정지(502·503)는 14 로 나온다.
+  #   한계: gRPC 클라이언트는 HTTP 404 도 12 로 읽는다. 입구 설정에서 이름이나 라우트가 빠진 실수는 잡지 못하니
+  #   입구 설정을 바꾼 뒤에는 실제 메서드(IBlockChainService/GetTip) 호출로 따로 확인한다.
+  grpc_reach:
+    prober: grpc
+    timeout: 8s
+    grpc:
+      tls: false
+      preferred_ip_protocol: ip4

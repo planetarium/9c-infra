@@ -3,6 +3,8 @@
 # (2026-12-17) 메인넷 RPC 입구를 유저와 같은 공개 주소로 조회하는 외부 감시. 입구는 이 클러스터 밖에 있어
 #   클러스터 안 지표(scrape-headlesses)로는 "노드는 정상인데 유저만 못 붙는" 상황이 보이지 않는다.
 #   수집은 prometheus.yaml 의 edge-probe-* 잡, 판정은 grafana.yaml 의 edge-probe-alerts.
+#   조회 설정은 files/edge-probe.yml. 응답 여부만 본다(tip 이 뒤처진 노드는 잡지 않는다).
+{{- $config := $.Files.Get "files/edge-probe.yml" | trim }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,27 +12,7 @@ metadata:
   namespace: monitoring
 data:
   config.yml: |
-    modules:
-      graphql_tip:
-        prober: http
-        timeout: 8s
-        http:
-          method: POST
-          headers:
-            Content-Type: application/json
-          body: '{"query":"{nodeStatus{tip{index}}}"}'
-          valid_status_codes: [200]
-          fail_if_not_ssl: true
-          fail_if_body_not_matches_regexp: ['"index":\s*[0-9]+']
-          preferred_ip_protocol: ip4
-      # 헤드리스에는 gRPC health 서비스가 없어 정상이어도 12(Unimplemented)로 답하고 probe_success 는 0 이다.
-      #   12 = 입구를 지나 노드까지 닿음, 14 = 연결 실패. 판정은 probe_grpc_status_code 로 한다.
-      grpc_reach:
-        prober: grpc
-        timeout: 8s
-        grpc:
-          tls: false
-          preferred_ip_protocol: ip4
+{{ $config | indent 4 }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -46,6 +28,8 @@ spec:
     metadata:
       labels:
         app: edge-probe
+      annotations:
+        checksum/config: {{ $config | sha256sum | trunc 16 }}
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
