@@ -1,0 +1,9 @@
+# 체인 스토어 전용 StorageClass — 프로비저너 없음. PV 는 아래 pv.yaml 에 손으로(정적으로) 둔다.
+# NCP CSI 드라이버를 쓰지 않으므로 클러스터 안에 NCP API 키가 없다. 볼륨 생성·연결·스냅샷은 NCP 쪽(콘솔·Terraform)에서.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: chain-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain

@@ -1,0 +1,12 @@
+# 9c-ncp-internal: Longhorn 대신 local-path(호스트 /data/local-path, common/bootstrap-v2 localPath)에 DB 볼륨을 둔다.
+# 기본 local-path SC 는 reclaimPolicy Delete 라 DB 용은 Retain 으로 따로 둔다(PVC 를 지워도 호스트 디렉터리가 남는다).
+# hostPath 라 PVC 크기(10Gi)는 강제되지 않는다 — /data 디스크(100GB)를 나눠 쓴다.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: common-dbs-local
+  labels:
+    app.kubernetes.io/instance: common-dbs
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain

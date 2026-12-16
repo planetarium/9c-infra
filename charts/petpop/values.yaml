@@ -4,12 +4,20 @@ server:
   image:
     repository: ""
     tag: ""
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
 
 backoffice:
   enabled: false
   image:
     repository: ""
     tag: ""
+  resources: {}
 
 workers:
   image:

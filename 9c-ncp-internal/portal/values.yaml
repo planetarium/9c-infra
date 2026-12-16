@@ -1,0 +1,14 @@
+# 9c-internal/portal/values.yaml 위에 얹는 9c-ncp-internal 차이.
+# 차트 기본 요청(포탈·백오피스 각 1코어·1.5Gi)은 4 vCPU·32GB 한 노드에 과하다 — 실사용은 둘 합쳐 0.4GiB(2026-12-15).
+#   요청만 낮추고 limits(2코어·3Gi)는 그대로 둔다.
+portalService:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 512Mi
+
+backofficeService:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 512Mi

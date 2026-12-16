@@ -61,14 +61,16 @@ metadata:
     {{- end }}
     service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: stickiness.enabled=true,stickiness.type=source_ip,preserve_client_ip.enabled=true
     service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: Environment={{- if eq $.Values.clusterName "9c-main-v2" }}production{{- else }}development{{- end }},Team=game,Owner=jihyung,Service={{ $.Release.Name }},Name=remote-headless-{{ $index }}
+    {{- if ne ($.Values.remoteHeadless.service).externalDns false }}
     {{- with (index $.Values.remoteHeadless.hosts $idx) }}
     {{- if or (not $.Values.remoteHeadless.ingress.enabled) ($.Values.remoteHeadless.ingress.hosts) }}
     external-dns.alpha.kubernetes.io/hostname: {{ . }}
     external-dns.alpha.kubernetes.io/ttl: '60'
     {{- end }}
     {{- end }}
+    {{- end }}
 spec:
-  {{- if and $.Values.remoteHeadless.ingress.enabled (not $.Values.remoteHeadless.ingress.hosts) }}
+  {{- if or (and $.Values.remoteHeadless.ingress.enabled (not $.Values.remoteHeadless.ingress.hosts)) (eq ($.Values.remoteHeadless.service).type "ClusterIP") }}
   type: ClusterIP
   {{- else }}
   type: LoadBalancer
@@ -582,10 +584,12 @@ metadata:
     {{- end }}
     service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: stickiness.enabled=true,stickiness.type=source_ip,preserve_client_ip.enabled=true
     service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: Environment={{- if eq $.Values.clusterName "9c-main-v2" }}production{{- else }}development{{- end }},Team=game,Owner=jihyung,Service={{ $.Release.Name }},Name=validator-{{ $index }}
+    {{- if ne ($.Values.validator.service).externalDns false }}
     {{- with (index $.Values.validator.hosts $idx) }}
     {{- if or (not $.Values.validator.ingress.enabled) ($.Values.validator.ingress.hosts) }}
     external-dns.alpha.kubernetes.io/hostname: {{ . }}
     external-dns.alpha.kubernetes.io/ttl: '60'
+    {{- end }}
     {{- end }}
     {{- end }}
 spec:
@@ -610,10 +614,13 @@ spec:
     protocol: TCP
   selector:
     app: validator-{{ $index }}
-  type: LoadBalancer
+  {{- $validatorServiceType := ($.Values.validator.service).type | default "LoadBalancer" }}
+  type: {{ $validatorServiceType }}
+  {{- if eq $validatorServiceType "LoadBalancer" }}
   externalTrafficPolicy: Local
   {{- if eq $.Values.provider "RKE2" }}
   loadBalancerIP: {{ index $.Values.validator.loadBalancerIPs $idx }}
+  {{- end }}
   {{- end }}
 
 ---

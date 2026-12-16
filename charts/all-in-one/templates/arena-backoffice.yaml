@@ -20,6 +20,10 @@ spec:
       containers:
         - name: arena-backoffice
           image: {{ $.Values.arenaService.backoffice.image.repository }}:{{ $.Values.arenaService.backoffice.image.tag }}
+          {{- with $.Values.arenaService.backoffice.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - containerPort: 8080
           env:

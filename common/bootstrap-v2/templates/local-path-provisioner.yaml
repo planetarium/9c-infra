@@ -1,0 +1,46 @@
+{{- /* local-path 동적 볼륨(호스트 디렉터리). RKE2 는 local-path 를 내장하지 않는다(k3s 와 다름).
+  Longhorn 이 없는 단일 노드 클러스터(9c-ncp-internal)에서 기본 StorageClass 로 쓴다 — prometheus·grafana·common-dbs 등.
+  hostPath 라 PVC 크기 제한이 걸리지 않는다(디스크 전체를 나눠 쓴다). */}}
+{{- with .Values.localPath }}
+{{- if .enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: local-path-provisioner
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    automated:
+      prune: true
+      selfHeal: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: local-path-storage
+  source:
+    repoURL: https://github.com/rancher/local-path-provisioner.git
+    path: deploy/chart/local-path-provisioner
+    targetRevision: {{ .version }}
+    helm:
+      {{- with include "bootstrap.helmParameters" (dict "root" $ "app" "local-path-provisioner") }}
+      {{- . | nindent 6 }}
+      {{- end }}
+      values: |-
+        storageClass:
+          create: true
+          name: local-path
+          # 다른 StorageClass(예: 9c-ncp-internal/common-dbs 의 common-dbs-local)가 같은 프로비저너를 쓰도록 이름을 고정한다.
+          provisionerName: rancher.io/local-path
+          defaultClass: {{ .defaultClass }}
+          reclaimPolicy: Delete
+          volumeBindingMode: WaitForFirstConsumer
+        nodePathMap:
+          - node: DEFAULT_PATH_FOR_NON_LISTED_NODES
+            paths:
+              - {{ .path }}
+{{- end }}
+{{- end }}

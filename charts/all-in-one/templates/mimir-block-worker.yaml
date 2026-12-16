@@ -20,6 +20,10 @@ spec:
       containers:
         - name: mimir-block-worker
           image: {{ $.Values.mimir.blockWorker.image.repository }}:{{ $.Values.mimir.blockWorker.image.tag }}
+          {{- with $.Values.mimir.blockWorker.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           env:
             - name: WORKER_Configuration__JwtSecretKey
               valueFrom:

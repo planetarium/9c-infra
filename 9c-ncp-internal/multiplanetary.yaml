@@ -1,0 +1,11 @@
+targetRevision: main
+path: 9c-ncp-internal
+# 이미지 태그·APV 등 릴리즈 때 고치는 값은 9c-internal/network/general.yaml 하나를 같이 읽는다.
+# 그 위에 9c-ncp-internal/network/general.yaml(클러스터 덮어쓰기) → 9c-ncp-internal/network/<이름>.yaml 순.
+# ⚠️ <이름>.yaml(APV·피어·스냅샷 값)은 9c-internal/network/<이름>.yaml 의 사본이다 — 두 클러스터가 같이 도는 동안
+#    9c-release 절차가 9c-internal/network/{odin,heimdall}.yaml 을 고치면 여기도 같이 고친다.
+sharedValueFiles:
+  - /9c-internal/network/general.yaml
+network:
+- odin
+- heimdall

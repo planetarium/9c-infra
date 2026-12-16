@@ -142,6 +142,10 @@ spec:
                 name: bridge-env
           image: {{ $.Values.bridgeService.image.repository }}:{{ $.Values.bridgeService.image.tag }}
           name: bridge-service
+          {{- with $.Values.bridgeService.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - mountPath: /data
               name: bridge-service-data
@@ -164,7 +168,9 @@ spec:
         resources:
           requests:
             storage: {{ $.Values.bridgeService.storage.size }}
-        {{- if eq $.Values.provider "RKE2" }}
+        {{- if $.Values.bridgeService.storage.storageClassName }}
+        storageClassName: {{ $.Values.bridgeService.storage.storageClassName }}
+        {{- else if eq $.Values.provider "RKE2" }}
         storageClassName: {{ $.Release.Name }}-longhorn
         {{- else }}
         storageClassName: {{ $.Release.Name }}-gp3

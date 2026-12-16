@@ -12,6 +12,12 @@ provider: "AWS"
 metallb:
   enabled: true
 
+# Per-network Longhorn StorageClass (<release>-longhorn). Emitted only when
+# provider=RKE2 and this is true. Turn off on RKE2 clusters without Longhorn
+# (e.g. 9c-ncp-internal, which uses static local PVs + local-path).
+longhorn:
+  enabled: true
+
 global:
   image:
     repository: planetariumhq/ninechronicles-headless
@@ -48,9 +54,16 @@ global:
   service:
     annotations: {}
 
+  # PVCs for headless stores (templates/storage.yaml). Each entry may also set
+  # `volumeName` to pre-bind the claim to a specific (static) PV.
   storage:
   - name: ""
     data: 500Gi
+
+  # StorageClass for the PVCs above. Empty = "<release>-longhorn" with the
+  # Longhorn trim labels/annotation (current behaviour). When set, the PVCs use
+  # this class and carry no Longhorn labels/annotations.
+  storageClassName: ""
 
 externalSecret:
   enabled: false
@@ -243,6 +256,14 @@ validator:
   ingress:
     enabled: false
 
+  service:
+    # LoadBalancer (default, with loadBalancerIP on RKE2 and externalTrafficPolicy: Local)
+    # or ClusterIP (no LB fields) — e.g. a single-node cluster that serves RPC only via traefik.
+    type: LoadBalancer
+    # false = no external-dns hostname annotation on the validator Service
+    # (validator.hosts is then only used for --host).
+    externalDns: true
+
   # private keys if not using External Secrets
   privateKeys: []
   # - "<private key>"
@@ -323,6 +344,14 @@ remoteHeadless:
 
   ingress:
     enabled: false
+
+  service:
+    # LoadBalancer (default; ClusterIP anyway when ingress.enabled with empty ingress.hosts)
+    # or ClusterIP (no LB fields) — e.g. a single-node cluster that serves RPC only via traefik.
+    type: LoadBalancer
+    # false = no external-dns hostname annotation on the remote-headless Service
+    # (remoteHeadless.hosts is then only used for --host).
+    externalDns: true
 
 dataProviderDataMigrator:
   enabled: false
@@ -615,7 +644,9 @@ marketService:
     read: {}
     write: {}
 
+  # 쓰기 디플로이먼트(rwMode)용. 읽기 StatefulSet 은 readResources.
   resources: {}
+  readResources: {}
 
   env: []
 
@@ -761,8 +792,11 @@ bridgeService:
 
   storage:
     size: "50Gi"
+    # Empty = "<release>-longhorn" on RKE2, "<release>-gp3" otherwise.
+    storageClassName: ""
 
   nodeSelector: {}
+  resources: {}
 
   rdb:
     enabled: false
@@ -770,6 +804,7 @@ bridgeService:
   db:
     enabled: false
     size: "10Gi"
+    resources: {}
 
 bridgeServiceApi:
   enabled: false
@@ -856,6 +891,7 @@ arenaService:
 
   backoffice:
     enabled: false
+    resources: {}
 
 seasonpass:
   image:
@@ -884,12 +920,15 @@ mimir:
   diffWorker:
     enabled: false
     nodeSelector: {}
+    resources: {}
   gql:
     enabled: false
     nodeSelector: {}
+    resources: {}
   blockWorker:
     enabled: true
     nodeSelector: {}
+    resources: {}
   rateLimit:
     enabled: false
 

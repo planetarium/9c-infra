@@ -38,6 +38,10 @@ spec:
             value: /var/lib/postgresql/data/pgdata
           image: postgres:13.3
           name: bridge-service-db
+          {{- with $.Values.bridgeService.db.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - containerPort: 5432
       {{- with $.Values.bridgeService.nodeSelector }}

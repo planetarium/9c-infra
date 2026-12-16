@@ -1,0 +1,54 @@
+# 9c-internal/external-services/values.yaml 위에 얹는 9c-ncp-internal 차이.
+# 노드·DB 주소(API_NONCE_GQL_URL_MAP 등)는 덮지 않는다 — 클러스터 안 이름(validator-5.heimdall.svc.cluster.local 등)으로
+#   바꾸는 일은 두 클러스터에 같이 맞는 값이라 9c-internal 쪽에서 한 번에 한다(extraEnv 목록을 여기 복사하면 둘이 갈라진다).
+
+# <release>-longhorn StorageClass 를 만들지 않는다(쓰는 PVC 도 없다).
+longhorn:
+  enabled: false
+
+# IRSA 역할은 이 클러스터 전용이다(새 OIDC 공급자 + sub 고정, terraform/environments/ncp-internal).
+# 시즌패스 요청(requests): 9c-internal 은 limits(0.5코어·1Gi)만 있어 요청도 같은 값으로 잡힌다(파드 6개 = 3코어·6Gi) —
+#   4 vCPU 한 노드에서는 다른 파드가 Pending 이 된다. 실사용은 네임스페이스 전체 0.1코어·1.5GiB(2026-12-15, 7일 평균)라
+#   요청만 낮추고 limits 는 그대로 둔다.
+seasonpass:
+  api:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 256Mi
+  worker:
+    serviceAccount:
+      roleArn: "arn:aws:iam::319679068466:role/9c-ncp-internal-seasonpass-worker"
+    resources:
+      requests:
+        cpu: 20m
+        memory: 256Mi
+    flower:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 128Mi
+        limits:
+          memory: 384Mi
+  tracker:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 256Mi
+
+iap:
+  api:
+    # 9c-internal 도 시즌패스 워커 역할을 쓴다(9c-internal-v2-seasonpass-worker). 같은 짝으로 옮긴다.
+    serviceAccount:
+      roleArn: "arn:aws:iam::319679068466:role/9c-ncp-internal-seasonpass-worker"
+    resources: &iapResources
+      requests:
+        cpu: 20m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+  # background-job·product 워커와 beat 가 같은 resources 를 쓴다.
+  worker:
+    serviceAccount:
+      roleArn: "arn:aws:iam::319679068466:role/9c-ncp-internal-iap-worker"
+    resources: *iapResources

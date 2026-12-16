@@ -1,0 +1,24 @@
+# 9c-ncp-internal(NCP nc-internal-1) — 9c-internal/petpop 값을 그대로 읽고 9c-ncp-internal/petpop/values.yaml 의 차이만 덮는다.
+# ⚠️ 전환 전에 sync 하지 않는다 — 옛 인터널과 같은 비밀값(DB·지갑·V8 계정)을 읽어, 워커·크론이 두 곳에서 같이 돈다.
+# 이 클러스터의 ArgoCD 에만 `kubectl apply` 한다(옛 인터널 클러스터에 적용하면 같은 이름의 앱을 덮어쓴다).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: petpop
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: petpop
+  source:
+    repoURL: https://github.com/planetarium/9c-infra.git
+    targetRevision: main
+    path: charts/petpop
+    helm:
+      valueFiles:
+        - /9c-internal/petpop/values.yaml
+        - /9c-ncp-internal/petpop/values.yaml
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

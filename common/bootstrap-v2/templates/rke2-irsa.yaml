@@ -1,4 +1,7 @@
 {{- if eq .Values.provider "RKE2" }}
+{{- /* RKE2.staticOidcDiscovery: kube-apiserver 의 익명 접근(anonymous-auth)을 켜지 않고 발급자 문서를 낸다(oidc-discovery.yaml).
+  기본(false)은 Ingress 가 API 서버로 바로 보내는 방식이라 anonymous-auth=true 와 아래 ClusterRoleBinding 이 필요하다. */}}
+{{- $static := .Values.RKE2.staticOidcDiscovery }}
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -11,6 +14,7 @@ spec:
   issuerRef:
     name: cert-manager-letsencrypt-issuer
     kind: ClusterIssuer
+{{- if not $static }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -27,14 +31,17 @@ subjects:
 - apiGroup: rbac.authorization.k8s.io
   kind: Group
   name: system:unauthenticated
+{{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: sa-iss-disc
   namespace: default
+  {{- if not $static }}
   annotations:
     nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+  {{- end }}
 spec:
   tls:
     - hosts:
@@ -48,14 +55,14 @@ spec:
         pathType: ImplementationSpecific
         backend:
           service:
-            name: kubernetes
+            name: {{ $static | ternary "oidc-discovery" "kubernetes" }}
             port:
-              name: https
+              name: {{ $static | ternary "http" "https" }}
       - path: /openid/v1/jwks
         pathType: Exact
         backend:
           service:
-            name: kubernetes
+            name: {{ $static | ternary "oidc-discovery" "kubernetes" }}
             port:
-              name: https
+              name: {{ $static | ternary "http" "https" }}
 {{- end }}

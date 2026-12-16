@@ -1,0 +1,6 @@
+# 9c-internal/maple-go/values.yaml 위에 얹는 9c-ncp-internal 차이.
+# CPU 요청만 낮춘다(한 노드). limits 는 그대로.
+v8Gateway:
+  resources:
+    requests:
+      cpu: 20m

@@ -21,6 +21,9 @@ spec:
     chart: argo-cd
     targetRevision: 7.7.16
     helm:
+      {{- with include "bootstrap.helmParameters" (dict "root" $ "app" "argocd") }}
+      {{- . | nindent 6 }}
+      {{- end }}
       values: |-
         global:
           domain: {{ .Values.argocd.domain }}

@@ -1,0 +1,172 @@
+# 9c-ncp-internal 부트스트랩(common/bootstrap-v2) 값 — NCP 단일 서버 nc-internal-1(RKE2 한 노드 = 컨트롤 플레인 + 워크로드).
+# 9c-internal/values.yaml 과의 차이만 적는 게 아니라 이 클러스터 값 전체다(부트스트랩은 값 파일 하나만 읽는다).
+# Longhorn·Rancher·metallb 를 깔지 않는다. 볼륨은 체인 3개 = 정적 local PV(9c-ncp-internal/chain-volumes),
+# 나머지 = local-path(/data/local-path, 기본 StorageClass). LB 대신 traefik 이 노드 포트를 직접 연다(hostPort).
+clusterName: 9c-ncp-internal
+provider: RKE2
+RKE2:
+  # API 서버·IRSA 발급자(service-account-issuer) 이름. 발급자 문서는 traefik 이 받는다(templates/rke2-irsa.yaml).
+  domain: ncp-internal.planetarium.network
+  # kube-apiserver 는 anonymous-auth=false 그대로 두고, 발급자 문서 2개는 작은 파드가 낸다(templates/oidc-discovery.yaml).
+  staticOidcDiscovery: true
+argocd:
+  domain: argocd-ncp-internal.planetarium.network
+# 역할은 이 클러스터 전용(새 OIDC 공급자 ncp-internal.planetarium.network + sub 고정). terraform/environments/ncp-internal.
+externalSecrets:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-internal-external-secrets
+externalDns:
+  # 옛 인터널에 떠 있는 것과 같은 버전·인자. 새 레코드는 CNAME 이라 --txt-new-format-only 가 꼭 필요하다
+  #   (없으면 같은 이름에 소유자 TXT 도 만들려다 Route53 이 묶음 전체를 거부한다).
+  version: 1.16.1
+  extraArgs:
+    - --txt-new-format-only
+  env:
+    - name: AWS_REGION
+      value: aws-global
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-internal-external-dns
+certManager:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-internal-external-dns
+  dnsNames:
+    - "*.nine-chronicles.com"
+    - "*.planetarium.network"
+    - "*.planetarium.team"
+    - "*.9c.gg"
+    - "*.petpop.fun"
+  issuer:
+    email: devops@planetariumhq.com
+
+metallb:
+  enabled: false
+longhorn:
+  enabled: false
+# Rancher 대신 사람·봇마다 ServiceAccount 토큰을 쓴다(동글이 옵스는 아래 donggeulOps).
+rancher:
+  enabled: false
+
+localPath:
+  enabled: true
+  path: /data/local-path
+
+traefik:
+  nodeSelector:
+    kubernetes.io/hostname: nc-internal-1
+  hostPort:
+    enabled: true
+    # external-dns 가 모든 Ingress·HTTPRoute·GRPCRoute 이름을 이 이름의 CNAME 으로 만든다.
+    # 이 이름의 A 레코드(서버 공인 IP)는 손으로 만든다 — 공개 저장소라 IP 를 여기 두지 않는다.
+    publishedHostname: ncp-internal-edge.planetarium.network
+  # X-Forwarded-*·PROXY 를 믿을 출발지. 앞단 LB 가 없어 traefik 이 맨 앞이다 → 노드 자신(VPC 사설 주소)만.
+  #   - 서비스 대역(10.43.0.0/16)은 출발지로 나타나지 않아 넣지 않는다.
+  #   - 파드 대역(10.42.0.0/16)은 넣지 않는다 — 넣으면 아무 파드나 X-Forwarded-For 로 출발지를 속일 수 있다.
+  trustedIPs:
+  - 10.20.1.10/32
+  # DB 외부 접속(postgresql·mongodb 엔트리포인트)은 열지 않는다(hostPort 로 노드에 바로 열리므로).
+  #   필요해지면 9c-internal/values.yaml 의 ports 와 9c-internal/common-dbs/external-access.yaml 을 옮긴다.
+  #   grpc(31238) 엔트리포인트는 차트 기본값이다.
+
+grafana:
+  hosts:
+    - monitoring-ncp-internal.planetarium.network
+  # 슬랙 시크릿이 9c-main-v2/* 라 이 클러스터 역할로는 읽지 않는다 → Grafana 알림 전체를 끈다(대시보드·지표는 그대로).
+  #   켜려면 인터널용 슬랙 시크릿 경로를 먼저 만들고, 규칙이 가리키는 수신자 "Slack (devops-alert)" 도 프로비저닝해야 한다.
+  slackAlerting:
+    enabled: false
+prometheus:
+  server:
+    persistentVolume:
+      size: 30Gi
+
+# 동글이 옵스 ServiceAccount — 9c-internal 과 같게(읽기 + ArgoCD 지정 동기화만).
+donggeulOps:
+  enabled: true
+  sync:
+    enabled: true
+    apps:
+      - petpop
+      - portal
+      - 9c-external-services
+      - ragnarok-breaker-staging-web2
+      - common-dbs
+      - odin
+      - heimdall
+
+# 자원 요청·메모리 상한 — 노드가 하나라 모든 파드에 상한을 건다. 옛 인터널 실사용(2026-12-16 top, 7일 최대)의 약 2배.
+#   CPU 요청은 낮게 둔다 — 할당 가능 3.8코어에서 시스템 파드가 0.925코어를 쓰고, 검증자 몫을 먼저 남긴다. CPU 상한은 걸지 않는다.
+#   argocd repo-server·server 의 HPA 는 끈다: 요청값이 생기면 사용률 50% 기준이 살아나 한 노드에서 파드만 늘어난다.
+helmParameters:
+  argocd:
+    controller.resources.requests.cpu: 100m
+    controller.resources.requests.memory: 512Mi
+    controller.resources.limits.memory: 1Gi
+    repoServer.autoscaling.enabled: false
+    repoServer.resources.requests.cpu: 20m
+    repoServer.resources.requests.memory: 128Mi
+    repoServer.resources.limits.memory: 768Mi
+    server.autoscaling.enabled: false
+    server.resources.requests.cpu: 10m
+    server.resources.requests.memory: 96Mi
+    server.resources.limits.memory: 384Mi
+    dex.resources.requests.cpu: 10m
+    dex.resources.requests.memory: 48Mi
+    dex.resources.limits.memory: 192Mi
+    applicationSet.resources.requests.cpu: 10m
+    applicationSet.resources.requests.memory: 48Mi
+    applicationSet.resources.limits.memory: 192Mi
+    notifications.resources.requests.cpu: 10m
+    notifications.resources.requests.memory: 48Mi
+    notifications.resources.limits.memory: 192Mi
+    redis.resources.requests.cpu: 10m
+    redis.resources.requests.memory: 16Mi
+    redis.resources.limits.memory: 128Mi
+  prometheus:
+    server.resources.requests.cpu: 50m
+    server.resources.requests.memory: 1Gi
+    server.resources.limits.memory: 2Gi
+    configmapReload.prometheus.resources.requests.cpu: 5m
+    configmapReload.prometheus.resources.requests.memory: 16Mi
+    configmapReload.prometheus.resources.limits.memory: 64Mi
+    kube-state-metrics.resources.requests.cpu: 10m
+    kube-state-metrics.resources.requests.memory: 48Mi
+    kube-state-metrics.resources.limits.memory: 192Mi
+    prometheus-node-exporter.resources.requests.cpu: 10m
+    prometheus-node-exporter.resources.requests.memory: 24Mi
+    prometheus-node-exporter.resources.limits.memory: 96Mi
+    prometheus-pushgateway.resources.requests.cpu: 5m
+    prometheus-pushgateway.resources.requests.memory: 16Mi
+    prometheus-pushgateway.resources.limits.memory: 64Mi
+  grafana:
+    resources.requests.cpu: 20m
+    resources.requests.memory: 128Mi
+    resources.limits.memory: 512Mi
+  traefik:
+    resources.requests.cpu: 30m
+    resources.requests.memory: 128Mi
+    resources.limits.memory: 1Gi
+  cert-manager:
+    resources.requests.cpu: 10m
+    resources.requests.memory: 48Mi
+    resources.limits.memory: 192Mi
+    cainjector.resources.requests.cpu: 10m
+    cainjector.resources.requests.memory: 64Mi
+    cainjector.resources.limits.memory: 256Mi
+    webhook.resources.requests.cpu: 10m
+    webhook.resources.requests.memory: 32Mi
+    webhook.resources.limits.memory: 128Mi
+  external-dns:
+    resources.requests.cpu: 10m
+    resources.requests.memory: 48Mi
+    resources.limits.memory: 192Mi
+  external-secrets:
+    resources.requests.cpu: 10m
+    resources.requests.memory: 64Mi
+    resources.limits.memory: 192Mi
+  local-path-provisioner:
+    resources.requests.cpu: 10m
+    resources.requests.memory: 32Mi
+    resources.limits.memory: 128Mi

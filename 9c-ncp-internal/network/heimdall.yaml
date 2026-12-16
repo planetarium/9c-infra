@@ -1,0 +1,364 @@
+# 9c-internal/network/heimdall.yaml 의 사본 + NCP 단일 서버(nc-internal-1) 차이.
+# 차이: 검증자·RPC 노드 ClusterIP·external-dns 주석 없음·검증자 --host 는 클러스터 안 이름, 메모리 상한,
+#       정적 PV(chain-local), 노드 고정은 kubernetes.io/hostname, LB IP 없음, *-rpc-1 이름은 gateway(traefik) 로,
+#       브릿지 볼륨.
+# ⚠️ APV·피어·genesis 등 체인 값은 9c-internal/network/heimdall.yaml 과 같아야 한다 — 같이 고친다.
+global:
+  # 클러스터 안 이름(클러스터 밖을 돌아오지 않게).
+  #   RPC 노드 초기화(wait·sync-nonce)가 쓴다.
+  validatorPath: "validator-5.heimdall.svc.cluster.local"
+  genesisBlockPath: "https://planets-internal.nine-chronicles.com/planets/0x100000000001/genesis"
+  headlessAppsettingsPath: "https://9c-cluster-config.s3.us-east-2.amazonaws.com/9c-internal/heimdall/appsettings-x64.json"
+
+  appProtocolVersion: "200071/AB2da648b9154F2cCcAFBD85e0Bc3d51f97330Fc/MEUCIQCjmCK+qUHtgiVfmFIO+uBw.mI4Kpj9T20U4xdIK8I+MgIgSZPL7qAAplhILfRgXwUSDjjfQgQ7A8jgGNqzwDe+h3I=/ZHU5OnRpbWVzdGFtcHUxMDoyMDIzLTA5LTAxZQ=="
+
+  peerStrings:
+  - "03bfc4221069d995b55df46cfa651c1fce3ac9ec7def7415faba40cd5e019ea5af,tcp-seed-1.heimdall.svc.cluster.local,31234"
+
+  trustedAppProtocolVersionSigner: "028857c146f57d7a24409d9b5da178c62e7becd756259b5ea32e7b5a0dd30545fd"
+
+  networkType: Internal
+  planet: HeimdallInternal
+  consensusType: pbft
+
+  resetSnapshot: false
+  rollbackSnapshot: false
+
+  # 정적 PV(9c-ncp-internal/chain-volumes/pv.yaml)에 묶는다. 옛 클러스터는 RPC 노드 PVC 를 차트 밖에서 만들었지만
+  #   여기서는 차트가 같은 이름으로 만든다(remoteHeadless.storage.volumeNames).
+  storage:
+  - name: validator-data-5-validator-5-0
+    data: 230Gi
+    volumeName: heimdall-validator-5
+  - name: remote-headless-data-1-remote-headless-1-0
+    data: 230Gi
+    volumeName: heimdall-remote-headless-1
+
+externalSecret:
+  enabled: true
+  provider: AWS
+  prefix: "9c-internal-v2/heimdall"
+
+gateway:
+  enabled: true
+  services:
+  - name: remote-headless
+    hostnames:
+    - heimdall-internal-rpc.nine-chronicles.com
+    - heimdall-preview-rpc.nine-chronicles.com
+    # 옛 클러스터에서는 traefik 을 거치지 않던 이름 — 여기서는 traefik 이름 라우팅으로 받는다.
+    #   heimdall-internal-rpc-1 은 손으로 만든 레코드라 전환 때 손으로 지워야 external-dns 가 새로 만든다.
+    - heimdall-internal-rpc-1.nine-chronicles.com
+    - heimdall-preview-rpc-1.nine-chronicles.com
+    backendRefs:
+    - name: validator-5
+    protocols:
+    - web
+    - grpc
+    compress:
+      # 웹 클라 등 Accept-Encoding 을 보내는 쪽만 압축(JSON 만, 1KB 미만 제외). gRPC 경로는 차트가 제외.
+      includedContentTypes:
+        - application/json
+        - application/graphql-response+json
+      minResponseBodyBytes: 1024
+  # RPC 노드(remote-headless-1). 옛 클러스터에서는 LB 직결(서비스 external-dns 주석)이던 이름.
+  - name: remote-headless-1
+    hostnames:
+    - heimdall-internal-node-1.nine-chronicles.com
+    protocols:
+    - web
+    - grpc
+  - name: arena-service
+    hostnames:
+    - heimdall-internal-arena.9c.gg
+    - heimdall-preview-arena.9c.gg
+  - name: arena-backoffice
+    hostnames:
+    - heimdall-internal-arena-backoffice.9c.gg
+    - heimdall-preview-arena-backoffice.9c.gg
+  - name: mimir-gql
+    hostnames:
+    - heimdall-internal-mimir.9c.gg
+    - heimdall-preview-mimir.9c.gg
+  - name: market-service
+    hostnames:
+    - heimdall-internal-market.9c.gg
+    - heimdall-preview-market.9c.gg
+    cors:
+      # Web game builds call the market from the verse8 game origins (browser fetch with
+      # X-Agent-Address / X-Avatar-Address → preflight). Traefik answers the preflight.
+      allowOriginListRegex:
+        - '^https://[0-9a-z-]+\.(staging\.)?verse8\.games$'
+      allowHeaders:
+        - X-Agent-Address
+        - X-Avatar-Address
+      allowMethods:
+        - GET
+        - OPTIONS
+
+bridgeService:
+  # ⚠️ 전환 전까지 끈다 — 옛 인터널 브릿지와 같은 KMS 키로 서명하므로 두 클러스터에서 동시에 돌리지 않는다.
+  #   켤 때는 db.enabled 도 같이 켠다(차트에서 서로 독립이다).
+  enabled: false
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+  multiplanetary:
+    registryEndpoint: "https://9c-dx.s3.ap-northeast-2.amazonaws.com/planets-internal.json"
+    upstream: "0x100000000000"
+    downstream: "0x100000000001"
+
+  # 이 클러스터용 IAM 역할은 아직 없다 — 브릿지를 켜기로 하면 terraform/environments/ncp-internal 에 역할을 만들고 여기에 적는다.
+  serviceAccount:
+    roleArn: ""
+
+  storage:
+    size: "50Gi"
+    # 체인 볼륨(chain-local)이 아니라 /data 위 local-path.
+    storageClassName: local-path
+
+  account:
+    type: "kms"
+    keyId: "7b912d9b-b682-4403-a794-2d6421d108c9"
+    publicKey: "04ab9e31a20d8dbf5042bfc26ce9d9ed9a0e32ad787a1e5aa3ae8188fa5143861535acc7132cd8e74d4c1f0b94f843575e3add6988d3ccb1f54d7c59fb9535d789"
+
+  txpool:
+    type: "local"
+
+  notification:
+    slack:
+      bot:
+        username: "Relay Bridge Test (Odin ↔ Heimdall)"
+      channel: "9c-relay-bridge-bot-test-rdb"
+
+  db:
+    enabled: false
+    size: "10Gi"
+    resources:
+      requests:
+        cpu: 20m
+        memory: 192Mi
+      limits:
+        memory: 512Mi
+
+  rdb:
+    enabled: true
+    # reset-bridge-service 워크플로는 9c-internal/network/heimdall.yaml 만 고친다 — 켜기 직전에 그쪽 값으로 맞춘다.
+    defaultStartBlockIndex:
+      upstream: "16666550"
+      downstream: "8178769"
+
+snapshot:
+  downloadSnapshot: true
+  slackChannel: "9c-internal"
+  image: "planetariumhq/ninechronicles-snapshot:git-9e25be8ff023d76a8393cc20a282a870611400eb"
+  partition:
+    enabled: true
+    suspend: true
+    zstd: true
+  path: internal/heimdall
+  uploadPath: internal/heimdall/migration
+  nodeSelector:
+
+# if you want to delete PVC with the volume provisioned together, set this value "Delete"
+volumeReclaimPolicy: "Retain"
+
+seed:
+  count: 1
+  clusterLocal: true
+  useTurnServer: false
+  image:
+    repository: planetariumhq/libplanet-seed
+    pullPolicy: Always # Overrides the image tag whose default is the chart appVersion.
+
+  hosts:
+  - "tcp-seed-1.heimdall.svc.cluster.local"
+
+  # 차트 기본 요청(1코어)은 4 vCPU 한 노드에 과하다 — 시드는 거의 안 쓴다.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+remoteHeadless:
+  count: 1
+
+  # 원격 리플레이용 읽기 전용 상태 조회(headless #2778)는 release/399 기본 이미지에 들어 있어 따로 지정하지 않는다.
+  # JWT__Key 는 메인넷 헤임달 jwt 를 9c-internal-v2/heimdall/private-keys 에 복사해 둔 것(2026-11-02).
+
+  env:
+    - name: RPC_KEEPALIVE_PING_DELAY_SECONDS
+      value: "30"
+    - name: JWT__Key
+      valueFrom:
+        secretKeyRef:
+          key: jwt
+          name: private-keys
+
+  # 첫 이름 = --host. 검증자가 이 노드로 되붙을 수 있게 클러스터 안 이름을 쓴다(공개 이름이면 traefik 으로 가서 31234 가 막힌다).
+  #   공개 이름 heimdall-internal-node-1 은 위 gateway 의 remote-headless-1 항목이 받는다.
+  hosts:
+  - remote-headless-1.heimdall.svc.cluster.local
+
+  # LB 없음 — ClusterIP, external-dns 주석 없음.
+  service:
+    type: ClusterIP
+    externalDns: false
+
+  ports:
+    headless: 31234
+    graphql: 80
+    rpc: 31238
+
+  storage:
+    volumeNames:
+    - remote-headless-data-1-remote-headless-1-0
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 1536Mi
+    limits:
+      memory: 3Gi
+
+  loggingEnabled: true
+
+  extraArgs:
+  - --tx-quota-per-signer=1
+  - --remote-key-value-service-read-only
+
+  nodeSelector:
+  - kubernetes.io/hostname: nc-internal-1
+
+validator:
+  # ⚠️ 전환 전까지 0. 옛 인터널 검증자와 같은 키를 읽으므로 두 클러스터에서 동시에 띄우지 않는다.
+  #   전환 때 옛 validator-5 가 내려간 것을 확인한 뒤 1 로 바꾼다.
+  count: 0
+
+  consensusSeedStrings:
+  - "029fd8f05609cd98f716ca5245a1ebb85ab52289f9499e8453fa367bded66a945c,tcp-seed-1.heimdall.svc.cluster.local,31235"
+
+  # 첫 이름 = --host(피어에게 알리는 주소). 피어가 전부 클러스터 안이라 클러스터 안 이름을 쓴다.
+  #   P2P(31234)·합의(6000)는 밖에 열지 않는다. 공개 이름(*-rpc, *-rpc-1)은 위 gateway 가 받는다.
+  hosts:
+  - validator-5.heimdall.svc.cluster.local
+
+  # LB 없음 — ClusterIP, external-dns 주석 없음.
+  service:
+    type: ClusterIP
+    externalDns: false
+
+  ports:
+    rpc: 31238
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 2Gi
+    limits:
+      memory: 5Gi
+
+  loggingEnabled: true
+
+  extraArgs:
+  - --tx-life-time=2000000000
+  - --planet=HeimdallInternal
+  - --rpc-server
+  - --rpc-remote-server
+  - --rpc-listen-host=0.0.0.0
+  - --rpc-listen-port=31238
+  - --consensus-enter-precommit-delay=300
+
+  storage:
+    volumeNames:
+    - "validator-data-5-validator-5-0"
+
+  nodeSelector:
+  - kubernetes.io/hostname: nc-internal-1
+
+# ⚠️ 전환 전까지 아레나·아레나 백오피스·mimir·마켓을 끈다(validator.count·브릿지와 같은 이유 — 옛 클러스터와 같은 DB·키를 쓴다).
+#   켜는 목록은 9c-ncp-internal/README.md 한 곳에 있다.
+arenaService:
+  enabled: false
+  resources:
+    requests:
+      cpu: 30m
+      memory: 768Mi
+    limits:
+      memory: 2Gi
+
+  planet: "heimdall"
+
+  recipientAddress: "0x6EC1Fd2c95C409747CAE6F836182666F8EC31C9C"
+
+  redis:
+    port: "6379"
+    hangfireDbNumber: "2"
+    rankingDbNumber: "3"
+
+  ssh:
+    enabled: false
+
+  backoffice:
+    enabled: false
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+
+mimir:
+  # gql·diffWorker·blockWorker 를 한 번에 끄고 켠다.
+  enabled: false
+  planetType: "Heimdall"
+
+  gql:
+    enabled: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 384Mi
+      limits:
+        memory: 1Gi
+
+  diffWorker:
+    enabled: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+
+  blockWorker:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+
+marketService:
+  enabled: false
+  # 옛 클러스터 14일 최대: 오딘 3.3Gi, 하임달 2.0Gi(평소 0.5Gi). 상한은 그 위로 둔다.
+  readResources:
+    requests:
+      cpu: 30m
+      memory: 512Mi
+    limits:
+      memory: 3Gi
+  rwMode: false
+  env:
+  - name: DOTNET_gcServer
+    value: "1"
+  - name: WorkerConfig__SyncShop
+    value: "false"
+  - name: WorkerConfig__SyncProduct
+    value: "true"

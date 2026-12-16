@@ -1,9 +1,22 @@
 clusterName:
 provider:
 
+# provider: RKE2 일 때만 쓴다(templates/rke2-irsa.yaml, oidc-discovery.yaml).
+RKE2:
+  # API 서버·IRSA 발급자 이름
+  domain:
+  # true: 발급자 문서 2개를 작은 파드가 정적으로 낸다 → kube-apiserver 의 anonymous-auth 를 켜지 않아도 된다.
+  # false: Ingress 가 API 서버로 바로 보낸다(anonymous-auth=true 필요).
+  staticOidcDiscovery: false
+
 global:
   service:
     annotations: {}
+
+# 부트스트랩 앱(argocd, prometheus, grafana, traefik, cert-manager, external-dns, external-secrets, local-path-provisioner)의
+#   helm parameters — templates 의 values 위에 얹는 클러스터별 덮어쓰기(자원 요청·상한 등). 비우면 그리지 않는다.
+#   예) helmParameters: { grafana: { resources.limits.memory: 512Mi } }
+helmParameters: {}
 
 argocd:
   domain:
@@ -13,6 +26,12 @@ traefik:
   replicas: 1
   service:
     annotations: {}
+  # hostPort 모드(templates/traefik.yaml): LB(metallb) 없이 노드 포트 80·443·ports.* 를 직접 연다. 서비스는 ClusterIP.
+  # publishedHostname/publishedIP 는 Ingress·Gateway 상태 주소로 적혀 external-dns 의 대상이 된다(하나만 쓴다).
+  hostPort:
+    enabled: false
+    publishedHostname: ""
+    publishedIP: ""
   trustedIPs:
   - 10.0.0.0/8
   - 172.16.0.0/12
@@ -30,6 +49,10 @@ externalSecrets:
     annotations:
 
 externalDns:
+  version: 1.15.0
+  # 예) --txt-new-format-only (차트 1.16 / 앱 0.16 이상). 없으면 소유자 TXT 를 레코드와 같은 이름에도 만들어, CNAME 과 겹치면 Route53 이 거부한다.
+  extraArgs: []
+  env: []
   serviceAccount:
     annotations:
 
@@ -46,12 +69,24 @@ prometheus:
 
 grafana:
   serviceAnnotations:
+  # 슬랙 시크릿(9c-main-v2/* 를 읽는 ExternalSecret, templates/slack-secret.yaml)과 그것을 쓰는 env·알림 프로비저닝 전체.
+  #   알림 규칙은 화면에서 손으로 만든 수신자 "Slack (devops-alert)" 를 가리킨다 — 그 수신자가 없는 새 Grafana 에 규칙만 넣으면 기동이 실패한다.
+  slackAlerting:
+    enabled: true
 
 metallb:
   enabled: true
 
 longhorn:
   enabled: true
+
+# rancher/local-path-provisioner (templates/local-path-provisioner.yaml). Longhorn 없는 클러스터의 기본 StorageClass.
+localPath:
+  enabled: false
+  # v0.0.39 의 커밋. 태그는 옮겨질 수 있어 커밋으로 고정한다(이미지 태그는 차트가 v0.0.39 로 정한다).
+  version: 21f7208e29e88c314e9bf29829860c44831bd57d
+  path: /data/local-path
+  defaultClass: true
 
 rancher:
   enabled: true

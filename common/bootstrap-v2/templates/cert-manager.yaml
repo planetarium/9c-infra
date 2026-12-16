@@ -21,6 +21,9 @@ spec:
     chart: cert-manager
     targetRevision: v1.16.3
     helm:
+      {{- with include "bootstrap.helmParameters" (dict "root" $ "app" "cert-manager") }}
+      {{- . | nindent 6 }}
+      {{- end }}
       values: |-
         crds:
           enabled: true

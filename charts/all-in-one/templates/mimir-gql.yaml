@@ -20,6 +20,10 @@ spec:
       containers:
         - name: mimir-gql
           image: {{ $.Values.mimir.gql.image.repository }}:{{ $.Values.mimir.gql.image.tag }}
+          {{- with $.Values.mimir.gql.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - containerPort: 8080
           env:
