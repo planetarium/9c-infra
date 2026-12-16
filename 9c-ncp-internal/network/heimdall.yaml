@@ -97,7 +97,7 @@ gateway:
         - OPTIONS
 
 bridgeService:
-  # ⚠️ 전환 전까지 끈다 — 옛 인터널 브릿지와 같은 KMS 키로 서명하므로 두 클러스터에서 동시에 돌리지 않는다.
+  # 전환(2026-12-16) 뒤에도 꺼 둔다(2026-05 이후 요청 11건). 옛 인터널 브릿지와 같은 KMS 키로 서명하므로 두 클러스터에서 동시에 돌리지 않는다.
   #   켤 때는 db.enabled 도 같이 켠다(차트에서 서로 독립이다).
   enabled: false
   resources:
@@ -237,9 +237,8 @@ remoteHeadless:
   - kubernetes.io/hostname: nc-internal-1
 
 validator:
-  # ⚠️ 전환 전까지 0. 옛 인터널 검증자와 같은 키를 읽으므로 두 클러스터에서 동시에 띄우지 않는다.
-  #   전환 때 옛 validator-5 가 내려간 것을 확인한 뒤 1 로 바꾼다.
-  count: 0
+  # ⚠️ 옛 인터널 검증자와 같은 키를 읽는다 — 옛 validator-5 를 다시 올리려면 여기를 먼저 0 으로 내린다.
+  count: 1
 
   consensusSeedStrings:
   - "029fd8f05609cd98f716ca5245a1ebb85ab52289f9499e8453fa367bded66a945c,tcp-seed-1.heimdall.svc.cluster.local,31235"
@@ -282,10 +281,9 @@ validator:
   nodeSelector:
   - kubernetes.io/hostname: nc-internal-1
 
-# ⚠️ 전환 전까지 아레나·아레나 백오피스·mimir·마켓을 끈다(validator.count·브릿지와 같은 이유 — 옛 클러스터와 같은 DB·키를 쓴다).
-#   켜는 목록은 9c-ncp-internal/README.md 한 곳에 있다.
+# 2026-12-16 전환 때 켰다. 끄고 켜는 목록은 9c-ncp-internal/README.md 한 곳에 있다.
 arenaService:
-  enabled: false
+  enabled: true
   resources:
     requests:
       cpu: 30m
@@ -306,7 +304,7 @@ arenaService:
     enabled: false
 
   backoffice:
-    enabled: false
+    enabled: true
     resources:
       requests:
         cpu: 20m
@@ -316,7 +314,7 @@ arenaService:
 
 mimir:
   # gql·diffWorker·blockWorker 를 한 번에 끄고 켠다.
-  enabled: false
+  enabled: true
   planetType: "Heimdall"
 
   gql:
@@ -346,7 +344,7 @@ mimir:
         memory: 384Mi
 
 marketService:
-  enabled: false
+  enabled: true
   # 옛 클러스터 14일 최대: 오딘 3.3Gi, 하임달 2.0Gi(평소 0.5Gi). 상한은 그 위로 둔다.
   readResources:
     requests:

@@ -60,7 +60,7 @@ metadata:
 spec:
   schedule: "*/10 * * * *"
   # 덤프 복원 전에는 dbguard 계정이 없어 매번 실패 알림을 올린다. 복원 뒤 false 로 바꾼다(README).
-  suspend: true
+  suspend: false
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
