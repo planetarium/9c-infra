@@ -15,10 +15,9 @@ class InternalChainTester:
     def test(self, network: str, offset: int, limit: int, delay: int):
         # mainnet headless URL and initial setup
         stripped_network = network.removesuffix("-internal")
-        validator_target = 5 if stripped_network == "odin" else 1
 
         mainnet_headless = f"{stripped_network}-full-state.nine-chronicles.com"
-        internal_target_validator = f"{stripped_network}-internal-validator-{validator_target}.nine-chronicles.com"
+        internal_target_validator = f"{stripped_network}-internal-rpc-1.nine-chronicles.com"
         sleep_time = delay
         mainnet_headless_url = urljoin(f"http://{mainnet_headless}", "graphql")
         target_validator_url = urljoin(f"http://{internal_target_validator}", "graphql")

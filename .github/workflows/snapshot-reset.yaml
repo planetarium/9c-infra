@@ -75,6 +75,8 @@ jobs:
         bridge_chain: ${{ fromJson(needs.set-targets.outputs.bridge_chains) }}
         exclude:
           - bridge_chain: odin
+          # 새 인터널 클러스터에는 thor 가 없다.
+          - bridge_chain: thor
     uses: ./.github/workflows/reset-bridge-service.yaml
     secrets: inherit
     with:

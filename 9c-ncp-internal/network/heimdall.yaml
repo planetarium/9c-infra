@@ -2,7 +2,7 @@
 # 차이: 검증자·RPC 노드 ClusterIP·external-dns 주석 없음·검증자 --host 는 클러스터 안 이름, 메모리 상한,
 #       정적 PV(chain-local), 노드 고정은 kubernetes.io/hostname, LB IP 없음, *-rpc-1 이름은 gateway(traefik) 로,
 #       브릿지 볼륨.
-# ⚠️ APV·피어·genesis 등 체인 값은 9c-internal/network/heimdall.yaml 과 같아야 한다 — 같이 고친다.
+# 2026-12-16 부터 여기가 인터널의 원본이다 — APV·피어·genesis 는 여기만 고친다(9c-internal/network/heimdall.yaml 은 더 배포되지 않는다).
 global:
   # 클러스터 안 이름(클러스터 밖을 돌아오지 않게).
   #   RPC 노드 초기화(wait·sync-nonce)가 쓴다.
@@ -147,7 +147,7 @@ bridgeService:
 
   rdb:
     enabled: true
-    # reset-bridge-service 워크플로는 9c-internal/network/heimdall.yaml 만 고친다 — 켜기 직전에 그쪽 값으로 맞춘다.
+    # reset-bridge-service 워크플로가 고치는 값.
     defaultStartBlockIndex:
       upstream: "16666550"
       downstream: "8178769"
