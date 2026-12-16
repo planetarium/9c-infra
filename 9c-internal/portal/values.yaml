@@ -145,7 +145,8 @@ portalService:
     #   백오피스는 apps/backoffice 변경이 없어 74edc48e 그대로.
     # (2026-12-16) → internal-eba8249c: 마켓 카드 가격을 USD 행으로 표시(9c-portal #1401). DB 커플링 없음.
     # (2026-12-16) → internal-634f1294: 로그인·로그아웃 뒤 이동 경로 처리 수정, 비로그인 계약 조회 응답 정리(9c-portal #1402, 역병합 #1398). DB 커플링 없음.
-    tag: "internal-634f1294ae727e4cac984b91a509532e0ae71fca"
+    # (2026-12-16) → internal-2ab7c210: 로그인·브릿지 핫픽스(9c-portal #1405, 역병합 #1406). DB 커플링 없음.
+    tag: "internal-2ab7c210ba02a0aa72067f955e1e2192729f7f7a"
     pullPolicy: Always
   externalSecret:
     enabled: true
@@ -154,6 +155,7 @@ portalService:
   env:
     NODE_ENV: development
     BASE_URL: "https://developer-mode.nine-chronicles.com"
+    BRIDGE_TASK_AUTH_MODE: "enforce"
     NEXT_PUBLIC_STATUS_SERVER_URL: "https://9c-status-portal.s3.ap-northeast-2.amazonaws.com"
     S3_BANNER_BUCKET: "9c-portal-banner-dev"
     BANNER_CLOUD_FRONT_DOMAIN: "https://d3hdj186tjvpbo.cloudfront.net/"
@@ -219,7 +221,8 @@ backofficeService:
     # (2026-11-23) → internal-cc4eff08: 이미지 빌드 방식 변경(9c-portal #1383). 0b09ee1e 이후 apps/backoffice·packages 코드 변경 없음.
     # (2026-12-07) → internal-76c35571: 포탈과 같은 커밋 — 미션 설정 화면의 메이플 GO 미션 끝 시각이 12/31 00:00 UTC(rewardTunables 공유, 9c-portal #1390).
     # (2026-12-11) → internal-4a0969f8: 주소 모르는 플래닛(토르)에 mimir 요청 안 함·플래닛 목록에서 토르 제외(9c-portal #1399).
-    tag: "internal-4a0969f8fa9283591a845e794ea750f1b13e657e"
+    # (2026-12-16) → internal-2ab7c210: 백오피스 권한 검사 핫픽스(9c-portal #1403, 역병합 #1404). DB 커플링 없음.
+    tag: "internal-2ab7c210ba02a0aa72067f955e1e2192729f7f7a"
     pullPolicy: Always
   externalSecret:
     enabled: true
