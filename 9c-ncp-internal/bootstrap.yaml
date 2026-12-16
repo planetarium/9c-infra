@@ -36,3 +36,7 @@ spec:
     - repoURL: https://github.com/planetarium/9c-infra.git
       path: 9c-ncp-internal/cluster-dns
       targetRevision: main
+    # 메인넷 RPC 공개 이름의 임시 입구(nginx). 메인넷 노드가 이 망으로 오면 걷어낸다.
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      path: 9c-ncp-internal/mainnet-edge
+      targetRevision: main

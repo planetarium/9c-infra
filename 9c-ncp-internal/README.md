@@ -140,6 +140,17 @@ db.transaction.createIndex({"BlockIndex": -1}, {background: true})
 - **`fs.inotify.max_user_instances`**: 기본 128 이면 .NET 파드(시드·마켓·아레나 등)가 `The configured user limit (128) on the number of inotify instances` 로 기동하지 못합니다. `/etc/sysctl.d/90-k8s-inotify.conf` 에 8192 로 올려 두었습니다.
 - **다른 쪽에서 파일을 받을 때도** `kubectl exec … cat` 은 큰 파일의 끝이 잘립니다. 크기를 보고 이어받고 해시를 대조합니다.
 
+## 메인넷 RPC 입구(`mainnet-edge/`)
+
+메인넷 노드가 이 망으로 올 때까지 메인넷 RPC 공개 이름(`odin-rpc-1`, `odin-gql`, `heimdall-rpc-1`, `heimdall-gql` 등)을 이 서버가 대신 받습니다.
+traefik → nginx 2개 → 메인넷 노드 순서입니다.
+
+- **이 이름들의 DNS 는 사람이 바꿉니다.** 라우트를 `IngressRoute` 로 둔 것은 external-dns 가 읽지 않게 하려는 것입니다. `HTTPRoute` 로 바꾸면 이 클러스터가 메인넷 DNS 를 고치려 듭니다.
+- DNS 가 이쪽을 가리키는 동안 서버 재시작·traefik 설정 변경·`mainnet-edge` 재기동은 **메인넷 작업**입니다. 재기동하면 열려 있던 블록 알림 스트림이 끊기고 클라이언트가 다시 붙습니다.
+- gRPC 는 이름 하나에 노드 하나입니다. 노드를 나눠 붙이거나 예비를 더하지 않습니다.
+- `nginx.conf.yaml` 을 바꾸면 `deployment.yaml` 의 `config-rev` 도 올립니다.
+- DNS 를 바꾸지 않고 시험: `curl --resolve <이름>:443:<서버 IP> https://<이름>/graphql …`
+
 ## 알림
 
 Grafana 가 디스크, 읽기 전용 전환, 메모리, OOM·재시작 반복, 미가동을 슬랙으로 알립니다(`common/bootstrap-v2/files/node-alerts.yaml`). `psql-guard` 와 같은 인터널 웹훅입니다. 노드가 하나라 **노드 자체가 죽으면 Grafana 도 같이 죽어 알림이 오지 않습니다.** 그 경우는 클러스터 밖에서 감시해야 합니다.

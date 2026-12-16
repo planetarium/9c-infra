@@ -1,0 +1,99 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mainnet-edge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mainnet-edge
+  namespace: mainnet-edge
+  labels:
+    app: mainnet-edge
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: mainnet-edge
+  template:
+    metadata:
+      labels:
+        app: mainnet-edge
+      annotations:
+        # 설정(nginx.conf.yaml)을 바꾸면 이 값도 올린다 — 그래야 파드가 다시 뜬다. 열려 있던 블록 알림 스트림은 그때 끊긴다.
+        planetarium.team/config-rev: "1"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.28-alpine
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 31238
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          readinessProbe:
+            httpGet:
+              path: /edge-healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /edge-healthz
+              port: http
+            periodSeconds: 20
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: mainnet-edge-nginx
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mainnet-edge
+  namespace: mainnet-edge
+spec:
+  selector:
+    app: mainnet-edge
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+    - name: grpc
+      port: 31238
+      targetPort: grpc
