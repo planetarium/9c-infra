@@ -192,6 +192,9 @@ helmParameters:
     prometheus-pushgateway.resources.requests.memory: 16Mi
     prometheus-pushgateway.resources.limits.memory: 64Mi
   grafana:
+    # root 에 CHOWN 권한만 줘서, 두 번째 기동부터는 grafana 소유의 0700 폴더(csv·png·pdf)를 못 열고 실패한다.
+    # local-path 폴더는 처음부터 grafana(472)가 쓸 수 있어 필요 없다.
+    initChownData.enabled: false
     resources.requests.cpu: 20m
     resources.requests.memory: 128Mi
     resources.limits.memory: 512Mi
