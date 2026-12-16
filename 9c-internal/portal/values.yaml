@@ -144,7 +144,8 @@ portalService:
     # (2026-12-08) → internal-250d868e: 포인트샵 orphan 알림을 SHOP_ORPHAN_ACK_REFS 로 제외(9c-portal #1395). DB 커플링 없음.
     #   백오피스는 apps/backoffice 변경이 없어 74edc48e 그대로.
     # (2026-12-16) → internal-eba8249c: 마켓 카드 가격을 USD 행으로 표시(9c-portal #1401). DB 커플링 없음.
-    tag: "internal-eba8249cb66dd0ad31864dba40305cca6e631019"
+    # (2026-12-16) → internal-634f1294: 로그인·로그아웃 뒤 이동 경로 처리 수정, 비로그인 계약 조회 응답 정리(9c-portal #1402, 역병합 #1398). DB 커플링 없음.
+    tag: "internal-634f1294ae727e4cac984b91a509532e0ae71fca"
     pullPolicy: Always
   externalSecret:
     enabled: true
