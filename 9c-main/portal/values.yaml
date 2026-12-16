@@ -89,7 +89,8 @@ portalService:
     # (2026-12-09) → main-a5553ca1: 메이플 GO 정식 출시(12/10) 미션 · 딥링크 · Planetarium 탭(9c-portal #1373). 새 테이블 3개
     #   (maple_go_integrations · v8_pledges · v8_pledge_daily_counters) — 배포 전에 마이그레이션 적용.
     # (2026-12-16) → main-b364f38a: 로그인·로그아웃 뒤 이동 경로 처리 수정, 비로그인 계약 조회 응답 정리(9c-portal #1402). DB 커플링 없음.
-    tag: main-b364f38ac8512975a71b73640c5a186f2b49e412
+    # (2026-12-16) → main-a528aad8: 로그인·브릿지 핫픽스(9c-portal #1405) + BRIDGE_TASK_AUTH_MODE=enforce. DB 커플링 없음.
+    tag: main-a528aad86235d701b6696fac98dda81d093afd5b
     pullPolicy: Always
   externalSecret:
     enabled: true
@@ -98,6 +99,7 @@ portalService:
   env:
     NODE_ENV: production
     BASE_URL: "https://nine-chronicles.com"
+    BRIDGE_TASK_AUTH_MODE: "enforce"
     NEXT_PUBLIC_STATUS_SERVER_URL: "https://portal-status.nine-chronicles.com"
     S3_BANNER_BUCKET: "9c-portal-banner"
     # 출금 휴먼 패스포트 필요점수(score >= 이 값). 미설정이면 포탈 기본값 1(9c-portal#1326).
