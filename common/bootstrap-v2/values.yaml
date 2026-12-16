@@ -73,6 +73,15 @@ grafana:
   #   알림 규칙은 화면에서 손으로 만든 수신자 "Slack (devops-alert)" 를 가리킨다 — 그 수신자가 없는 새 Grafana 에 규칙만 넣으면 기동이 실패한다.
   slackAlerting:
     enabled: true
+  # 단일 노드 클러스터용 알림(디스크·읽기 전용·메모리·OOM·재시작·미가동, files/node-alerts.yaml). slackAlerting 과 같이 켤 수 없다.
+  #   node-exporter·kube-state-metrics 를 수집하는 잡이 prometheus.server.extraScrapeConfigs 에 있어야 한다(없으면 "Node Metrics Down" 이 울린다).
+  nodeAlerting:
+    enabled: false
+    # 슬랙 수신 웹훅 주소가 든 AWS Secrets Manager 항목
+    secret:
+      region: us-east-2
+      key: ""
+      property: ""
 
 metallb:
   enabled: true

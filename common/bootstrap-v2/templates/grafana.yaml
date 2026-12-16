@@ -35,6 +35,12 @@ spec:
             secretKeyRef:
               name: slack-iap
               key: slack-webhook-iap
+        {{- else if .Values.grafana.nodeAlerting.enabled }}
+        envValueFrom:
+          SLACK_WEBHOOK_NODE:
+            secretKeyRef:
+              name: slack-node-alert
+              key: webhook
         {{- end }}
         datasources:
           datasources.yaml:
@@ -1125,6 +1131,29 @@ spec:
                     annotations:
                       summary: 'Ready 노드 {{`{{ "{{" }} $labels.node {{ "}}" }}`}} 의 파일시스템 읽기 전용 지표가 없음(node-exporter 를 읽지 못하거나 지표가 빔) — 그 노드의 볼륨 읽기 전용 전환(ext4 저널 중단) 알림이 꺼진 상태. up{job="node-exporter-fs"} 와 node-exporter 파드, API 서버 노드 프록시(:9100) 확인'
               {{- end }}
+        {{- else if .Values.grafana.nodeAlerting.enabled }}
+        # 규칙은 files/node-alerts.yaml. 규칙의 {{`{{ }}`}} 는 Grafana 차트의 tpl 을 지나므로 여기서 한 번 이스케이프한다.
+        alerting:
+          contactpoints.yaml:
+            apiVersion: 1
+            contactPoints:
+              - orgId: 1
+                name: node-alert-slack
+                receivers:
+                  - uid: node-alert-slack
+                    type: slack
+                    settings:
+                      url: $SLACK_WEBHOOK_NODE
+                      title: '[{{ .Values.clusterName }}] {{`{{ "{{" }}`}} template "default.title" . {{`{{ "}}" }}`}}'
+          policies.yaml:
+            apiVersion: 1
+            policies:
+              - orgId: 1
+                receiver: node-alert-slack
+                group_by: [alertname]
+                repeat_interval: 12h
+          rules.yaml:
+            {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/node-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
         {{- end }}
         persistence:
           enabled: true

@@ -1,0 +1,326 @@
+# 단일 노드 클러스터용 Grafana 알림 규칙(grafana.nodeAlerting.enabled). grafana.yaml 이 이 파일을 읽어 프로비저닝한다.
+#   Grafana 프로비저닝 형식 그대로다 — {{ }} 는 grafana.yaml 이 한 번에 이스케이프하므로 여기서는 그냥 쓴다.
+#   지표는 prometheus 의 node-exporter·kube-state-metrics 잡에서 온다(values 의 extraScrapeConfigs). 파일시스템은 그 잡이 ext4·xfs 만 남긴다.
+#   수신자는 따로 적지 않는다 — 기본 정책(policies.yaml)의 수신자 하나로 간다.
+#   조회 오류(execErrState)는 맨 아래 규칙 하나만 울린다. 나머지까지 울리면 Prometheus 재시작 때마다 모든 규칙이 한꺼번에 온다.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: node-alerts
+    folder: Node Alert
+    interval: 1m
+    rules:
+      - uid: node-disk-usage-high
+        title: Node Disk Usage High
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '100 * (1 - max by (mountpoint) (node_filesystem_avail_bytes{job="node-exporter",mountpoint!~"/mnt/chain/.*"}) / max by (mountpoint) (node_filesystem_size_bytes{job="node-exporter"}))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [80] }
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.mountpoint }} 디스크 사용률 80% 초과 (현재 {{ printf "%.0f" $values.A.Value }}%)'
+      - uid: node-disk-usage-critical
+        title: Node Disk Usage Critical
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '100 * (1 - max by (mountpoint) (node_filesystem_avail_bytes{job="node-exporter",mountpoint!~"/mnt/chain/.*"}) / max by (mountpoint) (node_filesystem_size_bytes{job="node-exporter"}))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [90] }
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.mountpoint }} 디스크 사용률 90% 초과 (현재 {{ printf "%.0f" $values.A.Value }}%). / 가 차면 kubelet 이 파드를 내쫓고, /data 가 차면 DB 가 멈춘다'
+      # 체인 볼륨은 처음부터 80% 안팎까지 찬다(오딘 스토어 약 470GiB / 600GB) — 80·90% 로 두면 늘 울린다.
+      - uid: chain-disk-usage-high
+        title: Chain Disk Usage High
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '100 * (1 - max by (mountpoint) (node_filesystem_avail_bytes{job="node-exporter",mountpoint=~"/mnt/chain/.*"}) / max by (mountpoint) (node_filesystem_size_bytes{job="node-exporter"}))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [90] }
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '체인 볼륨 {{ $labels.mountpoint }} 사용률 90% 초과 (현재 {{ printf "%.0f" $values.A.Value }}%) — 블록 볼륨 증설 준비'
+      - uid: chain-disk-usage-critical
+        title: Chain Disk Usage Critical
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '100 * (1 - max by (mountpoint) (node_filesystem_avail_bytes{job="node-exporter",mountpoint=~"/mnt/chain/.*"}) / max by (mountpoint) (node_filesystem_size_bytes{job="node-exporter"}))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [95] }
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: '체인 볼륨 {{ $labels.mountpoint }} 사용률 95% 초과 (현재 {{ printf "%.0f" $values.A.Value }}%) — 차면 RocksDB 쓰기가 멈춘다'
+      - uid: node-filesystem-readonly
+        title: Node Filesystem Read-Only
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (mountpoint, device) (node_filesystem_readonly{job="node-exporter"})'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.mountpoint }}({{ $labels.device }}) 가 읽기 전용으로 바뀜 — 쓰는 파드는 I/O 오류로 죽는다. 노드 커널 로그(EXT4-fs error, Aborting journal) 확인'
+      - uid: node-memory-high
+        title: Node Memory High
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '100 * (1 - max by (node) (node_memory_MemAvailable_bytes{job="node-exporter"}) / max by (node) (node_memory_MemTotal_bytes{job="node-exporter"}))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [85] }
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '노드 {{ $labels.node }} 메모리 사용률 85% 초과 (현재 {{ printf "%.0f" $values.A.Value }}%)'
+      - uid: node-memory-critical
+        title: Node Memory Critical
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '100 * (1 - max by (node) (node_memory_MemAvailable_bytes{job="node-exporter"}) / max by (node) (node_memory_MemTotal_bytes{job="node-exporter"}))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [93] }
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: '노드 {{ $labels.node }} 메모리 사용률 93% 초과 (현재 {{ printf "%.0f" $values.A.Value }}%) — 상한 합이 노드보다 커서 곧 파드가 쫓겨날 수 있다'
+      - uid: pod-oom-killed
+        title: Pod OOM Killed
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '(increase(kube_pod_container_status_restarts_total[10m]) > 0) and on (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.namespace }}/{{ $labels.pod }} 컨테이너 {{ $labels.container }} 가 메모리 상한에 걸려 재시작'
+      - uid: pod-restart-loop
+        title: Pod Restart Loop
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'increase(kube_pod_container_status_restarts_total[30m])'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [3] }
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.namespace }}/{{ $labels.pod }} 컨테이너 {{ $labels.container }} 가 30분 안에 3번 넘게 재시작'
+      - uid: pod-container-waiting
+        title: Pod Container Stuck Waiting
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{reason=~"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError|CreateContainerError"})'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.namespace }}/{{ $labels.pod }} 컨테이너 {{ $labels.container }} 가 10분째 {{ $labels.reason }}'
+      - uid: deployment-unavailable
+        title: Deployment Unavailable
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (namespace, deployment) (kube_deployment_status_replicas_unavailable)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Deployment {{ $labels.namespace }}/{{ $labels.deployment }} 가 10분째 준비되지 않음'
+      - uid: statefulset-unavailable
+        title: StatefulSet Unavailable
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (namespace, statefulset) (kube_statefulset_replicas) - max by (namespace, statefulset) (kube_statefulset_status_replicas_ready)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} 가 10분째 준비되지 않음'
+      # 지표가 끊기면 위 규칙은 전부 조용하다(noDataState OK). 그래서 수집 자체를 본다.
+      - uid: node-metrics-down
+        title: Node Metrics Down
+        noDataState: Alerting
+        execErrState: Alerting
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'min by (job) (up{job="node-exporter"}) or label_replace(vector(0), "job", "node-exporter", "", "") or min by (job) (up{job="kube-state-metrics"}) or label_replace(vector(0), "job", "kube-state-metrics", "", "")'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.job }} 지표가 10분째 없음 — 위 알림이 전부 조용히 꺼진 상태다'

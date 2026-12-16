@@ -58,12 +58,73 @@ kubectl --context <새 컨텍스트> patch pv <PV 이름> --type json \
 
 빈 볼륨이면 `initdb` 초기화 컨테이너가 DB 를 만듭니다. 로컬 접속도 비밀번호가 필요하고, `root` 는 파드 안에서만 로그인할 수 있습니다. `root` DB 는 만들지 않으므로 `-d postgres` 로 붙습니다.
 
-```bash
-kubectl --context <새 컨텍스트> -n common-dbs exec -i psql-0 -c psql -- \
-  sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U root -d postgres' < dump.sql
-```
+**덤프를 `kubectl exec -i … psql < dump.sql` 로 흘려 넣지 않습니다.** 약 3GB 덤프에서 끝부분(데이터베이스 하나 전체)이 사라졌는데도 종료 코드는 0 이었습니다(2026-12-16). 파일로 옮겨 파드 안에서 복원합니다. 쓰는 앱을 먼저 내린 뒤 진행합니다.
 
-**`pg_hba.conf` 는 PGDATA 안에 있고 `pg_dumpall` 에 들어가지 않습니다.** 복원이 끝나면 옛 클러스터의 `pg_hba.conf` 규칙을 다시 넣고 `select pg_reload_conf()` 로 적용합니다.
+1. 옛 파드 안에서 파일로 덤프하고, 끝 표시와 해시를 확인합니다. `database cluster dump complete` 가 나오지 않으면 잘린 덤프입니다.
+
+   ```bash
+   kubectl --context <옛 컨텍스트> -n common-dbs exec psql-0 -- sh -c \
+     'PGPASSWORD="$POSTGRES_PASSWORD" pg_dumpall -U root -f /tmp/all.sql && tail -n 5 /tmp/all.sql | grep "database cluster dump complete" && sha256sum /tmp/all.sql'
+   ```
+
+2. 파일을 새 노드의 psql 볼륨 경로에 `all.sql` 로 둡니다. `pgdata/` 안이 아니라 그 옆입니다. `kubectl cp` 도 exec 와 같은 통로라 잘릴 수 있으니 옮긴 뒤 3번의 해시로 확인합니다.
+
+   ```bash
+   # 노드 위의 볼륨 경로
+   kubectl --context <새 컨텍스트> get pv "$(kubectl --context <새 컨텍스트> -n common-dbs get pvc psql-data-psql-0 -o jsonpath='{.spec.volumeName}')" \
+     -o jsonpath='{.spec.hostPath.path}{.spec.local.path}{"\n"}'
+   # 노드에서: 파드(uid 999)만 읽게 한다
+   sudo chown 999:999 <볼륨 경로>/all.sql && sudo chmod 600 <볼륨 경로>/all.sql
+   ```
+
+3. 새 파드 안에서 해시가 1번과 같은지 보고 복원합니다. 접속이 끊겨도 계속 돌도록 뒤로 보냅니다.
+
+   ```bash
+   kubectl --context <새 컨텍스트> -n common-dbs exec psql-0 -c psql -- sha256sum /var/lib/postgresql/data/all.sql
+   kubectl --context <새 컨텍스트> -n common-dbs exec psql-0 -c psql -- sh -c \
+     'nohup sh -c "PGPASSWORD=\"\$POSTGRES_PASSWORD\" psql -X -U root -d postgres -f /var/lib/postgresql/data/all.sql; echo exit=\$?" > /tmp/restore.log 2>&1 &'
+   # 끝나면 마지막 줄이 exit=0. 오류는 role "root" already exists 하나만 정상이다
+   kubectl --context <새 컨텍스트> -n common-dbs exec psql-0 -c psql -- sh -c 'tail -n 1 /tmp/restore.log; grep -nE "ERROR|FATAL" /tmp/restore.log'
+   ```
+
+4. 모든 DB 의 테이블별 행 수를 양쪽에서 뽑아 비교합니다. 차이가 없어야 합니다.
+
+   ```bash
+   cat > counts.sh <<'EOF'
+   export PGUSER=root PGPASSWORD="$POSTGRES_PASSWORD"
+   for db in $(psql -d postgres -Atc "select datname from pg_database where datallowconn and not datistemplate order by 1"); do
+     psql -d "$db" -At -F ' ' -c "select current_database(), schemaname||'.'||relname, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', schemaname, relname), false, true, '')))[1] from pg_stat_user_tables order by 2"
+   done
+   EOF
+   kubectl --context <옛 컨텍스트> -n common-dbs exec -i psql-0 -- sh -s < counts.sh > old.txt
+   kubectl --context <새 컨텍스트> -n common-dbs exec -i psql-0 -c psql -- sh -s < counts.sh > new.txt
+   wc -l old.txt new.txt && diff old.txt new.txt
+   ```
+
+5. `pg_hba.conf` 를 다시 넣습니다. **이 파일은 PGDATA 안에 있고 `pg_dumpall` 에 들어가지 않습니다.** `initdb` 가 만든 기본값에는 `root` 차단만 있고 `donggeul`(덤프로 들어오는 슈퍼유저) 차단이 없습니다. 먼저 맞는 줄이 이기므로 `host all all all …` 보다 **위에** 둡니다. 옛 클러스터 파일에 다른 규칙이 있으면 같이 옮깁니다.
+
+   ```
+   local all all scram-sha-256
+   host all "root" all reject
+   host all donggeul all reject
+   host all all all scram-sha-256
+   ```
+
+   `select pg_reload_conf()` 로 적용하고, `select line_number, user_name, auth_method, error from pg_hba_file_rules` 에 `error` 가 비어 있는지 확인합니다.
+
+6. 양쪽의 덤프 파일(`all.sql`)과 작업 중 복사본을 지웁니다. 계정 비밀번호 해시가 들어 있습니다. 그다음 `psql-guard` 를 켭니다.
+
+## 노드 설정에서 놓치기 쉬운 것
+
+실제 서버에서 확인한 내용입니다.
+
+- **`/etc/hosts`**: NCP 우분투 이미지에는 `localhost` 줄이 없습니다. RKE2 를 설치하기 전에 루프백 주소의 `localhost` 줄을 넣습니다.
+- **RKE2 `resolv-conf: /run/systemd/resolve/resolv.conf`**: 우분투의 `/etc/resolv.conf` 는 systemd-resolved 의 로컬 주소를 가리켜, 그대로 두면 파드가 그 주소를 DNS 로 쓰게 됩니다.
+- **RKE2 `control-plane-resource-requests`**: 기본 요청이 4 vCPU 한 노드에 커서 낮춰 두었습니다. 시스템 파드 합이 약 0.9코어입니다. 노드를 다시 만들 때 빠뜨리면 전환 뒤 파드가 `Pending` 이 됩니다.
+
+## 알림
+
+Grafana 가 디스크, 읽기 전용 전환, 메모리, OOM·재시작 반복, 미가동을 슬랙으로 알립니다(`common/bootstrap-v2/files/node-alerts.yaml`). `psql-guard` 와 같은 인터널 웹훅입니다. 노드가 하나라 **노드 자체가 죽으면 Grafana 도 같이 죽어 알림이 오지 않습니다.** 그 경우는 클러스터 밖에서 감시해야 합니다.
 
 ## 옛 폴더와 어긋나기 쉬운 값
 
