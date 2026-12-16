@@ -143,7 +143,8 @@ portalService:
     # (2026-12-08) → internal-74edc48e: reward 보상 내역 인덱스 스키마(9c-portal #1393, 런타임 변화 없음).
     # (2026-12-08) → internal-250d868e: 포인트샵 orphan 알림을 SHOP_ORPHAN_ACK_REFS 로 제외(9c-portal #1395). DB 커플링 없음.
     #   백오피스는 apps/backoffice 변경이 없어 74edc48e 그대로.
-    tag: "internal-250d868e272f97c0bca973726a068cbb46f4f69d"
+    # (2026-12-16) → internal-eba8249c: 마켓 카드 가격을 USD 행으로 표시(9c-portal #1401). DB 커플링 없음.
+    tag: "internal-eba8249cb66dd0ad31864dba40305cca6e631019"
     pullPolicy: Always
   externalSecret:
     enabled: true
