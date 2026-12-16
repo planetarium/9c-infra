@@ -167,7 +167,8 @@ backofficeService:
     # (2026-12-09) → main-a5553ca1: 메이플 GO 정식 출시(9c-portal #1373) — 포탈과 같은 커밋, 공유 DB 의 새 테이블 3개는 배포 전에 적용.
     # (2026-12-11) → main-6e34885b: 주소 모르는 플래닛(토르)에 mimir 요청 안 함·플래닛 목록에서 토르 제외, 출금 실패 표시(9c-portal #1399).
     #   a5553ca1..6e34885b 의 apps/backoffice 변경은 이것뿐, packages 변경 없음. 포탈 태그는 그대로.
-    tag: main-6e34885b50b54c67447c39a505c345f17b4fb966
+    # (2026-12-16) → main-6c97d13c: 백오피스 권한 검사 핫픽스(9c-portal #1403). DB 커플링·env 변경 없음. 포탈 태그는 그대로.
+    tag: main-6c97d13ce9cbbc0fbe8b3248980e2bde509b6850
     pullPolicy: Always
   externalSecret:
     enabled: true
