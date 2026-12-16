@@ -122,6 +122,9 @@ kubectl --context <새 컨텍스트> patch pv <PV 이름> --type json \
 - **RKE2 `resolv-conf: /run/systemd/resolve/resolv.conf`**: 우분투의 `/etc/resolv.conf` 는 systemd-resolved 의 로컬 주소를 가리켜, 그대로 두면 파드가 그 주소를 DNS 로 쓰게 됩니다.
 - **RKE2 `control-plane-resource-requests`**: 기본 요청이 4 vCPU 한 노드에 커서 낮춰 두었습니다. 시스템 파드 합이 약 0.9코어입니다. 노드를 다시 만들 때 빠뜨리면 전환 뒤 파드가 `Pending` 이 됩니다.
 
+- **`fs.inotify.max_user_instances`**: 기본 128 이면 .NET 파드(시드·마켓·아레나 등)가 `The configured user limit (128) on the number of inotify instances` 로 기동하지 못합니다. `/etc/sysctl.d/90-k8s-inotify.conf` 에 8192 로 올려 두었습니다.
+- **다른 쪽에서 파일을 받을 때도** `kubectl exec … cat` 은 큰 파일의 끝이 잘립니다. 크기를 보고 이어받고 해시를 대조합니다.
+
 ## 알림
 
 Grafana 가 디스크, 읽기 전용 전환, 메모리, OOM·재시작 반복, 미가동을 슬랙으로 알립니다(`common/bootstrap-v2/files/node-alerts.yaml`). `psql-guard` 와 같은 인터널 웹훅입니다. 노드가 하나라 **노드 자체가 죽으면 Grafana 도 같이 죽어 알림이 오지 않습니다.** 그 경우는 클러스터 밖에서 감시해야 합니다.
