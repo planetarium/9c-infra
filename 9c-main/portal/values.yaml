@@ -88,7 +88,8 @@ portalService:
     #   apps/portal 변경은 이것뿐. DB 커플링 없음.
     # (2026-12-09) → main-a5553ca1: 메이플 GO 정식 출시(12/10) 미션 · 딥링크 · Planetarium 탭(9c-portal #1373). 새 테이블 3개
     #   (maple_go_integrations · v8_pledges · v8_pledge_daily_counters) — 배포 전에 마이그레이션 적용.
-    tag: main-a5553ca17aa08fcb0ca49a2cc8858d088a3095c9
+    # (2026-12-16) → main-b364f38a: 로그인·로그아웃 뒤 이동 경로 처리 수정, 비로그인 계약 조회 응답 정리(9c-portal #1402). DB 커플링 없음.
+    tag: main-b364f38ac8512975a71b73640c5a186f2b49e412
     pullPolicy: Always
   externalSecret:
     enabled: true
