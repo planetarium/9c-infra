@@ -30,6 +30,9 @@ spec:
       {{- . | nindent 6 }}
       {{- end }}
       values: |-
+        # 차트는 hostUsers: true(쿠버네티스 기본값과 같음)를 늘 적는데, UserNamespacesSupport 가 꺼진 API 서버(1.31 기본)는 이 필드를
+        #   저장하지 않아 ArgoCD 가 영원히 OutOfSync 로 보고 selfHeal 이 계속 다시 적용한다. 비워서 적지 않는다.
+        hostUsers: null
         storageClass:
           create: true
           name: local-path
