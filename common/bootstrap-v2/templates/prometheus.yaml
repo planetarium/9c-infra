@@ -144,6 +144,53 @@ spec:
                   - regex: device_error
                     action: labeldrop
               {{- end }}
+              {{- with .Values.edgeProbe }}
+              {{- if .enabled }}
+              # (2026-12-17) 메인넷 RPC 입구 외부 감시(templates/edge-probe.yaml). grafana.yaml 의 edge-probe-alerts 가 본다.
+              - job_name: edge-probe-graphql
+                metrics_path: /probe
+                params:
+                  module: [graphql_tip]
+                scrape_interval: 30s
+                scrape_timeout: 10s
+                static_configs:
+                  {{- range $network, $t := .targets }}
+                  - labels:
+                      network: {{ $network }}
+                      check: graphql
+                    targets:
+                      - {{ $t.graphql }}
+                  {{- end }}
+                relabel_configs:
+                  - source_labels: [__address__]
+                    target_label: __param_target
+                  - source_labels: [__param_target]
+                    target_label: instance
+                  - target_label: __address__
+                    replacement: edge-probe.monitoring.svc.cluster.local:9115
+              - job_name: edge-probe-grpc
+                metrics_path: /probe
+                params:
+                  module: [grpc_reach]
+                scrape_interval: 30s
+                scrape_timeout: 10s
+                static_configs:
+                  {{- range $network, $t := .targets }}
+                  - labels:
+                      network: {{ $network }}
+                      check: grpc
+                    targets:
+                      - {{ $t.grpc }}
+                  {{- end }}
+                relabel_configs:
+                  - source_labels: [__address__]
+                    target_label: __param_target
+                  - source_labels: [__param_target]
+                    target_label: instance
+                  - target_label: __address__
+                    replacement: edge-probe.monitoring.svc.cluster.local:9115
+              {{- end }}
+              {{- end }}
               {{- with .Values.prometheus.server.extraScrapeConfigs }}
                 {{- toYaml . | nindent 14 }}
               {{- end }}

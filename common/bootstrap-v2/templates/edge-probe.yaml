@@ -1,0 +1,88 @@
+{{- with .Values.edgeProbe }}
+{{- if .enabled }}
+# (2026-12-17) 메인넷 RPC 입구를 유저와 같은 공개 주소로 조회하는 외부 감시. 입구는 이 클러스터 밖에 있어
+#   클러스터 안 지표(scrape-headlesses)로는 "노드는 정상인데 유저만 못 붙는" 상황이 보이지 않는다.
+#   수집은 prometheus.yaml 의 edge-probe-* 잡, 판정은 grafana.yaml 의 edge-probe-alerts.
+#   조회 설정은 files/edge-probe.yml. 응답 여부만 본다(tip 이 뒤처진 노드는 잡지 않는다).
+{{- $config := $.Files.Get "files/edge-probe.yml" | trim }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edge-probe
+  namespace: monitoring
+data:
+  config.yml: |
+{{ $config | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-probe
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: edge-probe
+  template:
+    metadata:
+      labels:
+        app: edge-probe
+      annotations:
+        checksum/config: {{ $config | sha256sum | trunc 16 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: blackbox-exporter
+          image: prom/blackbox-exporter:v0.28.0@sha256:e753ff9f3fc458d02cca5eddab5a77e1c175eee484a8925ac7d524f04366c2fc
+          args: ["--config.file=/etc/blackbox_exporter/config.yml"]
+          ports:
+            - name: http
+              containerPort: 9115
+          readinessProbe:
+            httpGet: { path: /-/healthy, port: http }
+          livenessProbe:
+            httpGet: { path: /-/healthy, port: http }
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 5m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          volumeMounts:
+            - name: config
+              mountPath: /etc/blackbox_exporter
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: edge-probe
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge-probe
+  namespace: monitoring
+spec:
+  selector:
+    app: edge-probe
+  ports:
+    - name: http
+      port: 9115
+      targetPort: http
+{{- end }}
+{{- end }}
