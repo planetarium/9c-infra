@@ -129,8 +129,9 @@ seasonpass:
     #   반영은 seasonpass-api 만 지정 sync. #334 가 main 에 들어가 공통 태그로 정식 배포할 때 이 줄을 지운다.
     # (2026-12-10) → git-37857af7: hotfix/api-fakeaddr-20261210 = 위 핫픽스 + main 의 #335(빈 행 저장 안 함·유도 로그)·#336
     #   (agent 에서 유도되지 않은 avatar 쌍 400) cherry-pick. 마이그레이션 없음. 되돌림 env API_AVATAR_DERIVATION_ENFORCE=false.
+    # (2026-12-16) → git-b8de7c08: 수령·구매 API 행 잠금(SeasonPass #338). 마이그레이션·env 없음. seasonpass-api 만 지정 sync.
     image:
-      tag: "git-37857af7d9ca128b61c8c93fccff528f34d65353"
+      tag: "git-b8de7c08020aed90ca1af39adfdb6c2b4717001e"
     stage: "mainnet"
     nodeSelector:
       node.kubernetes.io/node-index: "2"
@@ -475,7 +476,8 @@ iap:
       # (2026-12-09) → git-d50eeda: #510 차단 목록은 /free·/mileage 에만(유료 결제 /request 는 허용).
       # (2026-12-10) → git-2775e72: #511(가짜 주소 영수증 없이 거절·노드 소유 확인)·#512(유도 불일치 즉시 거절).
       #   api·shared(유도 헬퍼 추가뿐) 변경, 마이그레이션 없음 — worker 는 그대로. 되돌림 env API_AVATAR_DERIVATION_ENFORCE=false.
-      tag: "git-2775e7230d0d8e396fa3985daa461bdadb15d0e7"
+      # (2026-12-16) → git-a3fd3850: 마일리지 잔액 변경을 행 잠금 안에서 처리(IAP #513). 마이그레이션·env 없음. iap-api 만 지정 sync.
+      tag: "git-a3fd3850a65436ddd900a2cf8b42b94bb2b05c56"
     # 차트 iap-api.yaml 이 API_* 고정 env 뒤에 그대로 붙인다(iap.api.env 는 다른 용도의 기존 키라 extraEnv).
     extraEnv:
       - name: API_BANNED_ADDRESSES
