@@ -4,7 +4,7 @@ on:
     inputs:
       dir:
         required: true
-        description: 'Dir'
+        description: 'Dir (인터널 이미지 태그는 9c-internal + general — 새 인터널 클러스터가 같이 읽는다)'
         default: '9c-internal'
         type: choice
         options:

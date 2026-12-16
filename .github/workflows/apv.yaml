@@ -23,7 +23,8 @@ on:
         default: '9c-main'
         type: choice
         options:
-        - 9c-internal
+        # 인터널은 2026-12-16 부터 9c-ncp-internal 이다(9c-internal/network/{odin,heimdall}.yaml 은 더 배포되지 않는다).
+        - 9c-ncp-internal
         - 9c-main
       file-name:
         required: true

@@ -120,6 +120,15 @@ kubectl --context <새 컨텍스트> patch pv <PV 이름> --type json \
 - 클러스터 밖: `psql-internal.9c.gg`, `mongodb-internal.9c.gg`(허용 IP + TLS, 읽기 전용 계정). 서비스는 쓰지 않습니다.
 - 인터널 공개 이름(`*-internal-rpc`, `*-internal-mimir` 등)을 클러스터 안에서 부르면 CoreDNS 가 traefik 서비스로 바로 보냅니다(`cluster-dns/coredns.yaml`). 새 공개 이름을 안에서 부르게 되면 정규식에 추가합니다.
 
+## Mongo 색인
+
+9cscan 이 쓰는 목록 조회는 아래 색인이 없으면 전체를 훑어 10초를 넘깁니다. 차트나 mimir 가 만들지 않으므로 Mongo 를 다시 만들거나 복원하면 `odin`, `heimdall` DB 에 직접 만듭니다.
+
+```js
+db.block.createIndex({"Object.Index": -1}, {background: true})
+db.transaction.createIndex({"BlockIndex": -1}, {background: true})
+```
+
 ## 노드 설정에서 놓치기 쉬운 것
 
 실제 서버에서 확인한 내용입니다.
@@ -137,5 +146,6 @@ Grafana 가 디스크, 읽기 전용 전환, 메모리, OOM·재시작 반복, �
 
 ## 옛 폴더와 어긋나기 쉬운 값
 
-- `network/{odin,heimdall}.yaml` 은 사본입니다. 두 클러스터가 같이 도는 동안 APV·피어를 `9c-internal` 과 함께 고칩니다. 이미지 태그는 `9c-internal/network/general.yaml` 을 같이 읽으므로 따로 고치지 않습니다.
-- `reset-bridge-service` 워크플로는 `9c-internal/network/heimdall.yaml` 의 `bridgeService.rdb.defaultStartBlockIndex` 만 고칩니다. 브릿지를 켜기 직전에 여기 값을 맞춥니다.
+- `network/{odin,heimdall}.yaml` 이 인터널의 원본입니다(2026-12-16~). `Manage Apv` 워크플로는 dir-name `9c-ncp-internal` 로 실행합니다.
+- 이미지 태그는 계속 `9c-internal/` 아래에서 고칩니다(`network/general.yaml`, 각 서비스 `values.yaml`). 새 클러스터가 그 파일을 먼저 읽고 `9c-ncp-internal/` 값을 덮어씁니다. 그래서 `9c-internal/` 폴더는 옛 클러스터를 없앤 뒤에도 지우지 않습니다.
+- `reset-bridge-service` 워크플로는 `9c-ncp-internal/network/heimdall.yaml` 의 `bridgeService.rdb.defaultStartBlockIndex` 를 고칩니다.

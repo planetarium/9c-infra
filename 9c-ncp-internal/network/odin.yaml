@@ -1,7 +1,7 @@
 # 9c-internal/network/odin.yaml 의 사본 + NCP 단일 서버(nc-internal-1) 차이.
 # 차이: 검증자 ClusterIP·external-dns 주석 없음·--host 는 클러스터 안 이름, 메모리 상한, 정적 PV(chain-local),
 #       노드 고정은 kubernetes.io/hostname, LB IP 없음, *-rpc-1 이름은 gateway(traefik) 로.
-# ⚠️ APV·피어·genesis 등 체인 값은 9c-internal/network/odin.yaml 과 같아야 한다 — 같이 고친다.
+# 2026-12-16 부터 여기가 인터널의 원본이다 — APV·피어·genesis 는 여기만 고친다(9c-internal/network/odin.yaml 은 더 배포되지 않는다).
 global:
   # 클러스터 안 이름(옛 값 odin-internal-validator-1.nine-chronicles.com 은 DNS 레코드가 없다).
   validatorPath: "validator-5.odin.svc.cluster.local"

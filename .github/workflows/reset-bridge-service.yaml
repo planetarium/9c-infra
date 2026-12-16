@@ -52,7 +52,7 @@ jobs:
 
     - name: Update 'bridgeService.rdb.defaultStartBlockIndex'
       run: |
-        python cli.py update-bridge-service 9c-internal ${{ env.NAMESPACE }}
+        python cli.py update-bridge-service 9c-ncp-internal ${{ env.NAMESPACE }}
       working-directory: ./scripts
       env:
         GITHUB_TOKEN: ${{ secrets.P_GITHUB_TOKEN }}

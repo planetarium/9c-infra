@@ -31,7 +31,7 @@ def update_values(
 def update_bridge_service(
     dir_name: str = typer.Argument(
         ...,
-        help="9c-internal or 9c-main",
+        help="9c-ncp-internal or 9c-main",
     ),
     file_name: str = typer.Argument(
         ...,
@@ -71,7 +71,7 @@ def update_apv(
     number: int,
     dir_name: str = typer.Argument(
         ...,
-        help="9c-internal or 9c-main",
+        help="9c-ncp-internal or 9c-main",
     ),
     file_name: str = typer.Argument(
         ...,
