@@ -237,8 +237,9 @@ mimir:
       limits:
         memory: 1Gi
 
+  # 옛 인터널에서도 손으로 replicas 0 이었다. 켜면 검증자에 조회가 몰려 노드 CPU 가 찬다(2026-12-16).
   diffWorker:
-    enabled: true
+    enabled: false
     resources:
       requests:
         cpu: 20m

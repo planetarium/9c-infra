@@ -70,6 +70,9 @@ traefik:
   #   필요해지면 9c-internal/values.yaml 의 ports 와 9c-internal/common-dbs/external-access.yaml 을 옮긴다.
   #   grpc(31238) 엔트리포인트는 차트 기본값이다.
 
+# 이 클러스터에는 Loki 가 없다(옛 인터널에도 fluent-bit 이 없었다). 켜 두면 없는 loki-gateway 로 재시도하며 CPU 0.5코어를 쓴다.
+fluentBit:
+  enabled: false
 grafana:
   hosts:
     - monitoring-ncp-internal.planetarium.network
