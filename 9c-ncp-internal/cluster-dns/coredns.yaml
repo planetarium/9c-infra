@@ -23,7 +23,7 @@ spec:
       - name: rewrite
         parameters: 'name regex ^(iap-internal-api\.9c\.gg|seasonpass-internal\.9c\.gg|developer-mode\.nine-chronicles\.com|dev-portal\.planetarium\.team|internal\.petpop\.fun)\.$ traefik.traefik.svc.cluster.local answer auto'
       - name: kubernetes
-        parameters: cluster.local cluster.local in-addr.arpa ip6.arpa
+        parameters: cluster.local in-addr.arpa ip6.arpa
         configBlock: |-
           pods insecure
           fallthrough in-addr.arpa ip6.arpa
