@@ -4,7 +4,7 @@ server:
   enabled: true
   image:
     repository: planetariumhq/petpop
-    tag: server-14a6fce48df051fc77e2706b5d696c964ac7c38d
+    tag: server-c13d3f627eba080b138ea990fc709eaf82d56221
   hostnames:
     - petpop.fun
     - www.petpop.fun
@@ -20,7 +20,7 @@ backoffice:
   enabled: true
   image:
     repository: planetariumhq/petpop
-    tag: server-ba15f95a64462748ba9533421fb842736d4587fb
+    tag: server-c13d3f627eba080b138ea990fc709eaf82d56221
   hostname: petpop-backoffice.9c.gg
   nodeSelector:
     node.kubernetes.io/type: general
