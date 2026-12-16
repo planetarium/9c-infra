@@ -1,3 +1,6 @@
+{{- /* hostPort 모드: LB 없이 노드의 80·443·(traefik.ports) 포트를 직접 연다(단일 노드 RKE2, 9c-ncp-internal).
+  서비스는 ClusterIP, external-dns 대상 주소는 hostPort.publishedHostname(또는 publishedIP)을 Ingress·Gateway 상태에 적어 준다. */}}
+{{- $hostPort := .Values.traefik.hostPort | default dict }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -24,11 +27,30 @@ spec:
       values: |-
         additionalArguments:
           - "--serversTransport.insecureSkipVerify=true"
+          {{- if $hostPort.enabled }}
+          {{- with $hostPort.publishedHostname }}
+          - "--providers.kubernetesingress.ingressendpoint.hostname={{ . }}"
+          {{- end }}
+          {{- with $hostPort.publishedIP }}
+          - "--providers.kubernetesingress.ingressendpoint.ip={{ . }}"
+          {{- end }}
+          {{- end }}
         providers:
           kubernetesGateway:
             enabled: true
+            {{- if $hostPort.enabled }}
+            statusAddress:
+              ip: {{ $hostPort.publishedIP | default "" | quote }}
+              hostname: {{ $hostPort.publishedHostname | default "" | quote }}
+              service:
+                enabled: false
+            {{- end }}
           kubernetesIngress:
             allowExternalNameServices: true
+            {{- if $hostPort.enabled }}
+            publishedService:
+              enabled: false
+            {{- end }}
         tlsStore:
           default:
             defaultCertificate:
@@ -42,14 +64,26 @@ spec:
         {{- end }}
         deployment:
           replicas: {{ .Values.traefik.replicas }}
+        {{- if $hostPort.enabled }}
+        # hostPort 는 노드당 파드 하나만 잡을 수 있다 — 기본(maxSurge 1, maxUnavailable 0)이면 새 파드가 Pending 으로 멈춘다.
+        updateStrategy:
+          type: RollingUpdate
+          rollingUpdate:
+            maxUnavailable: 1
+            maxSurge: 0
+        {{- end }}
         service:
           {{- with merge dict .Values.global.service.annotations .Values.traefik.service.annotations }}
           annotations:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          {{- if $hostPort.enabled }}
+          type: ClusterIP
+          {{- else }}
           loadBalancerIP: {{ .Values.traefik.service.loadBalancerIP }}
           spec:
             externalTrafficPolicy: Local
+          {{- end }}
         ports:
           metrics:
             exposedPort: 39100
@@ -64,13 +98,24 @@ spec:
               trustedIPs:
                 {{- toYaml . | nindent 16 }}
             {{- end }}
+            {{- if $hostPort.enabled }}
+            hostPort: 80
+            {{- end }}
           websecure:
             <<: *trustedIPs
+            {{- if $hostPort.enabled }}
+            # 병합(<<) 뒤에 둬야 web 의 hostPort(80)를 덮는다.
+            hostPort: 443
+            {{- end }}
           {{- range $name, $config := $.Values.traefik.ports }}
           {{ $name }}:
             port: {{ $config.port }}
             {{- if ne $config.trustProxy false }}
             <<: *trustedIPs
+            {{- end }}
+            {{- if $hostPort.enabled }}
+            # 병합(<<) 뒤에 둬야 web 의 hostPort(80)를 덮는다(helm 의 YAML 파서는 뒤에 온 키가 이긴다).
+            hostPort: {{ $config.port }}
             {{- end }}
             expose:
               default: true

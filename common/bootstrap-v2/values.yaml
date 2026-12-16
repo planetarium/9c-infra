@@ -13,6 +13,12 @@ traefik:
   replicas: 1
   service:
     annotations: {}
+  # hostPort 모드(templates/traefik.yaml): LB(metallb) 없이 노드 포트 80·443·ports.* 를 직접 연다. 서비스는 ClusterIP.
+  # publishedHostname/publishedIP 는 Ingress·Gateway 상태 주소로 적혀 external-dns 의 대상이 된다(하나만 쓴다).
+  hostPort:
+    enabled: false
+    publishedHostname: ""
+    publishedIP: ""
   trustedIPs:
   - 10.0.0.0/8
   - 172.16.0.0/12
@@ -52,6 +58,13 @@ metallb:
 
 longhorn:
   enabled: true
+
+# rancher/local-path-provisioner (templates/local-path-provisioner.yaml). Longhorn 없는 클러스터의 기본 StorageClass.
+localPath:
+  enabled: false
+  version: v0.0.39
+  path: /data/local-path
+  defaultClass: true
 
 rancher:
   enabled: true

@@ -164,7 +164,9 @@ spec:
         resources:
           requests:
             storage: {{ $.Values.bridgeService.storage.size }}
-        {{- if eq $.Values.provider "RKE2" }}
+        {{- if $.Values.bridgeService.storage.storageClassName }}
+        storageClassName: {{ $.Values.bridgeService.storage.storageClassName }}
+        {{- else if eq $.Values.provider "RKE2" }}
         storageClassName: {{ $.Release.Name }}-longhorn
         {{- else }}
         storageClassName: {{ $.Release.Name }}-gp3

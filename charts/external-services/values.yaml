@@ -2,6 +2,11 @@ global:
   service:
     annotations: {}
 
+# <release>-longhorn StorageClass (templates/storageclass-longhorn.yaml), emitted only when
+# provider=RKE2 and this is true. Off on RKE2 clusters without Longhorn (9c-ncp-internal).
+longhorn:
+  enabled: true
+
 externalSecret:
   enabled: false
   prefix: ""

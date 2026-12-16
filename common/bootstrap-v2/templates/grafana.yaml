@@ -553,6 +553,7 @@ spec:
                 folder: Node Watch
                 interval: 1m
                 rules:
+                  {{- if .Values.longhorn.enabled }}
                   # 붙은 Longhorn 볼륨(attached) 수보다 iSCSI 세션이 적다 = 세션이 끊겼다. 평소엔 노드마다 정확히 같다
                   #   (12/8 실측: 7개 노드 모두 세션 수 = running 엔진 수). Longhorn CR 은 이때도 healthy 라 이게 유일한 신호다.
                   #   측정이 5분 안에 올라온 노드만 본다(낡은 값은 node-watch-stale 몫).
@@ -583,6 +584,7 @@ spec:
                       receiver: Slack (devops-alert)
                     annotations:
                       summary: '{{`{{ "{{" }} $labels.node {{ "}}" }}`}} 에 붙은 Longhorn 볼륨보다 iSCSI 세션이 {{`{{ "{{" }} printf "%.0f" $values.A.Value {{ "}}" }}`}}개 적다 — 세션이 끊겨 그 볼륨을 쓰는 파드가 I/O 오류를 낼 수 있다(Longhorn 화면은 healthy 로 보임). iscsid 재시작·open-iscsi 판올림 여부부터 본다(infra-ops platform-troubleshooting "open-iscsi")'
+                  {{- end }}
                   # kern.log 에 디스크 끊김 줄이 새로 찍혔다(오프라인 장치 I/O 거부·iSCSI 세션 포기·ext4 저널 중단·ext4 오류·ro 재마운트).
                   #   감시를 시작한 뒤 새로 찍힌 줄만 센다. 평소에는 0 이라 1건이면 울린다.
                   - uid: node-kernel-disk-error
@@ -887,7 +889,7 @@ spec:
               #   놓인 노드도 있다)는 문턱을 따로 둔다.
               #   longhorn-manager 가 재시작하면 instance(파드 IP)가 바뀌어 새 시계열이 생긴다 — node·disk 로 묶는다.
               #   excludeDisks: 볼륨 하나를 꽉 채워 두는 전용 디스크처럼 높은 사용률이 평상시인 디스크(정규식).
-              {{- if (.Values.longhornDiskAlerts).enabled }}
+              {{- if and .Values.longhorn.enabled (.Values.longhornDiskAlerts).enabled }}
               {{- $ex := .Values.longhornDiskAlerts.excludeDisks | default "" }}
               {{- $data := printf "disk!~%q,disk!~%q" $ex "default-disk-.*" }}
               {{- $os := printf "disk!~%q,disk=~%q" $ex "default-disk-.*" }}

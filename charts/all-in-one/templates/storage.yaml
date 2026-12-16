@@ -1,3 +1,4 @@
+{{- $storageClassName := $.Values.global.storageClassName }}
 {{- range .Values.global.storage }}
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -6,17 +7,24 @@ metadata:
   namespace: {{ $.Release.Name }}
   labels:
     app.kubernetes.io/instance: {{ $.Release.Name }}
+    {{- if not $storageClassName }}
     recurring-job.longhorn.io/source: enabled
     recurring-job.longhorn.io/filesystem-trim: enabled
+    {{- end }}
+  {{- if not $storageClassName }}
   annotations:
     volume.kubernetes.io/storage-provisioner: driver.longhorn.io
+  {{- end }}
 spec:
   accessModes:
     - ReadWriteOnce
   resources:
     requests:
       storage: {{ .data }}
-  storageClassName: {{ $.Release.Name }}-longhorn
+  storageClassName: {{ $storageClassName | default (printf "%s-longhorn" $.Release.Name) }}
+  {{- with .volumeName }}
+  volumeName: {{ . }}
+  {{- end }}
   volumeMode: Filesystem
 ---
 {{- end }}
