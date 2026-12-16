@@ -66,8 +66,21 @@ traefik:
   #   - 파드 대역(10.42.0.0/16)은 넣지 않는다 — 넣으면 아무 파드나 X-Forwarded-For 로 출발지를 속일 수 있다.
   trustedIPs:
   - 10.20.1.10/32
-  # DB 외부 접속(postgresql·mongodb 엔트리포인트)은 열지 않는다(hostPort 로 노드에 바로 열리므로).
-  #   필요해지면 9c-internal/values.yaml 의 ports 와 9c-internal/common-dbs/external-access.yaml 을 옮긴다.
+  # DB 외부 조회용. 허용 목록 미들웨어(비공개 운영 저장소)를 붙인 라우트로만 연다 — common-dbs/external-access.yaml.
+  #   trustProxy 를 켜면 출발지를 속여 허용 목록을 통과할 수 있다. redis·rmq 는 열지 않는다.
+  ports:
+    postgresql:
+      port: 5432
+      trustProxy: false
+      transport:
+        respondingTimeouts:
+          readTimeout: 0
+    mongodb:
+      port: 27017
+      trustProxy: false
+      transport:
+        respondingTimeouts:
+          readTimeout: 0
   #   grpc(31238) 엔트리포인트는 차트 기본값이다.
 
 # 이 클러스터에는 Loki 가 없다(옛 인터널에도 fluent-bit 이 없었다). 켜 두면 없는 loki-gateway 로 재시도하며 CPU 0.5코어를 쓴다.

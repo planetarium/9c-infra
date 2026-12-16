@@ -32,3 +32,7 @@ spec:
     - repoURL: https://github.com/planetarium/9c-infra.git
       path: 9c-ncp-internal/chain-volumes
       targetRevision: main
+    # 클러스터 DNS — 공개 이름을 안에서 바로 traefik 으로 보낸다.
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      path: 9c-ncp-internal/cluster-dns
+      targetRevision: main
