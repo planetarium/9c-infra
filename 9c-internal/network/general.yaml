@@ -43,7 +43,7 @@ marketService:
   image:
     repository: planetariumhq/market-service
     pullPolicy: Always
-    tag: "git-4e02596d919a77099e68227a9fe7aeb0827d7ca0"
+    tag: "git-4e02596d919a77099e68227a9fe7aeb0827d7ca0-amd64"
 
 arenaService:
   image:
