@@ -37,8 +37,8 @@ data:
       upstream odin_gql {
         zone odin_gql 64k;
         random;
-        server odin-node-1.nine-chronicles.com:80 resolve;
-        server odin-node-validator-5.nine-chronicles.com:80 resolve;
+        server odin-node-1.nine-chronicles.com:80 resolve max_fails=3;
+        server odin-node-validator-5.nine-chronicles.com:80 resolve max_fails=3;
         keepalive 32;
       }
       upstream heimdall_rpc1 { zone heimdall_rpc1 64k; server heimdall-node-1.nine-chronicles.com:80 resolve; keepalive 32; }
@@ -46,7 +46,8 @@ data:
       # 검증자는 예비다 — node-1 이 연결을 못 받을 때만 쓴다(backup 은 random 과 같이 못 쓴다).
       upstream heimdall_gql {
         zone heimdall_gql 64k;
-        server heimdall-node-1.nine-chronicles.com:80 resolve;
+        # 기본값 1 이면 느린 조회 한 건에 10초 동안 전부 검증자로 간다.
+        server heimdall-node-1.nine-chronicles.com:80 resolve max_fails=3;
         server heimdall-node-validator-1.nine-chronicles.com:80 resolve backup;
         keepalive 32;
       }
@@ -95,8 +96,8 @@ data:
           proxy_connect_timeout 3s;
           proxy_read_timeout 300s;
           proxy_send_timeout 300s;
-          # 요청을 보내기 전(연결 실패)에만 다음 노드로 넘긴다. GraphQL 은 전부 POST 라 non_idempotent 가 없으면 넘어가지 않는다.
-          proxy_next_upstream error timeout non_idempotent;
+          # POST 는 연결 실패일 때만 다음 노드로 넘어간다. non_idempotent 를 넣으면 이미 보낸 요청까지 다른 노드로 다시 보낸다.
+          proxy_next_upstream error timeout;
           proxy_next_upstream_tries 2;
           proxy_next_upstream_timeout 5s;
         }
@@ -117,7 +118,8 @@ data:
           grpc_set_header Host $host;
           grpc_set_header X-Forwarded-For $http_x_forwarded_for;
           grpc_connect_timeout 3s;
-          grpc_read_timeout 24h;
+          # 노드는 새 블록마다(약 8초) 보낸다. 노드가 말없이 사라졌을 때 클라이언트가 빨리 다시 붙게 한다.
+          grpc_read_timeout 15m;
           grpc_send_timeout 24h;
           grpc_socket_keepalive on;
           grpc_next_upstream off;
