@@ -1,6 +1,6 @@
 # 9c-ncp-main-b
 
-NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 RPC 입구, 오딘 RPC 노드, 노드 알림을 올립니다. 하임달은 서버 A(`9c-ncp-main-a`)로 옮겼습니다. 유저 접속을 지금 어느 서버가 받는지는 `dig odin-rpc-1.nine-chronicles.com` 으로 확인합니다.
+NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 RPC 입구, 오딘 시드·RPC 노드·검증자, 노드 알림을 올립니다. 하임달은 서버 A(`9c-ncp-main-a`)로 옮겼습니다. 유저 접속을 지금 어느 서버가 받는지는 `dig odin-rpc-1.nine-chronicles.com` 으로 확인합니다.
 
 모든 명령에 `--context <이 클러스터>` 를 적고, 먼저 `get nodes` 에 `nc-main-b` 만 나오는지 확인합니다.
 
@@ -32,11 +32,14 @@ NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 
 
 `9c-ncp-internal/mainnet-edge/` 는 `nc-internal-1` 에 남겨 둔 되돌리기용 입구입니다. 이쪽은 둘 다 옛 노드로 보냅니다.
 
-## RPC 노드
+## 오딘 시드, RPC 노드, 검증자
 
 `chain/{odin,heimdall}.yaml` 앱이 메인넷과 같은 차트를 씁니다. 값은 `9c-main/network/{general,<체인>}.yaml` 위에 `network/<체인>.yaml` 을 얹습니다.
 
 - **릴리즈 때 메인넷 앱과 함께 이 클러스터의 같은 이름 앱도 sync 합니다.** 이미지 태그와 APV 를 `9c-main` 에서 읽으므로 고칠 파일은 없습니다.
-- 피어 포트는 오딘 31234 입니다. NCP ACG 에서 메인넷 노드만 허용합니다.
+- 시드는 31234·31235·31237 을 전체 공개합니다. 31237 을 닫으면 오딘 노드와 검증자가 새로 뜰 때 `wait` 에서 멈춥니다.
+- 피어 포트는 검증자 31240, RPC 31241 입니다. ACG 에서 다른 메인넷 노드, 스냅샷 노드, 이 서버 자신의 공인 주소만 허용합니다(검증자와 RPC 가 공개 이름으로 서로 붙습니다). 검증자의 합의 포트 6000 은 이 서버 자신의 공인 주소만 허용합니다.
+- **검증자는 메인넷 전체에서 이 클러스터에만 있어야 합니다.** 같은 키로 둘이 뜨면 체인이 갈라집니다. 검증자 데이터는 `/mnt/chain/odin-validator` 볼륨에 있습니다. `chain/` 의 볼륨과 우선순위 클래스는 bootstrap 앱 소속이라 odin 앱보다 먼저 sync 합니다.
+- 시드 키(`seed-private-key-1`)와 검증자 키(`validator-private-key-5`)는 `odin/private-keys` 시크릿에 사람이 넣습니다. 차트는 이 시크릿을 그리지 않습니다.
 - 되돌리기: `mainnet-edge/nginx.conf.yaml` 의 대상을 `odin-node-1.nine-chronicles.com` 으로 바꾸고 `config-rev` 를 올려 sync 합니다.
 - 하임달 이름으로 이 서버에 온 요청은 서버 A 의 입구로 넘깁니다. 옛 DNS 를 들고 온 요청을 위한 것이라 며칠 뒤 지웁니다.

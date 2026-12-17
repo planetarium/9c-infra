@@ -1,8 +1,9 @@
-# 서버 B(nc-main-b)의 오딘 RPC 노드. 9c-main/network/{general,odin}.yaml 위에 얹는다.
+# 서버 B(nc-main-b)의 오딘 체인 구성(시드·RPC 노드·검증자). 9c-main/network/{general,odin}.yaml 위에 얹는다.
 # 이미지 태그·APV·피어·genesis 는 9c-main 값을 그대로 따라간다 → 릴리즈 때 여기서 고칠 것은 없고 이 앱도 sync 만 한다.
 # 목록(env·hosts·storage)은 합쳐지지 않고 통째로 바뀐다 → 9c-main 쪽 remoteHeadless.env 를 바꾸면 여기도 고친다.
 # 9c-main 의 JWT__Key 는 넣지 않는다 — JWT 인증이 꺼져 있어 쓰이지 않는 시크릿이다.
-# RPC 노드 하나만 그린다. 검증자·브릿지·스냅샷 업로드 등은 메인넷 클러스터에만 있어야 한다.
+# 오딘 검증자는 여기에만 있어야 한다. 다른 클러스터의 validator.count 는 0 이다. 브릿지·스냅샷 업로드 등은 여기서 그리지 않는다.
+# 이 서버의 포트: 시드 31234·31235·31237, 검증자 31240(피어)·6000(합의), RPC 31241. 서버 A 의 하임달과 같은 배치다.
 clusterName: 9c-ncp-main-b
 
 metallb:
@@ -11,22 +12,98 @@ longhorn:
   enabled: false
 
 global:
-  # 공개 이름(odin-validator-5)은 이 서버의 입구를 거쳐 온다 → 노드 이름으로 바로 본다.
-  validatorPath: "odin-node-validator-5.nine-chronicles.com"
+  # 같은 클러스터의 검증자를 입구를 거치지 않고 본다.
+  validatorPath: "validator-5.odin.svc.cluster.local"
+  # 9c-main 에서 RPC 노드를 리셋하려고 켠 값이 이 서버의 스토어까지 지우지 않게 고정한다.
+  resetSnapshot: false
+  rollbackSnapshot: false
   storageClassName: chain-local
   storage:
   - name: remote-headless-data-1-remote-headless-1-0
     data: 480Gi
     volumeName: odin-remote-headless-1
+  - name: validator-data-5-validator-5-0
+    data: 480Gi
+    volumeName: odin-validator-5
 
+# private-keys 시크릿은 사람이 넣는다(필요한 키만).
 externalSecret:
   enabled: false
+  # 빈 private-keys 를 그려 손으로 넣은 키를 지우는 일이 없게 한다.
+  privateKeys:
+    enabled: false
 gateway:
   enabled: false
+# LB 가 없어 노드 포트로 바로 받는다. 외부 노드도 붙으므로 ACG 에서 31234·31235·31237 을 전체 공개한다.
+# 31237(graphql)은 피어 목록 조회만 된다. 헤드리스의 init 컨테이너 wait 가 이 포트 응답을 기다리므로 닫으면 노드가 뜨지 못한다.
+# 검증자와 같은 서버를 쓰므로 CPU·메모리 상한을 둔다(평소 약 10m·50Mi).
 seed:
-  count: 0
+  count: 1
+  clusterLocal: true
+  hostPort: true
+  nodeSelector:
+  - kubernetes.io/hostname: nc-main-b
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
 validator:
-  count: 0
+  count: 1
+  priorityClassName: chain-validator
+
+  # --host 는 9c-main 값(odin-node-validator-5)을 그대로 쓴다. 이 이름이 이 서버를 가리켜야 한다.
+  ports:
+    headless: 31240
+    headlessHostPort: 31240
+    gossipHostPort: 6000
+
+  service:
+    type: ClusterIP
+    externalDns: false
+
+  nodeSelector:
+  - kubernetes.io/hostname: nc-main-b
+  tolerations: []
+
+  # 로그를 걷어 가는 fluent-bit 이 없다 → 디스크에 JSON 로그를 쓰지 않는다.
+  loggingEnabled: false
+
+  env:
+  - name: Headless__AccessControlService__AccessControlServiceType
+    value: "local"
+  - name: Headless__AccessControlService__AccessControlServiceConnectionString
+    value: "https://9c-cluster-config.s3.us-east-2.amazonaws.com/9c-main/odin/whitelist.json"
+  - name: PLUGIN_PATH
+    value: "/data"
+  - name: ROCKSDB_PARALLELISM
+    value: "8"
+  - name: ROCKSDB_COMPACTION_READAHEAD_SIZE
+    value: "2097152"
+  # RPC 노드와 한 서버(32GB)를 쓴다 → .NET 힙 상한 14GiB(평소 약 5GiB, 상한이 없을 때 최대 16GiB). 요청을 RPC 보다 크게 둬서, 메모리가 모자라면 RPC 가 먼저 죽는다.
+  - name: DOTNET_gcServer
+    value: "1"
+  - name: DOTNET_GCHeapCount
+    value: "4"
+  - name: DOTNET_GCHeapHardLimit
+    value: "0x380000000"
+  - name: DOTNET_GCConserveMemory
+    value: "5"
+
+  resources:
+    requests:
+      cpu: 1500m
+      memory: 14Gi
+    limits:
+      memory: 18Gi
+
+  storage:
+    volumeNames:
+    - validator-data-5-validator-5-0
+
 snapshot:
   partition:
     enabled: false
@@ -47,12 +124,12 @@ remoteHeadless:
   scheduledRestart:
     enabled: false
 
-  # 피어에게 알리는 주소(--host). 하임달은 31235 를 쓴다.
+  # 피어에게 알리는 주소(--host). 시드가 31234·31235 를 쓰므로 31241.
   hosts:
   - "odin-node-2.nine-chronicles.com"
   ports:
-    headless: 31234
-    headlessHostPort: 31234
+    headless: 31241
+    headlessHostPort: 31241
 
   service:
     type: ClusterIP
@@ -78,13 +155,13 @@ remoteHeadless:
     value: "8"
   - name: ROCKSDB_COMPACTION_READAHEAD_SIZE
     value: "2097152"
-  # 한 서버에 노드 둘 → .NET 힙 상한 16GiB.
+  # 검증자와 한 서버(32GB)를 쓴다 → .NET 힙 상한 9GiB. 메모리가 모자라면 검증자보다 이 노드가 먼저 죽게 요청을 낮게 둔다.
   - name: DOTNET_gcServer
     value: "1"
   - name: DOTNET_GCHeapCount
     value: "4"
   - name: DOTNET_GCHeapHardLimit
-    value: "0x400000000"
+    value: "0x240000000"
   - name: DOTNET_GCLargeObjectHeapCompactionMode
     value: "1"
   - name: DOTNET_GCConserveMemory
@@ -92,10 +169,10 @@ remoteHeadless:
 
   resources:
     requests:
-      cpu: "1"
-      memory: 10Gi
+      cpu: 500m
+      memory: 4Gi
     limits:
-      memory: 20Gi
+      memory: 12Gi
 
   storage:
     volumeNames:
