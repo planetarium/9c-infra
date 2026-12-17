@@ -1,0 +1,25 @@
+# 9c-ncp-main-a(NCP nc-main-a) — 아레나 정산용 스테이킹 파일 수집 크론.
+# 스크립트(ConfigMap)는 9c-main 것을 그대로 읽고, CronJob 은 suspend 와 자원이 달라 여기 둔다.
+# 이 클러스터의 ArgoCD 에만 `kubectl apply` 한다(옛 메인넷 클러스터에 적용하면 같은 이름의 앱을 덮어쓴다).
+# r2-credentials 시크릿은 사람이 넣는다(옛 클러스터와 같은 키 4개). 여기서는 빈 Secret 도 그리지 않는다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: batch-jobs
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      targetRevision: main
+      path: 9c-main/batch-jobs
+      directory:
+        include: '{namespace.yaml,arena-staking-collector-config.yaml}'
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      targetRevision: main
+      path: 9c-ncp-main-a/batch-jobs
+      directory:
+        include: 'arena-staking-collector.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: batch-jobs

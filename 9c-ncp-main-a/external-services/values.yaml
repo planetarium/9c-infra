@@ -1,0 +1,95 @@
+# 9c-main/external-services/values.yaml 위에 얹는 9c-ncp-main-a 차이.
+# 요청은 옛 클러스터의 실제 사용량(2026-12-17, 7일 최대) 근처, 메모리 상한은 최대치에 여유를 둔 값이다. 4코어·32GB 를 체인 노드와 나눠 쓴다.
+# IRSA 역할은 이 클러스터 전용이다. 아직 없다.
+
+# 이 앱의 켜기 스위치. true 면 Deployment 0개, CronJob suspend. 옛 클러스터의 같은 앱을 멈춘 뒤에만 false 로 바꾸고 sync 한다.
+standby: true
+
+clusterName: 9c-ncp-main-a
+
+longhorn:
+  enabled: false
+
+seasonpass:
+  api:
+    nodeSelector: null
+    resources:
+      requests:
+        cpu: 5m
+        memory: 128Mi
+  # claim-worker 와 beat 가 같은 값을 쓴다.
+  worker:
+    nodeSelector: null
+    serviceAccount:
+      roleArn: "arn:aws:iam::319679068466:role/9c-ncp-main-a-seasonpass-worker"
+    resources:
+      requests:
+        cpu: 5m
+        memory: 224Mi
+      limits:
+        memory: 768Mi
+  # odin·heimdall 추적기와 tx 추적기가 같은 값을 쓴다.
+  tracker:
+    nodeSelector: null
+    resources:
+      requests:
+        cpu: 5m
+        memory: 96Mi
+      limits:
+        memory: 512Mi
+  actionHistoryPrune:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 32Mi
+      limits:
+        memory: 256Mi
+
+iap:
+  dbMaintenance:
+    startingDeadlineSeconds: 300
+  api:
+    nodeSelector: null
+    serviceAccount:
+      roleArn: "arn:aws:iam::319679068466:role/9c-ncp-main-a-iap-worker"
+    resources:
+      requests:
+        cpu: 15m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+  # background-job 워커, product 워커, beat 가 같은 값을 쓴다.
+  worker:
+    nodeSelector: null
+    serviceAccount:
+      roleArn: "arn:aws:iam::319679068466:role/9c-ncp-main-a-iap-worker"
+    resources:
+      requests:
+        cpu: 5m
+        memory: 240Mi
+      limits:
+        memory: 768Mi
+
+# 상한은 차트 기본값(2Gi)을 그대로 쓴다 — 테이블 패치 때 메모리가 튄다.
+backoffice:
+  resources:
+    requests:
+      cpu: 5m
+      memory: 224Mi
+
+# 평소 66Mi, 최대 571Mi.
+ncboard:
+  resources:
+    requests:
+      cpu: 3m
+      memory: 80Mi
+    limits:
+      memory: 768Mi
+
+telemetry:
+  resources:
+    requests:
+      cpu: 3m
+      memory: 56Mi
+    limits:
+      memory: 256Mi
