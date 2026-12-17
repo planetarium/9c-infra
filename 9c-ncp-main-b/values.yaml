@@ -108,6 +108,14 @@ prometheus:
           - targets:
               - prometheus-kube-state-metrics.monitoring.svc.cluster.local:8080
 
+# 동글이 옵스가 릴리즈 때 하임달 RPC 노드를 sync 한다(앱 하나, 리소스 지정만 — 정책은 templates/donggeul-ops-rbac.yaml).
+donggeulOps:
+  enabled: true
+  sync:
+    enabled: true
+    apps:
+      - heimdall
+
 # 자원 요청·메모리 상한 — 9c-ncp-internal 과 같다. 이 노드에는 체인 노드 2개가 같이 돈다.
 helmParameters:
   argocd:
