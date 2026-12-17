@@ -49,3 +49,10 @@ v8Gateway:
     limits:
       cpu: 500m
       memory: 512Mi
+
+# 매출 집계 전용. 검증한 이미지 및 별도 등록한 불변 ConfigMap을 고정한다.
+salesSync:
+  enabled: false
+  imageTag: ""
+  workerConfig: ""
+  feedSecret: maple-go-sales-feed
