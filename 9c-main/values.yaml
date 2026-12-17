@@ -84,7 +84,8 @@ prometheus:
           - labels:
               group: odin-validator
             targets:
-              - validator-5.odin.svc.cluster.local:80
+              # 검증자는 이 클러스터 밖(9c-ncp-main-b)에 있어 공개 이름으로 읽는다.
+              - odin-validator-5.nine-chronicles.com:80
           - labels:
               group: heimdall-rpc
             targets:
@@ -234,7 +235,7 @@ donggeulOps:
     # clone-rpc 가 원본의 그 트림 라벨을 떼지 못해 거부된다.
     trimJobs: [filesystem-trim, filesystem-trim-hourly, c-9b5c25]
     namespaces:
-      odin: { app: odin, statefulsets: [validator-5, remote-headless-1] }
+      odin: { app: odin, statefulsets: [remote-headless-1] }           # 검증자는 9c-ncp-main-b 에 있다
       heimdall: { app: heimdall, statefulsets: [remote-headless-1] }   # 검증자는 9c-ncp-main-a 에 있다
   # ArgoCD 리소스 지정 동기화 전용 SA(donggeul-sync). 이 앱들만 patch 할 수 있다.
   # bootstrap 은 이 RBAC 자체가 들어 있어 monitoring 의 mimir-index-lag ConfigMap·CronJob 만(범위는 donggeul-ops-rbac.yaml

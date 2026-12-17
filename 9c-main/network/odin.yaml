@@ -118,8 +118,9 @@ snapshot:
 # if you want to delete PVC with the volume provisioned together, set this value "Delete"
 volumeReclaimPolicy: "Retain"
 
+# 시드는 NCP 서버 B(9c-ncp-main-b)에서 돈다. 아래 hosts 등은 그쪽이 물려받아 쓰므로 남겨 둔다.
 seed:
-  count: 1
+  count: 0
   clusterLocal: false
   useTurnServer: false
 
@@ -144,8 +145,10 @@ seed:
     node.kubernetes.io/node-index: '1'
     node.kubernetes.io/type: seed
 
+# 검증자는 NCP 서버 B(9c-ncp-main-b)에서 돈다. 여기를 1 로 되돌리지 않는다 — 같은 키로 둘이 뜨면 체인이 갈라진다.
+# 아래 값(extraArgs·consensusSeedStrings·hosts 등)은 그쪽이 물려받아 쓰므로 남겨 둔다.
 validator:
-  count: 1
+  count: 0
 
   env:
   - name: Headless__AccessControlService__AccessControlServiceType

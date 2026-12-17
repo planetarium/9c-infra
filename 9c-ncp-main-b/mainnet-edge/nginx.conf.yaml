@@ -41,7 +41,7 @@ data:
         server odin-node-1.nine-chronicles.com:80 resolve backup;
         keepalive 32;
       }
-      upstream odin_validator { zone odin_validator 64k; server odin-node-validator-5.nine-chronicles.com:80 resolve; keepalive 32; }
+      upstream odin_validator { zone odin_validator 64k; server validator-5.odin.svc.cluster.local:80 resolve; keepalive 32; }
       upstream odin_gql {
         zone odin_gql 64k;
         server remote-headless-1.odin.svc.cluster.local:80 resolve max_fails=3;

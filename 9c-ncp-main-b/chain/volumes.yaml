@@ -60,3 +60,29 @@ spec:
               operator: In
               values:
                 - nc-main-b
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: odin-validator-5
+spec:
+  capacity:
+    storage: 480Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: chain-local
+  claimRef:
+    namespace: odin
+    name: validator-data-5-validator-5-0
+  local:
+    path: /mnt/chain/odin-validator/store
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - nc-main-b
