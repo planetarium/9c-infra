@@ -108,8 +108,9 @@ snapshot:
 # if you want to delete PVC with the volume provisioned together, set this value "Delete"
 volumeReclaimPolicy: "Retain"
 
+# 시드는 NCP 서버 A(9c-ncp-main-a)에서 돈다. 아래 hosts 등은 그쪽이 물려받아 쓰므로 남겨 둔다.
 seed:
-  count: 1
+  count: 0
   clusterLocal: false
   useTurnServer: false
 

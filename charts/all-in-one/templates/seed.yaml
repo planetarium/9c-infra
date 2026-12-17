@@ -11,6 +11,11 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 3
+  {{- if $.Values.seed.hostPort }}
+  # A surge pod could not bind the same host ports.
+  strategy:
+    type: Recreate
+  {{- end }}
   selector:
     matchLabels:
       app: tcp-seed-{{ $index }}
@@ -66,12 +71,21 @@ spec:
         name: tcp-seed-{{ $index }}
         ports:
           - containerPort: {{ $.Values.seed.ports.node }}
+            {{- if $.Values.seed.hostPort }}
+            hostPort: {{ $.Values.seed.ports.node }}
+            {{- end }}
             name: node
             protocol: TCP
           - containerPort: {{ $.Values.seed.ports.graphql }}
+            {{- if $.Values.seed.hostPort }}
+            hostPort: {{ $.Values.seed.ports.graphql }}
+            {{- end }}
             name: graphql
             protocol: TCP
           - containerPort: {{ $.Values.seed.ports.gossip }}
+            {{- if $.Values.seed.hostPort }}
+            hostPort: {{ $.Values.seed.ports.gossip }}
+            {{- end }}
             name: gossip
             protocol: TCP
         resources:

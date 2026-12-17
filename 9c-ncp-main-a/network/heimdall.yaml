@@ -1,0 +1,59 @@
+# 서버 A(nc-main-a)의 하임달 체인 구성. 9c-main/network/{general,heimdall}.yaml 위에 얹는다.
+# 이미지 태그·APV 는 9c-main 값을 그대로 따라간다 → 릴리즈 때 여기서 고칠 것은 없고 이 앱도 sync 만 한다.
+# 지금은 시드만 그린다. RPC 노드와 검증자는 옮기는 단계에서 켠다.
+clusterName: 9c-ncp-main-a
+
+metallb:
+  enabled: false
+longhorn:
+  enabled: false
+
+global:
+  storage: []
+
+# private-keys 시크릿은 사람이 넣는다(필요한 키만).
+externalSecret:
+  enabled: false
+  # 빈 private-keys 를 그려 손으로 넣은 키를 지우는 일이 없게 한다.
+  privateKeys:
+    enabled: false
+gateway:
+  enabled: false
+validator:
+  count: 0
+remoteHeadless:
+  count: 0
+  scheduledRestart:
+    enabled: false
+snapshot:
+  partition:
+    enabled: false
+blockIntervalNotifier:
+  enabled: false
+arenaService:
+  enabled: false
+  backoffice:
+    enabled: false
+bridge:
+  enabled: false
+bridgeService:
+  enabled: false
+mimir:
+  enabled: false
+
+# LB 가 없어 노드 포트로 바로 받는다. 외부 노드도 붙으므로 ACG 에서 31234·31235·31237 을 전체 공개한다.
+# 31237(graphql)은 피어 목록 조회만 된다. 헤드리스의 init 컨테이너 wait 가 이 포트 응답을 기다리므로 닫으면 노드가 뜨지 못한다.
+# 검증자와 같은 서버를 쓰게 되므로 CPU·메모리 상한을 둔다(평소 약 10m·50Mi).
+seed:
+  count: 1
+  clusterLocal: true
+  hostPort: true
+  nodeSelector:
+  - kubernetes.io/hostname: nc-main-a
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
