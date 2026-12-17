@@ -17,6 +17,10 @@ externalDns:
 r2Token:
   enabled: false
 certManager:
+  serviceAccount:
+    # 비워 두면(null) 차트 검사에 걸려 설치되지 않는다. 역할이 생기면 eks.amazonaws.com/role-arn 으로 바꾼다.
+    annotations:
+      planetarium.team/aws-role: none
   issuer:
     email: devops@planetariumhq.com
 
