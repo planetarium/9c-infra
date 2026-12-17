@@ -1,3 +1,7 @@
+# 아레나·mimir 는 NCP 서버 A(9c-ncp-main-a)에서 돈다. true 면 그 서비스들이 0개가 되고 크론(블록 간격 알림 포함)이 멈춘다.
+# 시드·RPC·검증자·스냅샷에는 영향이 없다. 지우고 sync 하면 같은 DB·지갑을 쓰는 서비스가 두 곳에서 켜진다.
+standby: true
+
 global:
   appProtocolVersion: "200511/AB2da648b9154F2cCcAFBD85e0Bc3d51f97330Fc/MEUCIQC.A0h4LRgcbpJyd6Lr4PrekPp9a7tMkglLLBPx7NXwdgIgASLYVGF5u4WP2asP3XNOBLlJ.KUAc7D09pa+CKeMKtg=/ZHU5OnRpbWVzdGFtcHUxMDoyMDI2LTEyLTA5ZQ=="
 
