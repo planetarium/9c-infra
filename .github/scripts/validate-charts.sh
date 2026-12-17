@@ -43,11 +43,16 @@ for network in "${NETWORKS[@]}"; do
         --set bridgeService.enabled=true,bridgeService.db.enabled=true \
         "charts/all-in-one" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 done
-for cluster in 9c-ncp-internal 9c-ncp-main-b; do
+for cluster in 9c-ncp-internal 9c-ncp-main-a 9c-ncp-main-b; do
     echo "Validating common/bootstrap-v2 with $cluster..."
     helm template bootstrap --values "$cluster/values.yaml" \
         "common/bootstrap-v2" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 done
+echo "Validating charts/all-in-one with 9c-ncp-main-a/heimdall..."
+helm template heimdall --values "9c-main/network/general.yaml" \
+    --values "9c-main/network/heimdall.yaml" \
+    --values "9c-ncp-main-a/network/heimdall.yaml" \
+    "charts/all-in-one" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 for planet in odin heimdall; do
     echo "Validating charts/all-in-one with 9c-ncp-main-b/$planet..."
     helm template "$planet" --values "9c-main/network/general.yaml" \

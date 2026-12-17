@@ -1,0 +1,24 @@
+# 하임달 체인(지금은 시드만). 자동 sync 없음.
+# 릴리즈 때 메인넷 heimdall 앱과 같이 이 앱도 sync 한다 — 이미지 태그와 APV 를 9c-main 값에서 그대로 읽는다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: heimdall
+  namespace: argocd
+spec:
+  project: infra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: heimdall
+  source:
+    repoURL: https://github.com/planetarium/9c-infra
+    path: charts/all-in-one
+    targetRevision: main
+    helm:
+      valueFiles:
+        - /9c-main/network/general.yaml
+        - /9c-main/network/heimdall.yaml
+        - /9c-ncp-main-a/network/heimdall.yaml
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
