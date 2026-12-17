@@ -13,7 +13,7 @@
 set -euo pipefail
 
 BUCKET="9c-cluster-config"
-PREFIX="pt6-oidc"
+PREFIX="${PREFIX:-pt6-oidc}"  # 다른 클러스터: PREFIX=ncp-main-b-oidc
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

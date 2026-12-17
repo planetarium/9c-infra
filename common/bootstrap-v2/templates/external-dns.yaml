@@ -1,3 +1,4 @@
+{{- if .Values.externalDns.enabled }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -51,3 +52,4 @@ spec:
             {{- with .Values.externalDns.serviceAccount.annotations }}
               {{- toYaml . | nindent 12 }}
             {{- end }}
+{{- end }}
