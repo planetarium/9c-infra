@@ -205,9 +205,6 @@ seed:
 
   hosts:
     - "9c-main-tcp-seed-1.planetarium.dev"
-  # Let external-dns manage the seed hosts. Turn off when the DNS record points
-  # to a seed running in another cluster.
-  externalDns: true
 
   ports:
     node: 31234

@@ -47,7 +47,6 @@ seed:
   count: 1
   clusterLocal: true
   hostPort: true
-  externalDns: false
   nodeSelector:
   - kubernetes.io/hostname: nc-main-a
   resources:
