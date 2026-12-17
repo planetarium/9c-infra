@@ -30,11 +30,18 @@ certManager:
     - name: services
       dnsNames:
         - "*.9c.gg"
+        - "nine-chronicles.com"
+        - "*.planetarium.team"
+        - "petpop.fun"
+        - "*.petpop.fun"
+        - "bridge-api.dccnft.com"
   serviceAccount:
     annotations:
       eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-main-a-cert-manager
   issuer:
     email: devops@planetariumhq.com
+    # DNS 를 이 서버로 바꾸기 전에 인증서를 먼저 받아야 한다 → DNS-01 만 쓴다.
+    http01: false
 
 metallb:
   enabled: false
@@ -92,6 +99,8 @@ localPath:
   path: /var/lib/local-path
 
 traefik:
+  # mainnet-edge/deployment.yaml 의 클래스. 서비스(0)보다 나중에 밀려난다.
+  priorityClassName: mainnet-edge
   nodeSelector:
     kubernetes.io/hostname: nc-main-a
   hostPort:
