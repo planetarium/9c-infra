@@ -1,0 +1,26 @@
+# 9c-ncp-main-b(NCP nc-main-b) 부트스트랩. 이 클러스터의 ArgoCD 에 한 번 `kubectl apply` 한다 — 다른 클러스터에 적용하지 않는다.
+# 자동 sync 없음 → 수동 sync. 먼저 `kubectl --context <이 클러스터> get nodes` 에 nc-main-b 만 나오는지 확인한다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bootstrap-ncp-main-b
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  sources:
+    - repoURL: https://github.com/planetarium/9c-infra
+      path: common/bootstrap-v2
+      targetRevision: main
+      helm:
+        valueFiles:
+          - /9c-ncp-main-b/values.yaml
+    # 메인넷 RPC 입구. nc-internal-1 과 같은 파일을 쓴다 — 두 입구의 설정이 어긋나지 않게 하려는 것이다.
+    #   RPC 를 이 서버의 노드로 돌릴 때 이 폴더로 옮겨 따로 관리한다.
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      path: 9c-ncp-internal/mainnet-edge
+      targetRevision: main

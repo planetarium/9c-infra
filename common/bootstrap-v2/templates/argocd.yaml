@@ -38,7 +38,7 @@ spec:
           autoscaling:
             enabled: true
           ingress:
-            enabled: true
+            enabled: {{ .Values.argocd.ingress.enabled }}
         configs:
           params:
             server.insecure: true
@@ -54,6 +54,7 @@ spec:
           cm:
             admin.enabled: true
             statusbadge.enabled: true
+            {{- if .Values.argocd.githubLogin.enabled }}
             dex.config: |-
               connectors:
                 - type: github
@@ -64,6 +65,7 @@ spec:
                       - name: planetarium
                     clientID: "$github-ssh-client:dex.github.clientId"
                     clientSecret: "$github-ssh-client:dex.github.clientSecret"
+            {{- end }}
             {{- with .Values.argocd.cssUrl }}
             ui.cssurl: {{ . }}
             {{- end }}

@@ -21,6 +21,12 @@ helmParameters: {}
 argocd:
   domain:
   cssUrl:
+  # 화면을 밖에 열지(Ingress). 끄면 kubectl port-forward 로만 본다.
+  ingress:
+    enabled: true
+  # GitHub 로그인(AWS Secrets Manager 의 <clusterName>[-rke2]/github-ssh-client 를 읽는다)
+  githubLogin:
+    enabled: true
 
 traefik:
   replicas: 1
@@ -49,12 +55,18 @@ externalSecrets:
     annotations:
 
 externalDns:
+  # 끄면 이 클러스터는 DNS 를 만들거나 바꾸지 않는다.
+  enabled: true
   version: 1.15.0
   # 예) --txt-new-format-only (차트 1.16 / 앱 0.16 이상). 없으면 소유자 TXT 를 레코드와 같은 이름에도 만들어, CNAME 과 겹치면 Route53 이 거부한다.
   extraArgs: []
   env: []
   serviceAccount:
     annotations:
+
+# monitoring 의 r2-token ExternalSecret(<clusterName>[-rke2]/r2-token)
+r2Token:
+  enabled: true
 
 certManager:
   serviceAccount:
@@ -77,7 +89,8 @@ grafana:
   #   node-exporter·kube-state-metrics 를 수집하는 잡이 prometheus.server.extraScrapeConfigs 에 있어야 한다(없으면 "Node Metrics Down" 이 울린다).
   nodeAlerting:
     enabled: false
-    # 슬랙 수신 웹훅 주소가 든 AWS Secrets Manager 항목
+    # 슬랙 수신 웹훅 주소가 든 AWS Secrets Manager 항목. key 를 비우면 ExternalSecret 을 만들지 않고,
+    #   손으로 만든 시크릿 monitoring/slack-node-alert(키 webhook)을 쓴다.
     secret:
       region: us-east-2
       key: ""

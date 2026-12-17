@@ -1,0 +1,179 @@
+# 9c-ncp-main-b 부트스트랩(common/bootstrap-v2) 값 — NCP 메인넷 서버 B(nc-main-b, RKE2 한 노드).
+# 지금은 메인넷 RPC 입구(mainnet-edge)와 노드 알림만 올린다. 유저 접속은 아직 오지 않는다(README.md).
+clusterName: 9c-ncp-main-b
+provider: RKE2
+# AWS 역할이 아직 없다. 생기면 발급자·역할 ARN·certManager.dnsNames·nodeAlerting.secret.key 를 채운다(README.md "AWS 역할").
+RKE2:
+  domain: ""
+argocd:
+  domain: argocd-ncp-main-b.planetarium.network
+  ingress:
+    enabled: false
+  githubLogin:
+    enabled: false
+# 메인넷 DNS 는 사람이 바꾼다. 이 클러스터에는 켜지 않는다.
+externalDns:
+  enabled: false
+r2Token:
+  enabled: false
+certManager:
+  serviceAccount:
+    # 비워 두면(null) 차트 검사에 걸려 설치되지 않는다. 역할이 생기면 eks.amazonaws.com/role-arn 으로 바꾼다.
+    annotations:
+      planetarium.team/aws-role: none
+  issuer:
+    email: devops@planetariumhq.com
+
+metallb:
+  enabled: false
+longhorn:
+  enabled: false
+rancher:
+  enabled: false
+fluentBit:
+  enabled: false
+
+localPath:
+  enabled: true
+  path: /data/local-path
+
+traefik:
+  nodeSelector:
+    kubernetes.io/hostname: nc-main-b
+  hostPort:
+    enabled: true
+  # 앞단 LB 가 없어 traefik 이 맨 앞이다 → 노드 자신만 믿는다. 파드 대역은 넣지 않는다(X-Forwarded-For 를 속일 수 있다).
+  trustedIPs:
+  - 10.30.1.20/32
+
+grafana:
+  slackAlerting:
+    enabled: false
+  nodeAlerting:
+    enabled: true
+    # 비워 두면 손으로 만든 시크릿 monitoring/slack-node-alert 를 쓴다.
+    secret:
+      key: ""
+prometheus:
+  server:
+    persistentVolume:
+      size: 20Gi
+    # nodeAlerting 규칙이 쓰는 지표. 차트의 기본 수집 설정은 templates/prometheus.yaml 이 통째로 덮어 두 잡이 없다.
+    extraScrapeConfigs:
+      # node-exporter 는 노드 주소:9100 에서 듣는다. kubelet 잡처럼 API 서버 노드 프록시로 읽는다(IP 를 적지 않으려고).
+      - job_name: node-exporter
+        scheme: https
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          insecure_skip_verify: true
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: node
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: instance
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            regex: (.+)
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/${1}:9100/proxy/metrics
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: node_(filesystem_(avail_bytes|size_bytes|readonly|files|files_free)|memory_.+|load1|load5|cpu_seconds_total|disk_.+|network_(receive|transmit)_bytes_total|vmstat_oom_kill)
+            action: keep
+          # 파일시스템은 실제 디스크(ext4·xfs)만, 파드별 마운트(같은 장치의 중복)는 뺀다.
+          - source_labels: [__name__, fstype]
+            regex: node_filesystem_.+;(ext4|xfs)
+            target_label: __tmp_keep
+            replacement: "1"
+          - source_labels: [__name__, __tmp_keep]
+            regex: node_filesystem_.+;
+            action: drop
+          - source_labels: [mountpoint]
+            regex: /var/lib/kubelet/.*
+            action: drop
+          - regex: __tmp_keep|device_error
+            action: labeldrop
+      - job_name: kube-state-metrics
+        static_configs:
+          - targets:
+              - prometheus-kube-state-metrics.monitoring.svc.cluster.local:8080
+
+# 자원 요청·메모리 상한 — 9c-ncp-internal 과 같다. 이 노드에는 체인 노드 2개가 같이 돈다.
+helmParameters:
+  argocd:
+    controller.resources.requests.cpu: 100m
+    controller.resources.requests.memory: 512Mi
+    controller.resources.limits.memory: 1Gi
+    repoServer.autoscaling.enabled: false
+    repoServer.resources.requests.cpu: 20m
+    repoServer.resources.requests.memory: 128Mi
+    repoServer.resources.limits.memory: 768Mi
+    server.autoscaling.enabled: false
+    server.resources.requests.cpu: 10m
+    server.resources.requests.memory: 96Mi
+    server.resources.limits.memory: 384Mi
+    dex.resources.requests.cpu: 10m
+    dex.resources.requests.memory: 48Mi
+    dex.resources.limits.memory: 192Mi
+    applicationSet.resources.requests.cpu: 10m
+    applicationSet.resources.requests.memory: 48Mi
+    applicationSet.resources.limits.memory: 192Mi
+    notifications.resources.requests.cpu: 10m
+    notifications.resources.requests.memory: 48Mi
+    notifications.resources.limits.memory: 192Mi
+    redis.resources.requests.cpu: 10m
+    redis.resources.requests.memory: 16Mi
+    redis.resources.limits.memory: 128Mi
+  prometheus:
+    server.resources.requests.cpu: 50m
+    server.resources.requests.memory: 1Gi
+    server.resources.limits.memory: 2Gi
+    configmapReload.prometheus.resources.requests.cpu: 5m
+    configmapReload.prometheus.resources.requests.memory: 16Mi
+    configmapReload.prometheus.resources.limits.memory: 64Mi
+    kube-state-metrics.resources.requests.cpu: 10m
+    kube-state-metrics.resources.requests.memory: 48Mi
+    kube-state-metrics.resources.limits.memory: 192Mi
+    # 차트 기본 v1.9.0 은 커널이 수퍼블록만 읽기 전용으로 바꾼 것(ext4 저널 중단)을 놓친다(templates/prometheus.yaml 설명).
+    prometheus-node-exporter.image.tag: v1.12.1
+    prometheus-node-exporter.resources.requests.cpu: 10m
+    prometheus-node-exporter.resources.requests.memory: 24Mi
+    prometheus-node-exporter.resources.limits.memory: 96Mi
+    prometheus-pushgateway.resources.requests.cpu: 5m
+    prometheus-pushgateway.resources.requests.memory: 16Mi
+    prometheus-pushgateway.resources.limits.memory: 64Mi
+  grafana:
+    # 화면을 밖에 열지 않는다(kubectl port-forward 로 본다). 안 적으면 hosts 가 없어 LoadBalancer 로 만들어진다.
+    service.type: ClusterIP
+    # root 에 CHOWN 권한만 줘서, 두 번째 기동부터는 grafana 소유의 0700 폴더(csv·png·pdf)를 못 열고 실패한다.
+    # local-path 폴더는 처음부터 grafana(472)가 쓸 수 있어 필요 없다.
+    initChownData.enabled: false
+    resources.requests.cpu: 20m
+    resources.requests.memory: 128Mi
+    resources.limits.memory: 512Mi
+  traefik:
+    resources.requests.cpu: 30m
+    resources.requests.memory: 128Mi
+    resources.limits.memory: 1Gi
+  cert-manager:
+    resources.requests.cpu: 10m
+    resources.requests.memory: 48Mi
+    resources.limits.memory: 192Mi
+    cainjector.resources.requests.cpu: 10m
+    cainjector.resources.requests.memory: 64Mi
+    cainjector.resources.limits.memory: 256Mi
+    webhook.resources.requests.cpu: 10m
+    webhook.resources.requests.memory: 32Mi
+    webhook.resources.limits.memory: 128Mi
+  external-secrets:
+    resources.requests.cpu: 10m
+    resources.requests.memory: 64Mi
+    resources.limits.memory: 192Mi
+  local-path-provisioner:
+    resources.requests.cpu: 10m
+    resources.requests.memory: 32Mi
+    resources.limits.memory: 128Mi

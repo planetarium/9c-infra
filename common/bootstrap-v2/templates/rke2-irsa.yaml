@@ -1,4 +1,5 @@
-{{- if eq .Values.provider "RKE2" }}
+{{- /* RKE2.domain 이 비면 그리지 않는다(발급자 이름을 아직 정하지 않은 클러스터). */}}
+{{- if and (eq .Values.provider "RKE2") .Values.RKE2.domain }}
 {{- /* RKE2.staticOidcDiscovery: kube-apiserver 의 익명 접근(anonymous-auth)을 켜지 않고 발급자 문서를 낸다(oidc-discovery.yaml).
   기본(false)은 Ingress 가 API 서버로 바로 보내는 방식이라 anonymous-auth=true 와 아래 ClusterRoleBinding 이 필요하다. */}}
 {{- $static := .Values.RKE2.staticOidcDiscovery }}
