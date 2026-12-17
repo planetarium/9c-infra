@@ -48,3 +48,8 @@ for cluster in 9c-ncp-internal 9c-ncp-main-b; do
     helm template bootstrap --values "$cluster/values.yaml" \
         "common/bootstrap-v2" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 done
+echo "Validating charts/all-in-one with 9c-ncp-main-b/heimdall..."
+helm template heimdall --values "9c-main/network/general.yaml" \
+    --values "9c-main/network/heimdall.yaml" \
+    --values "9c-ncp-main-b/network/heimdall.yaml" \
+    "charts/all-in-one" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'

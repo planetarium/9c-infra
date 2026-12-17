@@ -227,6 +227,9 @@ spec:
           name: graphql
           protocol: TCP
         - containerPort: {{ $.Values.remoteHeadless.ports.headless }}
+          {{- with $.Values.remoteHeadless.ports.headlessHostPort }}
+          hostPort: {{ . }}
+          {{- end }}
           name: headless
           protocol: TCP
         - containerPort: {{ $.Values.remoteHeadless.ports.rpc }}

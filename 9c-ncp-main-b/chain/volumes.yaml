@@ -1,0 +1,36 @@
+# 체인 스토어 정적 local PV. 호스트에 블록 볼륨이 /mnt/chain/<이름> 으로 마운트돼 있어야 한다(/etc/fstab).
+# 마운트 지점이 아니라 그 아래 store/ 를 가리킨다 — 마운트가 빠지면 파드가 뜨지 않게 하려는 것이다.
+# 자세한 설명은 9c-ncp-internal/chain-volumes/pv.yaml 과 같다.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: chain-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: heimdall-remote-headless-1
+spec:
+  capacity:
+    storage: 190Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: chain-local
+  claimRef:
+    namespace: heimdall
+    name: remote-headless-data-1-remote-headless-1-0
+  local:
+    path: /mnt/chain/heimdall/store
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - nc-main-b
