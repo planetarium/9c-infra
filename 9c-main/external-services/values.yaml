@@ -173,7 +173,7 @@ seasonpass:
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-main-v2-seasonpass-worker"
     flower:
-      enabled: true
+      enabled: false
 
     nodeSelector:
       node.kubernetes.io/node-index: "2"
