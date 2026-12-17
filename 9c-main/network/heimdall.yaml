@@ -24,8 +24,6 @@ global:
     data: 500Gi
   - name: remote-headless-data-2-remote-headless-2-0
     data: 500Gi
-  - name: data-provider-data-1
-    data: 200Gi
 
 RKE2:
   loadBalancerIPs:
