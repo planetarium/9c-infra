@@ -46,8 +46,8 @@ metadata:
     app: redis
     app.kubernetes.io/instance: shared-services
 spec:
-  # 켤 때 1 로 바꾼다. rmq 와 같이 IAP·시즌패스보다 먼저 켠다.
-  replicas: 0
+  # rmq 와 같이 IAP·시즌패스보다 먼저 켠다.
+  replicas: 1
   strategy:
     type: Recreate
   selector:
