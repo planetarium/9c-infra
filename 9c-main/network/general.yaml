@@ -68,6 +68,9 @@ arenaService:
       pullPolicy: Always
       tag: "git-cb91805b0a085efe5f232f04723896eac8830a2b"
     env:
+      # 관리 화면이라 요청이 적다. Server GC 는 코어 수만큼 힙을 만들어 메모리를 오래 쥐고 있어 끈다.
+      - name: DOTNET_gcServer
+        value: "0"
       - name: ArenaBan__AgentAddresses
         value: "0x6962bc1aE50a1D541Dd0fE6F732A35A9A1A73f23"
       - name: ArenaBan__AvatarAddresses
