@@ -13,6 +13,8 @@ externalSecrets:
     annotations:
       eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/gke-9c-internal-external-secrets
 externalDns:
+  # 레코드를 사람이 바꾼다. 다시 켜면 이 클러스터에 남은 라우트대로 레코드를 되돌린다.
+  enabled: false
   serviceAccount:
     annotations:
       eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/gke-external-dns
