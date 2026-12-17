@@ -537,10 +537,10 @@ mimir:
   gql:
     enabled: true
 
-    # 32코어 서버에서 Server GC 는 코어 수만큼 힙을 만들어 메모리를 오래 쥐고 있는다. 요청량이 적어 끈다.
+    # Server GC 는 코어 수만큼 힙을 만들어 메모리를 오래 쥐고 있는다. 끄면 최대 처리량이 절반이라, 부하에 따라 힙 수를 조절하게 한다(DATAS).
     env:
-      - name: DOTNET_gcServer
-        value: "0"
+      - name: DOTNET_GCDynamicAdaptationMode
+        value: "1"
 
     nodeSelector:
       node.kubernetes.io/type: baremetal
