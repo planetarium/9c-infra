@@ -40,7 +40,7 @@ NCP 메인넷 서버 A(`nc-main-a`, RKE2 한 노드)용 값입니다. 하임달 
 메인넷 서비스를 옮겨 올 자리입니다. 앱 이름과 네임스페이스는 옛 클러스터와 같고, 이미지 태그와 설정은 `9c-main/<앱>/values.yaml` 을 그대로 읽습니다. 이 폴더에는 노드 고정, 자원, AWS 역할, 볼륨의 차이만 있습니다.
 
 - 서비스 앱은 bootstrap 에 들어 있지 않고 자동 sync 도 없습니다. 이 클러스터에만 `kubectl apply -f 9c-ncp-main-a/<폴더>/application.yaml` 합니다.
-- **기본은 전부 꺼져 있습니다.** 앱마다 자기 `values.yaml`(`odin` 은 `network/odin.yaml`)의 `standby` 로 켭니다. 매니페스트인 `shared-services` 는 `replicas`, `batch-jobs` 는 `suspend` 입니다. 켜는 조건과 순서는 운영 문서를 따르고, 그 전에는 바꾸지 않습니다.
+- 앱마다 자기 `values.yaml`(`odin` 은 `network/odin.yaml`, 하임달 서비스는 `network/heimdall-services.yaml`)의 `standby` 로 켜고 끕니다. 매니페스트인 `shared-services` 는 `replicas`, `batch-jobs` 는 `suspend` 입니다. **같은 서비스를 옛 클러스터와 동시에 켜지 않습니다.**
 - 예외: rb 두 앱(`ragnarok-breaker-prod-web2`·`ragnarok-breaker-prod-crazygames`)은 2026-12-18 에 먼저 옮겨 켜져 있고, `shared-services` 의 `redis-durable`(서비스 공용 디스크 Redis)과 그 백업도 켜져 있습니다. 서비스 이전 브랜치는 이것들을 끄지 않습니다.
 - 오딘은 체인 노드가 서버 B 에 있어 서비스만 있습니다.
 - 하임달 서비스는 체인 노드와 같은 `heimdall` 앱에 있고 값은 `network/heimdall-services.yaml` 입니다. 그 파일의 `standby` 는 시드·RPC·검증자에 영향이 없습니다.
