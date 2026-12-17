@@ -9,13 +9,20 @@
 #   - AWS CLI configured with write access to s3://9c-cluster-config/pt6-oidc/
 #
 # Usage: ./scripts/pt6-oidc-sync.sh
+# Another cluster: EXPECT_NODE=nc-main-b PREFIX=ncp-main-b-oidc ./scripts/pt6-oidc-sync.sh
 
 set -euo pipefail
 
 BUCKET="9c-cluster-config"
-PREFIX="${PREFIX:-pt6-oidc}"  # 다른 클러스터: PREFIX=ncp-main-b-oidc
+PREFIX="${PREFIX:-pt6-oidc}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+
+# A wrong context would publish another cluster's keys under this prefix.
+if [ "$PREFIX" != "pt6-oidc" ]; then
+  kubectl get nodes -o name | grep -qx "node/${EXPECT_NODE:?set EXPECT_NODE to a node of the target cluster}" \
+    || { echo "current kubectl context has no node $EXPECT_NODE"; exit 1; }
+fi
 
 echo "[1/3] Dumping OIDC documents from RKE2..."
 kubectl get --raw /.well-known/openid-configuration > "$TMP/openid-configuration.json"

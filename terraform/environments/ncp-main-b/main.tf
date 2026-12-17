@@ -3,9 +3,14 @@
 # The discovery documents live in the public S3 bucket (same way as pt6), so AWS
 # STS does not need to reach the server. They hold public keys only.
 #
+# Do this BEFORE the server takes user traffic: changing the issuer makes
+# kube-apiserver reject tokens signed for the old issuer, so running pods
+# (traefik, argocd, prometheus ...) get 401 until their token is renewed.
+#
 # Order (needs an AWS admin to allow the role names below first):
-#   1. RKE2 config: kube-apiserver-arg service-account-issuer=<issuer_url>, restart rke2-server
-#   2. PREFIX=ncp-main-b-oidc scripts/pt6-oidc-sync.sh   (kubectl context = nc-main-b)
+#   1. RKE2 config: kube-apiserver-arg service-account-issuer=<issuer_url>,
+#      restart rke2-server, then restart every pod that talks to the API server
+#   2. EXPECT_NODE=nc-main-b PREFIX=ncp-main-b-oidc scripts/pt6-oidc-sync.sh
 #   3. terraform apply
 #   4. fill the role ARNs in 9c-ncp-main-b/values.yaml
 #
@@ -67,7 +72,7 @@ resource "aws_iam_role_policy" "external_secrets" {
       {
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
-        Resource = ["arn:aws:secretsmanager:us-east-2:${local.account_id}:secret:9c-main-v2/heimdall/slack-*"]
+        Resource = ["arn:aws:secretsmanager:us-east-2:${local.account_id}:secret:9c-main-v2/heimdall/slack-??????"]
       },
     ]
   })
@@ -100,7 +105,17 @@ resource "aws_iam_role_policy" "cert_manager" {
       },
       {
         Effect   = "Allow"
-        Action   = ["route53:GetChange", "route53:ListHostedZonesByName", "route53:ListResourceRecordSets"]
+        Action   = ["route53:ListResourceRecordSets"]
+        Resource = [data.aws_route53_zone.nine_chronicles.arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["route53:GetChange"]
+        Resource = ["arn:aws:route53:::change/*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["route53:ListHostedZonesByName"]
         Resource = ["*"]
       },
     ]

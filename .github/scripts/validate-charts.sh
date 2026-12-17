@@ -43,6 +43,8 @@ for network in "${NETWORKS[@]}"; do
         --set bridgeService.enabled=true,bridgeService.db.enabled=true \
         "charts/all-in-one" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 done
-echo "Validating common/bootstrap-v2 with 9c-ncp-internal..."
-helm template bootstrap --values "9c-ncp-internal/values.yaml" \
-    "common/bootstrap-v2" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+for cluster in 9c-ncp-internal 9c-ncp-main-b; do
+    echo "Validating common/bootstrap-v2 with $cluster..."
+    helm template bootstrap --values "$cluster/values.yaml" \
+        "common/bootstrap-v2" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+done
