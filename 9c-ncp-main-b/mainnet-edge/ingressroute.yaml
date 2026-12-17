@@ -1,0 +1,56 @@
+# HTTPRoute·Ingress 가 아니라 IngressRoute 를 쓴다 — external-dns 가 읽는 종류가 아니라서 이 클러스터가 메인넷 DNS 를 만들거나 바꾸지 않는다.
+#   HTTPRoute 로 바꾸지 않는다. DNS 전환은 사람이 따로 한다.
+# 인증서는 traefik 기본 인증서(*.nine-chronicles.com)다.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mainnet-edge-web
+  namespace: mainnet-edge
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: >-
+        Host(`odin-rpc-1.nine-chronicles.com`) || Host(`odin-rpc-4.nine-chronicles.com`) ||
+        Host(`odin-gql.nine-chronicles.com`) || Host(`odin-validator-1.nine-chronicles.com`) ||
+        Host(`odin-validator-5.nine-chronicles.com`) || Host(`heimdall-rpc-1.nine-chronicles.com`) ||
+        Host(`heimdall-gql.nine-chronicles.com`) || Host(`heimdall-validator-1.nine-chronicles.com`) ||
+        Host(`heimdall-validator-5.nine-chronicles.com`)
+      services:
+        - name: mainnet-edge
+          port: 80
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mainnet-edge-websecure
+  namespace: mainnet-edge
+spec:
+  entryPoints: [websecure]
+  tls: {}
+  routes:
+    - kind: Rule
+      match: >-
+        Host(`odin-rpc-1.nine-chronicles.com`) || Host(`odin-rpc-4.nine-chronicles.com`) ||
+        Host(`odin-gql.nine-chronicles.com`) || Host(`odin-validator-1.nine-chronicles.com`) ||
+        Host(`odin-validator-5.nine-chronicles.com`) || Host(`heimdall-rpc-1.nine-chronicles.com`) ||
+        Host(`heimdall-gql.nine-chronicles.com`) || Host(`heimdall-validator-1.nine-chronicles.com`) ||
+        Host(`heimdall-validator-5.nine-chronicles.com`)
+      services:
+        - name: mainnet-edge
+          port: 80
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mainnet-edge-grpc
+  namespace: mainnet-edge
+spec:
+  entryPoints: [grpc]
+  routes:
+    - kind: Rule
+      match: Host(`odin-rpc-1.nine-chronicles.com`) || Host(`heimdall-rpc-1.nine-chronicles.com`)
+      services:
+        - name: mainnet-edge
+          port: 31238
+          scheme: h2c

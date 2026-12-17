@@ -321,6 +321,8 @@ remoteHeadless:
 
   ports:
     headless: 31234
+    # LB 없는 단일 노드에서 피어 포트를 노드 주소로 연다. 비우면 그리지 않는다.
+    headlessHostPort: ""
     graphql: 80
     rpc: 31238
 

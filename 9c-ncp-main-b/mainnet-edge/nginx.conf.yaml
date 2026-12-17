@@ -1,0 +1,133 @@
+# 메인넷 RPC 공개 이름의 입구. 클라이언트 → traefik(80·443·31238, ingressroute.yaml) → 이 nginx → 메인넷 노드
+# 하임달 RPC 는 이 서버의 노드(heimdall ns)로 보낸다. HTTP 는 그 노드가 연결을 못 받을 때만 옛 노드(heimdall-node-1)로 간다.
+# 되돌리기용 입구(9c-ncp-internal/mainnet-edge)는 하임달도 옛 노드로 보낸다 — 옛 노드를 끄기 전에 거기부터 고친다.
+# 규칙
+#   1. gRPC(31238)는 이름 하나 = 노드 하나. MagicOnion StreamingHub 의 그룹 상태가 노드 안에만 있어, 나누거나 예비를 붙이면 블록 알림이 끊긴다.
+#   2. odin 이름은 odin 노드로만, heimdall 이름은 heimdall 노드로만. 표에 없는 이름은 404 로 끝낸다(기본 대상을 두지 않는다).
+#   3. 노드는 DNS 이름 + resolve 로 적는다 — 이름이 없어져도 nginx 가 뜨고, 주소가 바뀌면 따라간다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mainnet-edge-nginx
+  namespace: mainnet-edge
+data:
+  nginx.conf: |
+    worker_processes 2;
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr warn;
+    worker_rlimit_nofile 65536;
+    worker_shutdown_timeout 30s;
+    events { worker_connections 16384; }
+    http {
+      client_body_temp_path /tmp/client_body;
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
+
+      server_tokens off;
+      # 쿼리 문자열·본문은 남기지 않는다.
+      log_format edge '$time_iso8601 host=$host up=$upstream_addr $request_method $uri $status bytes=$body_bytes_sent rt=$request_time urt=$upstream_response_time xff=$http_x_forwarded_for ua="$http_user_agent"';
+      access_log /dev/stdout edge;
+
+      # RKE2 기본 클러스터 DNS.
+      resolver 10.43.0.10 valid=30s ipv6=off;
+
+      upstream odin_rpc1 { zone odin_rpc1 64k; server odin-node-1.nine-chronicles.com:80 resolve; keepalive 32; }
+      upstream odin_validator { zone odin_validator 64k; server odin-node-validator-5.nine-chronicles.com:80 resolve; keepalive 32; }
+      upstream odin_gql {
+        zone odin_gql 64k;
+        random;
+        server odin-node-1.nine-chronicles.com:80 resolve max_fails=3;
+        server odin-node-validator-5.nine-chronicles.com:80 resolve max_fails=3;
+        keepalive 32;
+      }
+      upstream heimdall_rpc1 {
+        zone heimdall_rpc1 64k;
+        # 기본값 1 이면 느린 조회 한 건에 10초 동안 전부 예비로 간다.
+        server remote-headless-1.heimdall.svc.cluster.local:80 resolve max_fails=3;
+        server heimdall-node-1.nine-chronicles.com:80 resolve backup;
+        keepalive 32;
+      }
+      upstream heimdall_validator { zone heimdall_validator 64k; server heimdall-node-validator-1.nine-chronicles.com:80 resolve; keepalive 32; }
+      upstream heimdall_gql {
+        zone heimdall_gql 64k;
+        server remote-headless-1.heimdall.svc.cluster.local:80 resolve max_fails=3;
+        server heimdall-node-1.nine-chronicles.com:80 resolve backup;
+        keepalive 32;
+      }
+      upstream odin_grpc_rpc1 { zone odin_grpc_rpc1 64k; server odin-node-1.nine-chronicles.com:31238 resolve; }
+      upstream heimdall_grpc_rpc1 { zone heimdall_grpc_rpc1 64k; server remote-headless-1.heimdall.svc.cluster.local:31238 resolve; }
+
+      map $host $http_upstream {
+        default "";
+        odin-rpc-1.nine-chronicles.com           odin_rpc1;
+        odin-rpc-4.nine-chronicles.com           odin_validator;
+        odin-validator-1.nine-chronicles.com     odin_validator;
+        odin-validator-5.nine-chronicles.com     odin_validator;
+        odin-gql.nine-chronicles.com             odin_gql;
+        heimdall-rpc-1.nine-chronicles.com       heimdall_rpc1;
+        heimdall-validator-1.nine-chronicles.com heimdall_validator;
+        heimdall-validator-5.nine-chronicles.com heimdall_validator;
+        heimdall-gql.nine-chronicles.com         heimdall_gql;
+      }
+      map $host $grpc_upstream {
+        default "";
+        odin-rpc-1.nine-chronicles.com     odin_grpc_rpc1;
+        heimdall-rpc-1.nine-chronicles.com heimdall_grpc_rpc1;
+      }
+      map $http_upgrade $connection_upgrade { default upgrade; "" ""; }
+
+      server {
+        listen 8080 default_server;
+        client_max_body_size 32m;
+        # GraphQL JSON 만 압축한다. gRPC 는 아래 서버라 해당 없다.
+        gzip on;
+        gzip_types application/json application/graphql-response+json;
+        gzip_min_length 1024;
+        gzip_proxied any;
+        gzip_comp_level 4;
+
+        location = /edge-healthz { access_log off; return 200 "ok\n"; }
+        location / {
+          if ($http_upstream = "") { return 404; }
+          proxy_pass http://$http_upstream;
+          proxy_http_version 1.1;
+          proxy_set_header Host $host;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection $connection_upgrade;
+          proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+          proxy_connect_timeout 3s;
+          proxy_read_timeout 300s;
+          proxy_send_timeout 300s;
+          # POST 는 연결 실패일 때만 다음 노드로 넘어간다. non_idempotent 를 넣으면 이미 보낸 요청까지 다른 노드로 다시 보낸다.
+          proxy_next_upstream error timeout;
+          proxy_next_upstream_tries 2;
+          proxy_next_upstream_timeout 5s;
+        }
+      }
+
+      server {
+        listen 31238 default_server;
+        http2 on;
+        client_max_body_size 0;
+        # 블록 알림 스트림은 종일 열려 있고 클라이언트 쪽은 조용하다 — 기본 60초면 끊긴다.
+        client_body_timeout 24h;
+        keepalive_timeout 24h;
+        keepalive_time 24h;
+        keepalive_requests 1000000;
+        location / {
+          if ($grpc_upstream = "") { return 404; }
+          grpc_pass grpc://$grpc_upstream;
+          grpc_set_header Host $host;
+          grpc_set_header X-Forwarded-For $http_x_forwarded_for;
+          grpc_connect_timeout 3s;
+          # 노드는 새 블록마다(약 8초) 보낸다. 노드가 말없이 사라졌을 때 클라이언트가 빨리 다시 붙게 한다.
+          grpc_read_timeout 15m;
+          grpc_send_timeout 24h;
+          grpc_socket_keepalive on;
+          grpc_next_upstream off;
+        }
+      }
+    }
