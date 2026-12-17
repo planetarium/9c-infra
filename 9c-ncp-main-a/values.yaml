@@ -31,7 +31,7 @@ certManager:
       dnsNames:
         - "*.9c.gg"
         - "nine-chronicles.com"
-        - "*.planetarium.team"
+        - "portal.planetarium.team"
         - "petpop.fun"
         - "*.petpop.fun"
         - "bridge-api.dccnft.com"
