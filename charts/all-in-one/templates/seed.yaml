@@ -77,6 +77,9 @@ spec:
             name: node
             protocol: TCP
           - containerPort: {{ $.Values.seed.ports.graphql }}
+            {{- if $.Values.seed.hostPort }}
+            hostPort: {{ $.Values.seed.ports.graphql }}
+            {{- end }}
             name: graphql
             protocol: TCP
           - containerPort: {{ $.Values.seed.ports.gossip }}

@@ -210,8 +210,8 @@ seed:
     node: 31234
     gossip: 31235
     graphql: 31237
-  # Publish node/gossip on the host (never graphql). For clusters without a
-  # load balancer; use with clusterLocal: true.
+  # Publish the seed ports on the host. For clusters without a load balancer;
+  # use with clusterLocal: true.
   hostPort: false
 
   # dotnet args
