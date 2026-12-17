@@ -3,13 +3,13 @@
 # The discovery documents live in the public S3 bucket (same way as pt6), so AWS
 # STS does not need to reach the server. They hold public keys only.
 #
-# Do this BEFORE the server takes user traffic: changing the issuer makes
-# kube-apiserver reject tokens signed for the old issuer, so running pods
-# (traefik, argocd, prometheus ...) get 401 until their token is renewed.
+# Keep the old issuer as the second value: kube-apiserver signs with the first
+# and accepts both, so running pods (traefik, argocd ...) are not rejected.
 #
 # Order (needs an AWS admin to allow the role names below first):
-#   1. RKE2 config: kube-apiserver-arg service-account-issuer=<issuer_url>,
-#      restart rke2-server, then restart every pod that talks to the API server
+#   1. RKE2 config, two kube-apiserver-arg lines in this order, then restart rke2-server:
+#        service-account-issuer=<issuer_url>
+#        service-account-issuer=https://kubernetes.default.svc.cluster.local
 #   2. EXPECT_NODE=nc-main-b PREFIX=ncp-main-b-oidc scripts/pt6-oidc-sync.sh
 #   3. terraform apply
 #   4. fill the role ARNs in 9c-ncp-main-b/values.yaml

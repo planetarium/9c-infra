@@ -40,12 +40,10 @@ jq \
 echo "[2/3] Uploading to s3://$BUCKET/$PREFIX/"
 aws s3 cp "$TMP/openid-configuration.rewritten.json" \
   "s3://$BUCKET/$PREFIX/.well-known/openid-configuration" \
-  --content-type application/json \
-  --acl public-read
+  --content-type application/json
 aws s3 cp "$TMP/jwks.json" \
   "s3://$BUCKET/$PREFIX/openid/v1/jwks" \
-  --content-type application/json \
-  --acl public-read
+  --content-type application/json
 
 echo "[3/3] Verifying public access..."
 curl -fsS "$ISSUER/.well-known/openid-configuration" > /dev/null
