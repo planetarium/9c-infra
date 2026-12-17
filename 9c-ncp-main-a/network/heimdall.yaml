@@ -1,8 +1,8 @@
 # 서버 A(nc-main-a)의 하임달 체인 구성. 9c-main/network/{general,heimdall}.yaml 위에 얹는다.
 # 이미지 태그·APV 는 9c-main 값을 그대로 따라간다 → 릴리즈 때 여기서 고칠 것은 없고 이 앱도 sync 만 한다.
 # 목록(env·hosts·storage)은 합쳐지지 않고 통째로 바뀐다 → 9c-main 쪽 remoteHeadless.env 를 바꾸면 여기도 고친다.
-# 시드와 RPC 노드를 그린다. 검증자는 옮기는 단계에서 켠다.
-# 이 서버의 포트: 시드 31234·31235·31237, RPC 31241. 31240 은 검증자 자리다.
+# 하임달 검증자는 여기에만 있어야 한다. 다른 클러스터의 validator.count 는 0 이다.
+# 이 서버의 포트: 시드 31234·31235·31237, 검증자 31240(피어)·6000(합의), RPC 31241.
 clusterName: 9c-ncp-main-a
 
 metallb:
@@ -11,8 +11,8 @@ longhorn:
   enabled: false
 
 global:
-  # 공개 이름(heimdall-validator-1)은 입구를 거쳐 온다 → 노드 이름으로 바로 본다.
-  validatorPath: "heimdall-node-validator-1.nine-chronicles.com"
+  # 같은 클러스터의 검증자를 입구를 거치지 않고 본다.
+  validatorPath: "validator-5.heimdall.svc.cluster.local"
   # 9c-main 에서 RPC 노드를 리셋하려고 켠 값이 이 서버의 스토어까지 지우지 않게 고정한다.
   resetSnapshot: false
   rollbackSnapshot: false
@@ -21,6 +21,9 @@ global:
   - name: remote-headless-data-1-remote-headless-1-0
     data: 190Gi
     volumeName: heimdall-remote-headless-1
+  - name: validator-data-5-validator-5-0
+    data: 190Gi
+    volumeName: heimdall-validator-5
 
 # private-keys 시크릿은 사람이 넣는다(필요한 키만).
 externalSecret:
@@ -31,7 +34,57 @@ externalSecret:
 gateway:
   enabled: false
 validator:
-  count: 0
+  count: 1
+  priorityClassName: chain-validator
+
+  # --host 는 9c-main 값(heimdall-node-validator-1)을 그대로 쓴다. 이 이름이 이 서버를 가리켜야 한다.
+  ports:
+    headless: 31240
+    headlessHostPort: 31240
+    gossipHostPort: 6000
+
+  service:
+    type: ClusterIP
+    externalDns: false
+
+  nodeSelector:
+  - kubernetes.io/hostname: nc-main-a
+  tolerations: []
+
+  # 로그를 걷어 가는 fluent-bit 이 없다 → 디스크에 JSON 로그를 쓰지 않는다.
+  loggingEnabled: false
+
+  env:
+  - name: Headless__AccessControlService__AccessControlServiceType
+    value: "local"
+  - name: Headless__AccessControlService__AccessControlServiceConnectionString
+    value: "https://9c-cluster-config.s3.us-east-2.amazonaws.com/9c-main/odin/whitelist.json"
+  - name: PLUGIN_PATH
+    value: "/data"
+  - name: ROCKSDB_PARALLELISM
+    value: "8"
+  - name: ROCKSDB_COMPACTION_READAHEAD_SIZE
+    value: "2097152"
+  # RPC 노드와 한 서버(32GB)를 쓴다 → .NET 힙 상한 12GiB. 요청을 RPC 보다 크게 둬서, 메모리가 모자라면 RPC 가 먼저 죽는다.
+  - name: DOTNET_gcServer
+    value: "1"
+  - name: DOTNET_GCHeapCount
+    value: "4"
+  - name: DOTNET_GCHeapHardLimit
+    value: "0x300000000"
+  - name: DOTNET_GCConserveMemory
+    value: "5"
+
+  resources:
+    requests:
+      cpu: 1500m
+      memory: 12Gi
+    limits:
+      memory: 16Gi
+
+  storage:
+    volumeNames:
+    - validator-data-5-validator-5-0
 snapshot:
   partition:
     enabled: false

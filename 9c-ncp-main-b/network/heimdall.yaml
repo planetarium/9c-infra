@@ -42,7 +42,10 @@ bridgeService:
 mimir:
   enabled: false
 
+# RPC 노드는 서버 A 로 옮겼다. 되돌릴 때 쓰려고 설정과 볼륨은 남겨 둔다.
+# 다시 켜기 전에 포트와 메모리를 바꾼다 — 31235 는 오딘 시드가 쓰고, 아래 상한은 노드 둘이던 때의 값이다.
 remoteHeadless:
+  count: 0
   scheduledRestart:
     enabled: false
 

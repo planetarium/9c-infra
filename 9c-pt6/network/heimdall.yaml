@@ -28,14 +28,14 @@ global:
 
   # Override the inherited single-seed peer list (lists are replaced, not merged),
   # same reasoning as pt6 odin: a single peer halts preload on a transient drop.
-  # 1) heimdall-seed-1 (115.68.193.219), key from 9c-main/network/heimdall.yaml.
-  # 2) heimdall validator-5 at its colo MetalLB IP on the swarm port
-  #    (115.68.194.151:31234, no DNS for it). The validator uses one key for
+  # 1) heimdall-seed-1, key from 9c-main/network/heimdall.yaml.
+  # 2) heimdall validator-5 on 9c-ncp-main-a (peer port 31240; the server's
+  #    firewall must allow pt6). The validator uses one key for
   #    swarm/consensus, so its swarm pubkey is the block signer key
   #    (blockQuery publicKey on heimdall-rpc, single proposer, 2026-12-15).
   peerStrings:
   - "03380b4ba8722057c9b4d8594f8de9481eb296aba4b3c168666f57b17596452ae7,heimdall-seed-1.nine-chronicles.com,31234"
-  - "03e3121bba80e0e9599c75d59c911bb3f9dfe90d3fe7193db1085a0b0d95d0ed7e,115.68.194.151,31234"
+  - "03e3121bba80e0e9599c75d59c911bb3f9dfe90d3fe7193db1085a0b0d95d0ed7e,heimdall-node-validator-1.nine-chronicles.com,31240"
 
 # Disable components that pt6 does not run.
 seed:
