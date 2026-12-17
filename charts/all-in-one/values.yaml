@@ -257,6 +257,12 @@ validator:
     headless: 31234
     graphql: 80
     gossip: 6000
+    # LB 없는 단일 노드에서 피어·합의 포트를 노드 주소로 연다. 비우면 그리지 않는다.
+    headlessHostPort: ""
+    gossipHostPort: ""
+
+  # 비우면 그리지 않는다. 클래스는 클러스터에 따로 만들어 둔다.
+  priorityClassName: ""
 
   # dotnet args
 

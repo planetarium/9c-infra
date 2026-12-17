@@ -19,6 +19,11 @@ spec:
       helm:
         valueFiles:
           - /9c-ncp-main-a/values.yaml
+    # 하임달 RPC 입구
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      path: 9c-ncp-main-a/mainnet-edge
+      targetRevision: main
+    # 체인 노드 볼륨과 앱
     - repoURL: https://github.com/planetarium/9c-infra.git
       path: 9c-ncp-main-a/chain
       targetRevision: main
