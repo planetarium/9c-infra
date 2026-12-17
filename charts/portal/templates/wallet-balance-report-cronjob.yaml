@@ -10,6 +10,9 @@ metadata:
 spec:
   # 클러스터 크론은 UTC 기준 — 기존 redeem-stats와 동일하게 01:00 UTC = 10:00 KST.
   schedule: "{{ .Values.walletBalanceReport.schedule }}"
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3

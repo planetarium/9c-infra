@@ -10,7 +10,9 @@ spec:
   selector:
     matchLabels:
       app: petpop
-  {{- if and .Values.server.replicas (not .Values.server.hpa) }}
+  {{- if .Values.standby }}
+  replicas: 0
+  {{- else if and .Values.server.replicas (not .Values.server.hpa) }}
   replicas: {{ .Values.server.replicas }}
   {{- end }}
   template:
@@ -44,7 +46,7 @@ spec:
       restartPolicy: Always
 {{- end }}
 ---
-{{- if .Values.server.hpa }}
+{{- if and .Values.server.hpa (not .Values.standby) }}
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:

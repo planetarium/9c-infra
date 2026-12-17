@@ -8,6 +8,12 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   schedule: {{ .Values.workers.rankingWorker.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
+  {{- with $.Values.workers.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ . }}
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 1
@@ -20,6 +26,10 @@ spec:
             image: "{{ .Values.workers.image.repository }}:{{ .Values.workers.image.tag }}"
             args:
               - {{ .Values.workers.rankingWorker.command }}
+            {{- with $.Values.workers.resources }}
+            resources:
+              {{- toYaml . | nindent 14 }}
+            {{- end }}
             envFrom:
               - secretRef:
                   name: petpop-env
@@ -40,6 +50,12 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   schedule: {{ .Values.workers.blockResetWorker.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
+  {{- with $.Values.workers.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ . }}
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 1
@@ -52,6 +68,10 @@ spec:
             image: "{{ .Values.workers.image.repository }}:{{ .Values.workers.image.tag }}"
             args:
               - {{ .Values.workers.blockResetWorker.command }}
+            {{- with $.Values.workers.resources }}
+            resources:
+              {{- toYaml . | nindent 14 }}
+            {{- end }}
             envFrom:
               - secretRef:
                   name: petpop-env
@@ -72,6 +92,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   schedule: {{ .Values.workers.walletMonitorWorker.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 1
@@ -84,6 +107,10 @@ spec:
               image: "{{ .Values.workers.image.repository }}:{{ .Values.workers.image.tag }}"
               args:
                 - {{ .Values.workers.walletMonitorWorker.command }}
+              {{- with $.Values.workers.resources }}
+              resources:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
               envFrom:
                 - secretRef:
                     name: petpop-env
@@ -105,6 +132,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   schedule: {{ .Values.workers.seasonAutomation.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 300
   # 결과는 동글이 옵스가 Job 로그에서 읽어 중계한다 — 동글이가 잠시 멈춰도 따라잡게 5시간치(10분 주기) 남긴다.
@@ -122,6 +152,10 @@ spec:
               image: "{{ .Values.workers.image.repository }}:{{ .Values.workers.image.tag }}"
               args:
                 - {{ .Values.workers.seasonAutomation.command }}
+              {{- with $.Values.workers.resources }}
+              resources:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
               envFrom:
                 - secretRef:
                     name: petpop-env
@@ -152,6 +186,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   schedule: {{ .Values.workers.retention.schedule | default "0 19 * * *" | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 600
   successfulJobsHistoryLimit: 7
@@ -168,6 +205,10 @@ spec:
               image: "{{ .Values.workers.image.repository }}:{{ .Values.workers.image.tag }}"
               args:
                 - retention
+              {{- with $.Values.workers.resources }}
+              resources:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
               envFrom:
                 - secretRef:
                     name: petpop-env

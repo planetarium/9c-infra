@@ -1,3 +1,12 @@
+# true 면 모든 Deployment 를 replicas 0, 모든 CronJob 을 suspend 로 그린다. 두 클러스터가 같은 일을 겹쳐 하지 않게 하는 스위치다.
+standby: false
+
+# portalService.cronjobs·backofficeService.cronjobs(curl 로 스케줄러 API 를 부르는 CronJob) 전체에 쓴다. 비우면 그리지 않는다.
+cronjobDefaults:
+  # 멈췄다 켤 때 이 초보다 오래 밀린 실행은 건너뛴다. 없으면 켜자마자 한 번 돈다.
+  startingDeadlineSeconds:
+  resources: {}
+
 portalService:
   name: portal
   hostname: "localhost"

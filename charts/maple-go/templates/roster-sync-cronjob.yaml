@@ -10,6 +10,12 @@ metadata:
     app.kubernetes.io/component: roster-sync
 spec:
   schedule: {{ .Values.rosterSync.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
+  {{- with $.Values.rosterSync.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ . }}
+  {{- end }}
   timeZone: "Etc/UTC"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3

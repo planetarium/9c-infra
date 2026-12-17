@@ -25,6 +25,12 @@ spec:
   # 한산한 시간. 실측 20초짜리라 부담은 없지만, 이 PG 인스턴스는 84.6GB 를 15개 DB 가
   #   나눠 쓰고 디스크가 느려서(읽기당 ~6.5ms) 굳이 붐빌 때 돌릴 이유가 없다.
   schedule: {{ $.Values.iap.dbMaintenance.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
+  {{- with $.Values.iap.dbMaintenance.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ . }}
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3

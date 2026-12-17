@@ -1,3 +1,6 @@
+# true 면 모든 Deployment 를 replicas 0, 모든 CronJob 을 suspend 로 그린다. 두 클러스터가 같은 일을 겹쳐 하지 않게 하는 스위치다.
+standby: false
+
 global:
   service:
     annotations: {}
@@ -175,6 +178,8 @@ iap:
   dbMaintenance:
     enabled: false
     schedule: "30 18 * * *"   # 03:30 KST
+    # 멈췄다 켤 때 이 초보다 오래 밀린 실행은 건너뛴다. 비우면 그리지 않는다(켜자마자 한 번 돈다).
+    startingDeadlineSeconds:
     envLabel: ""
     slowSeconds: 300
     heartbeatHourUtc: ""      # 평소 조용. 멈춤은 Grafana 규칙이 감시한다

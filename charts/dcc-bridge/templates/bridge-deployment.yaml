@@ -10,7 +10,7 @@ metadata:
 spec:
   # Hard-coded to 1 — running multiple bridge workers would race on
   # FetchLog updates and double-process Ethereum burn events.
-  replicas: 1
+  replicas: {{ if $.Values.standby }}0{{ else }}1{{ end }}
   strategy:
     # rolling-update with 2 replicas during transition is unsafe; recreate
     # ensures only one worker is alive at any time.

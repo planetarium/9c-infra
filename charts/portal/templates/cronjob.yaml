@@ -26,6 +26,12 @@ metadata:
     cronjob: {{ .name }}
 spec:
   schedule: "{{ .schedule }}"
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
+  {{- with $.Values.cronjobDefaults.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ . }}
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
@@ -38,6 +44,10 @@ spec:
           containers:
             - name: curl
               image: curlimages/curl:latest
+              {{- with $.Values.cronjobDefaults.resources }}
+              resources:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
               args:
                 - curl
                 - -sS
