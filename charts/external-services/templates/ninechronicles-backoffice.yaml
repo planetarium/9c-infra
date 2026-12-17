@@ -104,6 +104,13 @@ spec:
                 secretKeyRef:
                   key: NC_CDN_URL
                   name: ninechronicles-backoffice-env
+            # 같은 시트 버킷을 서비스하는 다른 주소. purge-cache 가 함께 비운다(zoneId=https://host, 쉼표 구분). 없으면 NC_CDN_URL 만 비운다.
+            - name: NC_CDN_EXTRA_PURGE_TARGETS
+              valueFrom:
+                secretKeyRef:
+                  key: NC_CDN_EXTRA_PURGE_TARGETS
+                  name: ninechronicles-backoffice-env
+                  optional: true
             - name: NC_BLOCKHASH_ODIN
               valueFrom:
                 secretKeyRef:
