@@ -92,7 +92,8 @@ prometheus:
           - labels:
               group: heimdall-validator
             targets:
-              - validator-5.heimdall.svc.cluster.local:80
+              # 검증자는 이 클러스터 밖(9c-ncp-main-a)에 있어 공개 이름으로 읽는다.
+              - heimdall-validator-1.nine-chronicles.com:80
           - labels:
               group: thor-rpc
             targets:
@@ -234,7 +235,7 @@ donggeulOps:
     trimJobs: [filesystem-trim, filesystem-trim-hourly, c-9b5c25]
     namespaces:
       odin: { app: odin, statefulsets: [validator-5, remote-headless-1] }
-      heimdall: { app: heimdall, statefulsets: [validator-5, remote-headless-1] }
+      heimdall: { app: heimdall, statefulsets: [remote-headless-1] }   # 검증자는 9c-ncp-main-a 에 있다
   # ArgoCD 리소스 지정 동기화 전용 SA(donggeul-sync). 이 앱들만 patch 할 수 있다.
   # bootstrap 은 이 RBAC 자체가 들어 있어 monitoring 의 mimir-index-lag ConfigMap·CronJob 만(범위는 donggeul-ops-rbac.yaml
   # VAP 에 고정). RBAC·VAP·Application·Secret 등은 사람이 동기화한다. 그 밖의 인프라 앱은 넣지 않는다.

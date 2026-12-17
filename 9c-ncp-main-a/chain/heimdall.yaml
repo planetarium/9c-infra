@@ -1,4 +1,4 @@
-# 하임달 시드와 RPC 노드(remote-headless-1). 자동 sync 없음.
+# 하임달 시드, RPC 노드(remote-headless-1), 검증자(validator-5). 자동 sync 없음.
 # 릴리즈 때 메인넷 heimdall 앱과 같이 이 앱도 sync 한다 — 이미지 태그와 APV 를 9c-main 값에서 그대로 읽는다.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

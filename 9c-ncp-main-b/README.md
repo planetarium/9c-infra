@@ -1,6 +1,6 @@
 # 9c-ncp-main-b
 
-NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 RPC 입구, 오딘·하임달 RPC 노드, 노드 알림을 올립니다. 유저 접속을 지금 어느 서버가 받는지는 `dig odin-rpc-1.nine-chronicles.com` 으로 확인합니다.
+NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 RPC 입구, 오딘 RPC 노드, 노드 알림을 올립니다. 하임달은 서버 A(`9c-ncp-main-a`)로 옮겼습니다. 유저 접속을 지금 어느 서버가 받는지는 `dig odin-rpc-1.nine-chronicles.com` 으로 확인합니다.
 
 모든 명령에 `--context <이 클러스터>` 를 적고, 먼저 `get nodes` 에 `nc-main-b` 만 나오는지 확인합니다.
 
@@ -37,5 +37,6 @@ NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 
 `chain/{odin,heimdall}.yaml` 앱이 메인넷과 같은 차트를 씁니다. 값은 `9c-main/network/{general,<체인>}.yaml` 위에 `network/<체인>.yaml` 을 얹습니다.
 
 - **릴리즈 때 메인넷 앱과 함께 이 클러스터의 같은 이름 앱도 sync 합니다.** 이미지 태그와 APV 를 `9c-main` 에서 읽으므로 고칠 파일은 없습니다.
-- 피어 포트는 오딘 31234, 하임달 31235 입니다. NCP ACG 에서 메인넷 노드만 허용합니다.
-- 되돌리기: `mainnet-edge/nginx.conf.yaml` 의 대상을 `<체인>-node-1.nine-chronicles.com` 으로 바꾸고 `config-rev` 를 올려 sync 합니다. 급하면 DNS 를 `nc-internal-1` 로 돌립니다.
+- 피어 포트는 오딘 31234 입니다. NCP ACG 에서 메인넷 노드만 허용합니다.
+- 되돌리기: `mainnet-edge/nginx.conf.yaml` 의 대상을 `odin-node-1.nine-chronicles.com` 으로 바꾸고 `config-rev` 를 올려 sync 합니다.
+- 하임달 이름으로 이 서버에 온 요청은 서버 A 의 입구로 넘깁니다. 옛 DNS 를 들고 온 요청을 위한 것이라 며칠 뒤 지웁니다.

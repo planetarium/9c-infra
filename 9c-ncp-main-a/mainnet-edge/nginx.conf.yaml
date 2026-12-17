@@ -36,7 +36,7 @@ data:
         server heimdall-node-1.nine-chronicles.com:80 resolve backup;
         keepalive 32;
       }
-      upstream heimdall_validator { zone heimdall_validator 64k; server heimdall-node-validator-1.nine-chronicles.com:80 resolve; keepalive 32; }
+      upstream heimdall_validator { zone heimdall_validator 64k; server validator-5.heimdall.svc.cluster.local:80 resolve; keepalive 32; }
       upstream heimdall_gql {
         zone heimdall_gql 64k;
         server remote-headless-1.heimdall.svc.cluster.local:80 resolve max_fails=3;
