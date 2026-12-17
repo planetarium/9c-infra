@@ -34,3 +34,29 @@ spec:
               operator: In
               values:
                 - nc-main-b
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: odin-remote-headless-1
+spec:
+  capacity:
+    storage: 480Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: chain-local
+  claimRef:
+    namespace: odin
+    name: remote-headless-data-1-remote-headless-1-0
+  local:
+    path: /mnt/chain/odin/store
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - nc-main-b
