@@ -69,6 +69,9 @@ remoteHeadless:
   scheduledRestart:
     enabled: false
 
+  # RPC 노드는 이 서버에 traefik·인증서·입구를 올린 다음 켠다. 그때까지 유저 접속은 서버 B 의 RPC 노드가 받는다.
+  count: 0
+
   # 피어에게 알리는 주소(--host). 시드가 31234·31235 를 쓰므로 31241.
   hosts:
   - "heimdall-node-3.nine-chronicles.com"
