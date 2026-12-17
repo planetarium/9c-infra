@@ -1,8 +1,8 @@
 # 9c-ncp-main-b 부트스트랩(common/bootstrap-v2) 값 — NCP 메인넷 서버 B(nc-main-b, RKE2 한 노드).
-# 지금은 메인넷 RPC 입구(mainnet-edge)와 노드 알림만 올린다. 유저 접속은 아직 오지 않는다(README.md).
+# 지금은 메인넷 RPC 입구(mainnet-edge)와 노드 알림만 올린다(README.md).
 clusterName: 9c-ncp-main-b
 provider: RKE2
-# AWS 역할이 아직 없다. 생기면 발급자·역할 ARN·certManager.dnsNames·nodeAlerting.secret.key 를 채운다(README.md "AWS 역할").
+# AWS 역할용 발급자는 이 클러스터 주소가 아니라 S3 다(terraform/environments/ncp-main-b). 그래서 비워 둔다.
 RKE2:
   domain: ""
 argocd:
@@ -16,11 +16,16 @@ externalDns:
   enabled: false
 r2Token:
   enabled: false
-certManager:
+externalSecrets:
   serviceAccount:
-    # 비워 두면(null) 차트 검사에 걸려 설치되지 않는다. 역할이 생기면 eks.amazonaws.com/role-arn 으로 바꾼다.
     annotations:
-      planetarium.team/aws-role: none
+      eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-main-b-external-secrets
+certManager:
+  dnsNames:
+    - "*.nine-chronicles.com"
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-main-b-cert-manager
   issuer:
     email: devops@planetariumhq.com
 
@@ -51,9 +56,10 @@ grafana:
     enabled: false
   nodeAlerting:
     enabled: true
-    # 비워 두면 손으로 만든 시크릿 monitoring/slack-node-alert 를 쓴다.
     secret:
-      key: ""
+      region: us-east-2
+      key: 9c-main-v2/heimdall/slack
+      property: slack-webhook-url
 prometheus:
   server:
     persistentVolume:
