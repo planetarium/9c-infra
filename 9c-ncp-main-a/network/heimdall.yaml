@@ -14,6 +14,9 @@ global:
 # private-keys 시크릿은 사람이 넣는다(필요한 키만).
 externalSecret:
   enabled: false
+  # 빈 private-keys 를 그려 손으로 넣은 키를 지우는 일이 없게 한다.
+  privateKeys:
+    enabled: false
 gateway:
   enabled: false
 validator:
