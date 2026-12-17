@@ -205,11 +205,17 @@ seed:
 
   hosts:
     - "9c-main-tcp-seed-1.planetarium.dev"
+  # Let external-dns manage the seed hosts. Turn off when the DNS record points
+  # to a seed running in another cluster.
+  externalDns: true
 
   ports:
     node: 31234
     gossip: 31235
     graphql: 31237
+  # Publish node/gossip on the host (never graphql). For clusters without a
+  # load balancer; use with clusterLocal: true.
+  hostPort: false
 
   # dotnet args
   workerCount: 1000

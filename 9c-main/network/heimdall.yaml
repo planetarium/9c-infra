@@ -115,6 +115,8 @@ seed:
 
   hosts:
   - "heimdall-seed-1.nine-chronicles.com"
+  # 이 이름은 서버 A(9c-ncp-main-a)의 시드를 가리킨다. 여기 external-dns 가 되돌리지 않게 끈다.
+  externalDns: false
 
   loadBalancerIPs:
   - "115.68.193.219"
