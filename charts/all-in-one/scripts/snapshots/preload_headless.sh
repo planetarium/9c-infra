@@ -22,7 +22,9 @@ TRUSTED_APP_PROTOCOL_VERSION_SIGNER="{{ $.Values.global.trustedAppProtocolVersio
 SEED{{ add $i 1 }}="{{ $s }}"
 {{- end }}
 
+{{ if $.Values.snapshot.useTurnServer -}}
 ICE_SERVER="turn://0ed3e48007413e7c2e638f13ddd75ad272c6c507e081bd76a75e4b7adc86c9af:0apejou+ycZFfwtREeXFKdfLj2gCclKzz5ZJ49Cmy6I=@turn-us.planetarium.dev:3478"
+{{- end }}
 
 HEADLESS="$HOME/NineChronicles.Headless.Executable"
 HEADLESS_LOG_DIR=${4:-"/data/snapshot_logs"}
@@ -92,7 +94,11 @@ function run_headless() {
       --store-path="$STORE_PATH" \
       --app-protocol-version="$APP_PROTOCOL_VERSION" \
       --trusted-app-protocol-version-signer="$TRUSTED_APP_PROTOCOL_VERSION_SIGNER" \
+      {{- if $.Values.snapshot.useTurnServer }}
       --ice-server="$ICE_SERVER" \
+      {{- else }}
+      --host="192.0.2.1" \
+      {{- end }}
       {{- if $.Values.global.planet }}
       --planet={{ $.Values.global.planet }} \
       {{- end }}
