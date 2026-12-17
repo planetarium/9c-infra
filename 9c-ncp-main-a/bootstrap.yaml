@@ -1,0 +1,24 @@
+# 9c-ncp-main-a(NCP nc-main-a) 부트스트랩. 이 클러스터의 ArgoCD 에 한 번 `kubectl apply` 한다 — 다른 클러스터에 적용하지 않는다.
+# 자동 sync 없음 → 수동 sync. 먼저 `kubectl --context <이 클러스터> get nodes` 에 nc-main-a 만 나오는지 확인한다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bootstrap-ncp-main-a
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: infra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  sources:
+    - repoURL: https://github.com/planetarium/9c-infra
+      path: common/bootstrap-v2
+      targetRevision: main
+      helm:
+        valueFiles:
+          - /9c-ncp-main-a/values.yaml
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      path: 9c-ncp-main-a/chain
+      targetRevision: main
