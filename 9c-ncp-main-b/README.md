@@ -1,6 +1,6 @@
 # 9c-ncp-main-b
 
-NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 RPC 입구, 하임달 RPC 노드, 노드 알림을 올립니다. 유저 접속을 지금 어느 서버가 받는지는 `dig odin-rpc-1.nine-chronicles.com` 으로 확인합니다.
+NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 RPC 입구, 오딘·하임달 RPC 노드, 노드 알림을 올립니다. 유저 접속을 지금 어느 서버가 받는지는 `dig odin-rpc-1.nine-chronicles.com` 으로 확인합니다.
 
 모든 명령에 `--context <이 클러스터>` 를 적고, 먼저 `get nodes` 에 `nc-main-b` 만 나오는지 확인합니다.
 
@@ -30,12 +30,12 @@ NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 
 5. DNS 를 바꿉니다(사람이 합니다). 되돌리기도 DNS 입니다. `nc-internal-1` 의 입구는 며칠 남겨 둡니다.
 6. 공개 주소 감시(`9c-main` 의 `edge-probe`)는 주소가 그대로라 바꿀 것이 없습니다. 다만 `rpc-1` 이름 2개만 봅니다.
 
-`9c-ncp-internal/mainnet-edge/` 는 `nc-internal-1` 에 남겨 둔 되돌리기용 입구입니다. 이쪽은 하임달도 옛 노드로 보냅니다.
+`9c-ncp-internal/mainnet-edge/` 는 `nc-internal-1` 에 남겨 둔 되돌리기용 입구입니다. 이쪽은 둘 다 옛 노드로 보냅니다.
 
-## 하임달 RPC 노드
+## RPC 노드
 
-`chain/heimdall.yaml` 앱이 메인넷과 같은 차트를 씁니다. 값은 `9c-main/network/{general,heimdall}.yaml` 위에 `network/heimdall.yaml` 을 얹습니다.
+`chain/{odin,heimdall}.yaml` 앱이 메인넷과 같은 차트를 씁니다. 값은 `9c-main/network/{general,<체인>}.yaml` 위에 `network/<체인>.yaml` 을 얹습니다.
 
-- **릴리즈 때 메인넷 `heimdall` 앱과 함께 이 클러스터의 `heimdall` 앱도 sync 합니다.** 이미지 태그와 APV 를 `9c-main` 에서 읽으므로 고칠 파일은 없습니다.
-- 피어 포트는 31235 입니다(오딘이 31234). NCP ACG 에서 메인넷 노드만 허용합니다.
-- 되돌리기: `mainnet-edge/nginx.conf.yaml` 의 하임달 대상을 `heimdall-node-1.nine-chronicles.com` 으로 바꾸고 `config-rev` 를 올려 sync 합니다. 급하면 DNS 를 `nc-internal-1` 로 돌립니다.
+- **릴리즈 때 메인넷 앱과 함께 이 클러스터의 같은 이름 앱도 sync 합니다.** 이미지 태그와 APV 를 `9c-main` 에서 읽으므로 고칠 파일은 없습니다.
+- 피어 포트는 오딘 31234, 하임달 31235 입니다. NCP ACG 에서 메인넷 노드만 허용합니다.
+- 되돌리기: `mainnet-edge/nginx.conf.yaml` 의 대상을 `<체인>-node-1.nine-chronicles.com` 으로 바꾸고 `config-rev` 를 올려 sync 합니다. 급하면 DNS 를 `nc-internal-1` 로 돌립니다.

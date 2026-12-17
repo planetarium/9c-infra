@@ -34,7 +34,7 @@ spec:
         app: mainnet-edge
       annotations:
         # 설정(nginx.conf.yaml)을 바꾸면 이 값도 올린다 — 그래야 파드가 다시 뜬다. 열려 있던 블록 알림 스트림은 그때 끊긴다.
-        planetarium.team/config-rev: "2"
+        planetarium.team/config-rev: "3"
     spec:
       automountServiceAccountToken: false
       priorityClassName: mainnet-edge

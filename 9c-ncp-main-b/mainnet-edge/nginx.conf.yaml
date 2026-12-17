@@ -1,6 +1,6 @@
 # 메인넷 RPC 공개 이름의 입구. 클라이언트 → traefik(80·443·31238, ingressroute.yaml) → 이 nginx → 메인넷 노드
-# 하임달 RPC 는 이 서버의 노드(heimdall ns)로 보낸다. HTTP 는 그 노드가 연결을 못 받을 때만 옛 노드(heimdall-node-1)로 간다.
-# 되돌리기용 입구(9c-ncp-internal/mainnet-edge)는 하임달도 옛 노드로 보낸다 — 옛 노드를 끄기 전에 거기부터 고친다.
+# RPC 는 둘 다 이 서버의 노드(odin·heimdall ns)로 보낸다. HTTP 는 그 노드가 연결을 못 받을 때만 옛 노드(<체인>-node-1)로 간다.
+# 되돌리기용 입구(9c-ncp-internal/mainnet-edge)는 둘 다 옛 노드로 보낸다 — 옛 노드를 끄기 전에 거기부터 고친다.
 # 규칙
 #   1. gRPC(31238)는 이름 하나 = 노드 하나. MagicOnion StreamingHub 의 그룹 상태가 노드 안에만 있어, 나누거나 예비를 붙이면 블록 알림이 끊긴다.
 #   2. odin 이름은 odin 노드로만, heimdall 이름은 heimdall 노드로만. 표에 없는 이름은 404 로 끝낸다(기본 대상을 두지 않는다).
@@ -33,13 +33,18 @@ data:
       # RKE2 기본 클러스터 DNS.
       resolver 10.43.0.10 valid=30s ipv6=off;
 
-      upstream odin_rpc1 { zone odin_rpc1 64k; server odin-node-1.nine-chronicles.com:80 resolve; keepalive 32; }
+      upstream odin_rpc1 {
+        zone odin_rpc1 64k;
+        # 기본값 1 이면 느린 조회 한 건에 10초 동안 전부 예비로 간다.
+        server remote-headless-1.odin.svc.cluster.local:80 resolve max_fails=3;
+        server odin-node-1.nine-chronicles.com:80 resolve backup;
+        keepalive 32;
+      }
       upstream odin_validator { zone odin_validator 64k; server odin-node-validator-5.nine-chronicles.com:80 resolve; keepalive 32; }
       upstream odin_gql {
         zone odin_gql 64k;
-        random;
-        server odin-node-1.nine-chronicles.com:80 resolve max_fails=3;
-        server odin-node-validator-5.nine-chronicles.com:80 resolve max_fails=3;
+        server remote-headless-1.odin.svc.cluster.local:80 resolve max_fails=3;
+        server odin-node-1.nine-chronicles.com:80 resolve backup;
         keepalive 32;
       }
       upstream heimdall_rpc1 {
@@ -56,7 +61,7 @@ data:
         server heimdall-node-1.nine-chronicles.com:80 resolve backup;
         keepalive 32;
       }
-      upstream odin_grpc_rpc1 { zone odin_grpc_rpc1 64k; server odin-node-1.nine-chronicles.com:31238 resolve; }
+      upstream odin_grpc_rpc1 { zone odin_grpc_rpc1 64k; server remote-headless-1.odin.svc.cluster.local:31238 resolve; }
       upstream heimdall_grpc_rpc1 { zone heimdall_grpc_rpc1 64k; server remote-headless-1.heimdall.svc.cluster.local:31238 resolve; }
 
       map $host $http_upstream {

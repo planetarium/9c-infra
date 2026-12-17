@@ -1,0 +1,102 @@
+# 서버 B(nc-main-b)의 오딘 RPC 노드. 9c-main/network/{general,odin}.yaml 위에 얹는다.
+# 이미지 태그·APV·피어·genesis 는 9c-main 값을 그대로 따라간다 → 릴리즈 때 여기서 고칠 것은 없고 이 앱도 sync 만 한다.
+# 목록(env·hosts·storage)은 합쳐지지 않고 통째로 바뀐다 → 9c-main 쪽 remoteHeadless.env 를 바꾸면 여기도 고친다.
+# 9c-main 의 JWT__Key 는 넣지 않는다 — JWT 인증이 꺼져 있어 쓰이지 않는 시크릿이다.
+# RPC 노드 하나만 그린다. 검증자·브릿지·스냅샷 업로드 등은 메인넷 클러스터에만 있어야 한다.
+clusterName: 9c-ncp-main-b
+
+metallb:
+  enabled: false
+longhorn:
+  enabled: false
+
+global:
+  # 공개 이름(odin-validator-5)은 이 서버의 입구를 거쳐 온다 → 노드 이름으로 바로 본다.
+  validatorPath: "odin-node-validator-5.nine-chronicles.com"
+  storageClassName: chain-local
+  storage:
+  - name: remote-headless-data-1-remote-headless-1-0
+    data: 480Gi
+    volumeName: odin-remote-headless-1
+
+externalSecret:
+  enabled: false
+gateway:
+  enabled: false
+seed:
+  count: 0
+validator:
+  count: 0
+snapshot:
+  partition:
+    enabled: false
+blockIntervalNotifier:
+  enabled: false
+arenaService:
+  enabled: false
+  backoffice:
+    enabled: false
+bridge:
+  enabled: false
+bridgeService:
+  enabled: false
+mimir:
+  enabled: false
+
+remoteHeadless:
+  scheduledRestart:
+    enabled: false
+
+  # 피어에게 알리는 주소(--host). 하임달은 31235 를 쓴다.
+  hosts:
+  - "odin-node-2.nine-chronicles.com"
+  ports:
+    headless: 31234
+    headlessHostPort: 31234
+
+  service:
+    type: ClusterIP
+    externalDns: false
+
+  nodeSelector:
+  - kubernetes.io/hostname: nc-main-b
+  tolerations: []
+
+  # 로그를 걷어 가는 fluent-bit 이 없다 → 디스크에 JSON 로그를 쓰지 않는다.
+  loggingEnabled: false
+
+  env:
+  - name: Headless__AccessControlService__AccessControlServiceType
+    value: "local"
+  - name: Headless__AccessControlService__AccessControlServiceConnectionString
+    value: "https://9c-cluster-config.s3.us-east-2.amazonaws.com/9c-main/odin/whitelist.json"
+  - name: PLUGIN_PATH
+    value: "/data"
+  - name: RPC_KEEPALIVE_PING_DELAY_SECONDS
+    value: "30"
+  - name: ROCKSDB_PARALLELISM
+    value: "8"
+  - name: ROCKSDB_COMPACTION_READAHEAD_SIZE
+    value: "2097152"
+  # 한 서버에 노드 둘 → .NET 힙 상한 16GiB.
+  - name: DOTNET_gcServer
+    value: "1"
+  - name: DOTNET_GCHeapCount
+    value: "4"
+  - name: DOTNET_GCHeapHardLimit
+    value: "0x400000000"
+  - name: DOTNET_GCLargeObjectHeapCompactionMode
+    value: "1"
+  - name: DOTNET_GCConserveMemory
+    value: "5"
+
+  resources:
+    requests:
+      cpu: "1"
+      memory: 10Gi
+    limits:
+      memory: 20Gi
+
+  storage:
+    volumeNames:
+    - remote-headless-data-1-remote-headless-1-0
