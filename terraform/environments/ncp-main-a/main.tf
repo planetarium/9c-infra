@@ -78,8 +78,38 @@ resource "aws_iam_role_policy" "external_secrets" {
   })
 }
 
+# Ragnarok Breaker (prod-web2, prod-crazygames) and maple-go moved here.
+# Same secrets the old cluster reads; all are in us-east-2 with the default key.
+resource "aws_iam_role_policy" "external_secrets_rb_maple" {
+  name = "read-rb-maple-go"
+  role = aws_iam_role.irsa["9c-ncp-main-a-external-secrets"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+        Resource = [
+          for s in [
+            "ragnarok-breaker/prod-web2",
+            "ragnarok-breaker/prod-crazygames",
+            "ragnarok-breaker/dockerhub",
+            "maple-go/prod",
+          ] : "arn:aws:secretsmanager:us-east-2:${local.account_id}:secret:${s}-??????"
+        ]
+      },
+    ]
+  })
+}
+
 data "aws_route53_zone" "nine_chronicles" {
   name         = "nine-chronicles.com"
+  private_zone = false
+}
+
+data "aws_route53_zone" "nine_c_gg" {
+  name         = "9c.gg"
   private_zone = false
 }
 
@@ -103,10 +133,22 @@ resource "aws_iam_role_policy" "cert_manager" {
           }
         }
       },
+      # *.9c.gg (Ragnarok Breaker entries). Same record-name-only limit.
+      {
+        Effect   = "Allow"
+        Action   = ["route53:ChangeResourceRecordSets"]
+        Resource = [data.aws_route53_zone.nine_c_gg.arn]
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["_acme-challenge.9c.gg"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["TXT"]
+          }
+        }
+      },
       {
         Effect   = "Allow"
         Action   = ["route53:ListResourceRecordSets"]
-        Resource = [data.aws_route53_zone.nine_chronicles.arn]
+        Resource = [data.aws_route53_zone.nine_chronicles.arn, data.aws_route53_zone.nine_c_gg.arn]
       },
       {
         Effect   = "Allow"
