@@ -25,7 +25,10 @@ locals {
   irsa_roles = {
     "9c-ncp-main-a-external-secrets" = "system:serviceaccount:external-secrets:external-secrets"
     "9c-ncp-main-a-cert-manager"     = "system:serviceaccount:cert-manager:cert-manager"
+    "9c-ncp-main-a-redis-backup"     = "system:serviceaccount:shared-services:redis-durable-backup"
   }
+
+  backup_bucket = "9c-ncp-main-a-backup"
 }
 
 # Pin the ROOT CA of the chain (certificates[0]), not the leaf.
@@ -98,6 +101,90 @@ resource "aws_iam_role_policy" "external_secrets_rb_maple" {
             "maple-go/prod",
           ] : "arn:aws:secretsmanager:us-east-2:${local.account_id}:secret:${s}-??????"
         ]
+      },
+    ]
+  })
+}
+
+# Shared disk Redis (9c-ncp-main-a/shared-services/redis-durable.yaml). The password
+# is created by hand (not in terraform state).
+resource "aws_iam_role_policy" "external_secrets_shared_services" {
+  name = "read-shared-services"
+  role = aws_iam_role.irsa["9c-ncp-main-a-external-secrets"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+        Resource = ["arn:aws:secretsmanager:us-east-2:${local.account_id}:secret:9c-main-v2/shared-services/redis-durable-??????"]
+      },
+    ]
+  })
+}
+
+# Off-server backups (redis-durable RDB, daily CronJob redis-durable-backup).
+# The files hold service data (sessions, reward paid markers): private, encrypted,
+# kept 14 days. The backup role can only put new objects under its prefix; it
+# cannot list, read or delete.
+resource "aws_s3_bucket" "backup" {
+  bucket = local.backup_bucket
+}
+
+resource "aws_s3_bucket_public_access_block" "backup" {
+  bucket                  = aws_s3_bucket.backup.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "backup" {
+  bucket = aws_s3_bucket.backup.id
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "backup" {
+  bucket = aws_s3_bucket.backup.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "backup" {
+  bucket = aws_s3_bucket.backup.id
+
+  rule {
+    id     = "redis-durable-14d"
+    status = "Enabled"
+    filter {
+      prefix = "redis-durable/"
+    }
+    expiration {
+      days = 14
+    }
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "redis_backup" {
+  name = "put-redis-durable-backup"
+  role = aws_iam_role.irsa["9c-ncp-main-a-redis-backup"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:AbortMultipartUpload"]
+        Resource = ["${aws_s3_bucket.backup.arn}/redis-durable/*"]
       },
     ]
   })
