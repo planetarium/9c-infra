@@ -12,6 +12,8 @@ api:
   enabled: false
   # cronStatus·cronReport(curl)에 쓴다. 비우면 그리지 않는다.
   cronResources: {}
+  # cronStatus·cronReport 의 nodeSelector. 비우면 그리지 않는다.
+  cronNodeSelector: {}
   image:
     repository: planetariumhq/dcc-bridge
     tag: ""

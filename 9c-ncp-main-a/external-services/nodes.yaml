@@ -1,0 +1,40 @@
+# 9c-ncp-main-a 서비스가 도는 노드 — 서비스 노드 nc-main-c(node.kubernetes.io/type=services). 체인 노드(nc-main-a)에는 두지 않는다.
+# values.yaml 뒤에 읽는다. 9c-main 값의 nodeSelector 는 키가 여럿(node-index·provisioner·type)이라 덮어써도 키가 합쳐진다 →
+#   values.yaml 이 null 로 통째로 지우고, 여기서 새로 넣는다. 같은 파일 안에서는 지우고 넣을 수 없다.
+seasonpass:
+  # api, check-nonce 프로브
+  api:
+    nodeSelector:
+      node.kubernetes.io/type: services
+  # claim-worker, beat, flower, action-history 정리
+  worker:
+    nodeSelector:
+      node.kubernetes.io/type: services
+  # odin·heimdall·thor·tx 추적기
+  tracker:
+    nodeSelector:
+      node.kubernetes.io/type: services
+
+iap:
+  api:
+    nodeSelector:
+      node.kubernetes.io/type: services
+  # background-job 워커, product 워커, beat, beat 감시, DB 정리
+  worker:
+    nodeSelector:
+      node.kubernetes.io/type: services
+  backoffice:
+    nodeSelector:
+      node.kubernetes.io/type: services
+
+backoffice:
+  nodeSelector:
+    node.kubernetes.io/type: services
+
+ncboard:
+  nodeSelector:
+    node.kubernetes.io/type: services
+
+telemetry:
+  nodeSelector:
+    node.kubernetes.io/type: services
