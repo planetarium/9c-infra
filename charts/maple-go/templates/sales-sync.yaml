@@ -1,4 +1,7 @@
 {{- if .Values.salesSync.enabled }}
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" .Values.salesSync.imageDigest) }}
+{{- fail "salesSync.imageDigest requires the verified SHA-256 digest" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -36,9 +39,9 @@ spec:
       {{- end }}
       containers:
         - name: sales-sync
-          image: "{{ .Values.rosterSync.image.repository }}:{{ required "salesSync.imageTag is required" .Values.salesSync.imageTag }}"
+          image: "{{ .Values.rosterSync.image.repository }}:{{ required "salesSync.imageTag is required" .Values.salesSync.imageTag }}@{{ .Values.salesSync.imageDigest }}"
           imagePullPolicy: IfNotPresent
-          command: ["node", "/opt/sales/worker.mjs", "serve"]
+          command: ["node", "/app/tools/sales/worker.mjs", "serve"]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -52,16 +55,13 @@ spec:
             - name: SALES_FEED_ID
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.salesSync.feedSecret }}
+                  name: maple-go-sales-feed-eso
                   key: spreadsheet
             - name: GOOGLE_KEY_FILE
               value: /run/feed/google.json
             - name: SALES_V8_FILE
               value: /run/reader/access
           volumeMounts:
-            - name: worker
-              mountPath: /opt/sales
-              readOnly: true
             - name: feed
               mountPath: /run/feed
               readOnly: true
@@ -77,19 +77,19 @@ spec:
             limits:
               cpu: "1"
               memory: 512Mi
-          readinessProbe:
+          # 외부 요청 성공 여부와 구분해 메인 루프가 멈춘 경우에만 재시작한다.
+          # 전체 조회 제한(165초)과 최대 재시도 대기(61초)를 합친 시간보다 길게 둔다.
+          livenessProbe:
             exec:
-              command: ["node", "-e", "process.exit(Date.now()-require('fs').statSync('/tmp/sales-ok').mtimeMs<180000?0:1)"]
+              command: ["node", "-e", "process.exit(Date.now()-require('fs').statSync('/tmp/sales-loop').mtimeMs<270000?0:1)"]
             periodSeconds: 30
-            initialDelaySeconds: 10
+            initialDelaySeconds: 30
+            failureThreshold: 3
             timeoutSeconds: 5
       volumes:
-        - name: worker
-          configMap:
-            name: {{ required "salesSync.workerConfig is required" .Values.salesSync.workerConfig }}
         - name: feed
           secret:
-            secretName: {{ .Values.salesSync.feedSecret }}
+            secretName: maple-go-sales-feed-eso
             defaultMode: 0440
             items:
               - key: google.json

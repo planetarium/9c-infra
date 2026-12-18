@@ -1,0 +1,31 @@
+{{- if .Values.salesSync.enabled }}
+{{- if not .Values.externalSecretKey }}
+{{- fail "salesSync requires the chart SecretStore" }}
+{{- end }}
+# 명단 작업이 envFrom으로 받는 Secret과 분리한다.
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+  name: maple-go-sales-feed-eso
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: sales-sync
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: {{ .Release.Name }}-secretsmanager
+    kind: SecretStore
+  target:
+    name: maple-go-sales-feed-eso
+    creationPolicy: Owner
+  data:
+    - secretKey: google.json
+      remoteRef:
+        key: {{ required "salesSync.externalSecretKey is required" .Values.salesSync.externalSecretKey | quote }}
+        property: google_json
+    - secretKey: spreadsheet
+      remoteRef:
+        key: {{ .Values.salesSync.externalSecretKey | quote }}
+        property: spreadsheet
+{{- end }}
