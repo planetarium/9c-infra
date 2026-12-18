@@ -64,6 +64,8 @@ loki:
       limits:
         memory: 2Gi
   gateway:
+    # 이 서버는 IPv6 가 꺼져 있어 nginx 가 [::]:8080 을 열지 못하고 죽는다(12/18).
+    enableIPv6: false
     resources:
       requests:
         cpu: 5m
