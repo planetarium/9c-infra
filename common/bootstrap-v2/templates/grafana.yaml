@@ -1327,4 +1327,11 @@ spec:
             root_url: https://{{ . }}
           security:
             cookie_secure: true
+          # 공개 주소라 /metrics 를 인증 없이 열지 않는다(이 클러스터 Prometheus 는 Grafana 를 긁지 않는다).
+          metrics:
+            enabled: false
+        {{- end }}
+        {{- with .Values.grafana.imageTag }}
+        image:
+          tag: {{ . | quote }}
         {{- end }}
