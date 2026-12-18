@@ -51,6 +51,9 @@ rancher:
 loki:
   enabled: true
   retentionPeriod: 336h
+  # 부팅 디스크를 같이 쓰므로 한 파드의 로그 폭주가 노드 디스크를 채우지 않게 받는 양을 낮춘다(옛 클러스터 기본 32/64).
+  ingestionRateMb: 4
+  ingestionBurstSizeMb: 8
   singleBinary:
     storageClass: local-path-retain
     storageSize: 20Gi
