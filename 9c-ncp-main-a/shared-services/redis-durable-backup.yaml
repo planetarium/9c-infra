@@ -27,18 +27,19 @@ metadata:
     app: redis-durable-backup
     app.kubernetes.io/instance: shared-services
 spec:
-  # 사용이 적은 새벽. 체인·서비스 정기 작업과 겹치지 않게 정시를 피한다.
-  schedule: "40 4 * * *"
+  # 매시 40분. 지급 표식(`*-reward:paid`)을 잃는 폭을 1시간 안으로 줄인다(디스크를 잃고 S3 에서 되살리면
+  # 워커를 켜기 전에 지급 표식을 실제 지급 기록과 맞춘다). 정시 정기 작업과 겹치지 않게 40분.
+  schedule: "40 * * * *"
   timeZone: Asia/Seoul
   concurrencyPolicy: Forbid
-  startingDeadlineSeconds: 3600
+  startingDeadlineSeconds: 1800
   successfulJobsHistoryLimit: 1
+  # 실패한 Job 은 지우지 않고 3개까지 남긴다(알림 전까지 손 점검에서 보이게).
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
       backoffLimit: 1
       activeDeadlineSeconds: 1800
-      ttlSecondsAfterFinished: 86400
       template:
         metadata:
           labels:
@@ -59,7 +60,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: fetch
-              image: redis:7.2.5-alpine
+              image: redis:7.2.17-alpine
               command:
                 - sh
                 - -ec

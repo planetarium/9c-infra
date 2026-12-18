@@ -117,7 +117,7 @@ metadata:
 spec:
   replicas: 1
   serviceName: redis-durable
-  # 옛 파드가 완전히 내려간 뒤에 새 파드가 뜬다. 두 프로세스가 같은 AOF 에 쓰지 않는다.
+  # StatefulSet 은 같은 순번 파드를 하나만 두어, 옛 파드가 완전히 내려간 뒤에 새 파드가 뜬다. 두 프로세스가 같은 AOF 에 쓰지 않는다.
   podManagementPolicy: OrderedReady
   updateStrategy:
     type: RollingUpdate
@@ -146,7 +146,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: redis
-          image: redis:7.2.5-alpine
+          image: redis:7.2.17-alpine
           args:
             - /etc/redis/redis.conf
             - --requirepass
