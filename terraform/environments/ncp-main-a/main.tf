@@ -144,6 +144,25 @@ resource "aws_iam_role_policy" "external_secrets_shared_services" {
   })
 }
 
+# Grafana admin login (ExternalSecret monitoring/grafana-admin, grafana.adminSecret in
+# 9c-ncp-main-a/values.yaml). Same account as the old mainnet Grafana; the secret is
+# created by hand from the old cluster's monitoring/grafana (not in terraform state).
+resource "aws_iam_role_policy" "external_secrets_grafana_admin" {
+  name = "read-grafana-admin"
+  role = aws_iam_role.irsa["9c-ncp-main-a-external-secrets"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+        Resource = ["arn:aws:secretsmanager:us-east-2:${local.account_id}:secret:9c-main-v2/monitoring/grafana-admin-??????"]
+      },
+    ]
+  })
+}
+
 # Off-server backups (redis-durable RDB, daily CronJob redis-durable-backup).
 # The files hold service data (sessions, reward paid markers): private, encrypted,
 # kept 14 days. The backup role can only put new objects under its prefix; it
