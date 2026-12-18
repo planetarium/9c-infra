@@ -106,6 +106,26 @@ resource "aws_iam_role_policy" "external_secrets_rb_maple" {
   })
 }
 
+# Ragnarok Breaker Grafana alerts (contact point ragnarok-infra-alert-slack) read
+# slack-webhook-rb from the same secret and region the old cluster reads
+# (common/bootstrap-v2/templates/slack-secret.yaml). IAM cannot limit a read to one
+# key: this secret also holds the other Slack webhook and a bot token.
+resource "aws_iam_role_policy" "external_secrets_rb_alert" {
+  name = "read-rb-alert-webhook"
+  role = aws_iam_role.irsa["9c-ncp-main-a-external-secrets"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+        Resource = ["arn:aws:secretsmanager:ap-northeast-2:${local.account_id}:secret:9c-main-v2/slack-??????"]
+      },
+    ]
+  })
+}
+
 # Shared disk Redis (9c-ncp-main-a/shared-services/redis-durable.yaml). The password
 # is created by hand (not in terraform state).
 resource "aws_iam_role_policy" "external_secrets_shared_services" {
