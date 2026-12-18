@@ -121,6 +121,30 @@ prometheus:
           - targets:
               - redis-durable.shared-services.svc.cluster.local:9121
 
+# 동글이 옵스(common/bootstrap-v2/templates/donggeul-ops-rbac.yaml). 2026-12-18 이 서버로 옮긴 rb 두 앱 몫만 — 옛 메인넷
+# 클러스터(9c-main/values.yaml)의 rb 항목과 같은 범위다. 읽기는 클러스터 전체(secret 제외), 조치는 아래 네임스페이스에서만.
+# Role 이 들어갈 rb 네임스페이스가 먼저 있어야 sync 된다.
+donggeulOps:
+  enabled: true
+  # 파드 삭제(= 재시작)·박힌 job 삭제.
+  restartNamespaces:
+    - ragnarok-breaker-prod-web2
+    - ragnarok-breaker-prod-crazygames
+  # deployments/statefulsets scale. crazygames 는 단일 인스턴스라 넣지 않는다(옛 클러스터와 같다).
+  scaleNamespaces:
+    - ragnarok-breaker-prod-web2
+  # rb 조회용(9c-ops ops-rb): v8-gateway 서비스 프록시 POST 만, 별도 SA donggeul-rb. crazygames 에는 v8-gateway 가 없다.
+  rbGateway:
+    enabled: true
+    namespaces:
+      - ragnarok-breaker-prod-web2
+  # ArgoCD 리소스 지정 동기화 전용 SA(donggeul-sync). 이 앱들만 patch 할 수 있다. bootstrap 은 넣지 않는다.
+  sync:
+    enabled: true
+    apps:
+      - ragnarok-breaker-prod-web2
+      - ragnarok-breaker-prod-crazygames
+
 # 자원 요청·메모리 상한 — 9c-ncp-internal 과 같다. 이 노드에는 체인 노드 2개가 같이 돈다.
 helmParameters:
   argocd:
