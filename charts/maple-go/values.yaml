@@ -50,9 +50,9 @@ v8Gateway:
       cpu: 500m
       memory: 512Mi
 
-# 매출 집계 전용. 검증한 이미지 및 별도 등록한 불변 ConfigMap을 고정한다.
+# 매출 집계 전용. 매출 워커를 포함한 비공개 이미지의 검증된 태그를 별도로 고정한다.
 salesSync:
   enabled: false
   imageTag: ""
-  workerConfig: ""
-  feedSecret: maple-go-sales-feed
+  imageDigest: ""
+  externalSecretKey: ""

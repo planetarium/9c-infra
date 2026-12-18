@@ -16,8 +16,9 @@ v8Gateway:
   enabled: true
   verse: "0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-3000000000002"
 
-# 매출 집계는 명단 작업과 별도로 검증한 이미지와 읽기 전용 코드 볼륨을 사용한다.
+# 매출 워커는 별도 이미지 버전을 사용한다. 명단 작업의 태그와 독립적으로 갱신한다.
 salesSync:
   enabled: true
-  imageTag: git-6235d572a1189f0811163f57ca79b6fa3d80406d
-  workerConfig: maple-go-sales-sync-7aa7410d96b0e655
+  imageTag: sales-12ba6a80a231e1b899170272bdf2f49a2ca41cd1
+  imageDigest: sha256:3acae731f75a302d6b7be82ee74c70d3d20bb8b00389cad909b098887aa4a38c
+  externalSecretKey: maple-go/sales-feed
