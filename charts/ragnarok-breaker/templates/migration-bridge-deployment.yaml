@@ -17,7 +17,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: migration-bridge
 spec:
-  replicas: {{ .Values.migrationBridge.deployment.replicas }}
+  replicas: {{ if $.Values.standby }}0{{ else }}{{ .Values.migrationBridge.deployment.replicas }}{{ end }}
   # 단일 폴러 + claim CAS 소비자 → 롤아웃 중 두 파드 동시 폴링 방지.
   strategy:
     type: Recreate

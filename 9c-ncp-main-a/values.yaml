@@ -22,8 +22,14 @@ externalSecrets:
     annotations:
       eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-main-a-external-secrets
 certManager:
+  # 하임달 RPC 입구용이자 traefik 기본 인증서. 서비스 이름을 여기에 넣지 않는다 — 한 이름이라도 발급에 실패하면 한 장이 통째로 갱신되지 않는다.
   dnsNames:
     - "*.nine-chronicles.com"
+  # 서비스용(www·backoffice.nine-chronicles.com 은 위 와일드카드가 받는다). cert-manager 역할을 이 존들로 넓혀야 발급된다.
+  extraCertificates:
+    - name: services
+      dnsNames:
+        - "*.9c.gg"
   serviceAccount:
     annotations:
       eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-main-a-cert-manager

@@ -1,0 +1,75 @@
+# 9c-main/ragnarok-breaker-prod-web2/values.yaml 위에 얹는 9c-ncp-main-a 차이.
+# 요청은 옛 클러스터의 실제 사용량(2026-12-17, 7일 최대) 근처, 메모리 상한은 최대치에 여유를 둔 값이다. 4코어·32GB 를 체인 노드와 나눠 쓴다.
+
+# 이 앱의 켜기 스위치. true 면 Deployment 0개, CronJob suspend. 옛 클러스터의 같은 앱을 멈춘 뒤에만 false 로 바꾸고 sync 한다.
+standby: true
+
+workers:
+  stageValidation:
+    resources:
+      requests:
+        cpu: 3m
+        memory: 64Mi
+  leagueValidation:
+    resources:
+      requests:
+        cpu: 3m
+        memory: 48Mi
+
+v8Gateway:
+  resources:
+    requests:
+      cpu: 3m
+      memory: 128Mi
+
+logStream:
+  resources:
+    requests:
+      cpu: 3m
+      memory: 32Mi
+
+anticheatAlertWorker:
+  resources:
+    requests:
+      cpu: 3m
+      memory: 40Mi
+
+watchdog:
+  resources:
+    requests:
+      cpu: 3m
+      memory: 40Mi
+
+mailSendWorker:
+  deployment:
+    resources:
+      requests:
+        cpu: 3m
+        memory: 48Mi
+
+leagueRewardWorker:
+  deployment:
+    resources:
+      requests:
+        cpu: 3m
+        memory: 48Mi
+
+folkvangrRewardWorker:
+  deployment:
+    resources:
+      requests:
+        cpu: 3m
+        memory: 48Mi
+
+migrationBridge:
+  deployment:
+    resources:
+      requests:
+        cpu: 3m
+        memory: 120Mi
+
+masterDataWindowWorker:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi

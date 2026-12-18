@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: log-stream
 spec:
-  replicas: {{ .Values.logStream.replicas }}
+  replicas: {{ if $.Values.standby }}0{{ else }}{{ .Values.logStream.replicas }}{{ end }}
   strategy:
     type: Recreate
   selector:

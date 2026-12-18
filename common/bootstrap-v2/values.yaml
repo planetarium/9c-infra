@@ -30,6 +30,8 @@ argocd:
 
 traefik:
   replicas: 1
+  # 비우면 그리지 않는다. 클래스는 클러스터에 따로 만들어 둔다.
+  priorityClassName: ""
   service:
     annotations: {}
   # hostPort 모드(templates/traefik.yaml): LB(metallb) 없이 노드 포트 80·443·ports.* 를 직접 연다. 서비스는 ClusterIP.
@@ -72,8 +74,13 @@ certManager:
   serviceAccount:
     annotations:
   dnsNames:
+  # 기본 인증서와 따로 발급·갱신할 인증서([{name, dnsNames}]). 한쪽이 발급에 실패해도 다른 쪽은 그대로다.
+  # traefik Gateway 에 인증서마다 리스너(websecure-<name>)가 하나 생긴다. dnsNames 첫 이름이 그 리스너의 hostname 이다.
+  extraCertificates: []
   issuer:
     email:
+    # 와일드카드가 아닌 이름은 HTTP-01 로 받는다(그 이름이 이미 이 클러스터를 가리켜야 한다). false 면 모두 DNS-01 로 받는다.
+    http01: true
 
 prometheus:
   server:

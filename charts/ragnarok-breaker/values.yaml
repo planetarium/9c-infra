@@ -1,3 +1,6 @@
+# true 면 모든 Deployment 를 replicas 0, 모든 CronJob 을 suspend 로 그린다. 두 클러스터가 같은 일을 겹쳐 하지 않게 하는 스위치다.
+standby: false
+
 externalSecretKey: ""
 
 imagePullSecret:

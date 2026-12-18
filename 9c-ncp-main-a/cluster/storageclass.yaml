@@ -1,0 +1,9 @@
+# 지워지면 안 되는 서비스 볼륨(rmq, rb compat-state·compat-redis, bridge-service)용. 기본 local-path 는 PVC 를 지우면 데이터도 지운다.
+# 부팅 디스크의 폴더라 PVC 크기가 강제되지 않는다. 디스크 전체(100GB)를 이미지·로그와 나눠 쓴다.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-path-retain
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain

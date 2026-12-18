@@ -12,3 +12,18 @@ spec:
     name: cert-manager-letsencrypt-issuer
     kind: ClusterIssuer
 {{- end }}
+{{- range .Values.certManager.extraCertificates }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .name }}-certificate
+  namespace: traefik
+spec:
+  secretName: {{ .name }}-certificate-secret
+  dnsNames:
+    {{- toYaml .dnsNames | nindent 4 }}
+  issuerRef:
+    name: cert-manager-letsencrypt-issuer
+    kind: ClusterIssuer
+{{- end }}

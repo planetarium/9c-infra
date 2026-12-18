@@ -65,6 +65,9 @@ spec:
         nodeSelector:
           {{- toYaml . | nindent 10 }}
         {{- end }}
+        {{- with .Values.traefik.priorityClassName }}
+        priorityClassName: {{ . }}
+        {{- end }}
         deployment:
           replicas: {{ .Values.traefik.replicas }}
         {{- if $hostPort.enabled }}
@@ -139,6 +142,17 @@ spec:
               namespacePolicy: All
               certificateRefs:
                 - name: certificate-secret
+            {{- /* traefik 은 리스너마다 certificateRefs 의 첫 항목만 읽는다(v3.3.2) → 인증서 하나에 리스너 하나.
+              라우트는 websecure 에 붙고 인증서는 SNI 로 고르므로, 이 리스너는 인증서를 읽히는 일만 한다. Secret 이 없으면 이 리스너만 무효가 된다. */}}
+            {{- range $.Values.certManager.extraCertificates }}
+            websecure-{{ .name }}:
+              port: 8443
+              protocol: HTTPS
+              # 포트·프로토콜이 같은 리스너는 hostname 이 달라야 한다.
+              hostname: {{ index .dnsNames 0 | quote }}
+              certificateRefs:
+                - name: {{ .name }}-certificate-secret
+            {{- end }}
             {{- range $name, $config := $.Values.traefik.ports }}
             {{- if $config.gateway }}
             {{ $name }}:
