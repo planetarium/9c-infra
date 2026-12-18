@@ -90,6 +90,18 @@ spec:
             size: {{ $.Values.loki.singleBinary.storageSize }}
             storageClass: {{ $.Values.loki.singleBinary.storageClass }}
 
+        {{- with $.Values.loki.gateway }}
+        gateway:
+          {{- with .resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        {{- end }}
+
         read:
           replicas: 0
         write:

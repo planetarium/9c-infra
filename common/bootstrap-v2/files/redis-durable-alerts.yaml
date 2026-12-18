@@ -1,0 +1,167 @@
+# 서비스 공용 디스크 Redis(9c-ncp-main-a/shared-services/redis-durable.yaml) 알림(grafana.nodeAlerting.redisDurable).
+#   grafana.yaml 이 이 파일을 읽어 프로비저닝한다. {{ }} 는 grafana.yaml 이 한 번에 이스케이프한다.
+#   node-alerts.yaml 에 섞지 않는 까닭: 다른 클러스터에는 이 지표가 없고, 첫 규칙은 지표가 없을 때 울려야 한다(noDataState Alerting).
+#   지표: prometheus 잡 redis-durable(redis-exporter 사이드카)과 kube-state-metrics(백업 CronJob·Job).
+#   라벨 team=rb — 지금 쓰는 곳이 rb web2(DB 12)뿐이라 rb 연락처로 보낸다. 다른 서비스가 들어오면 바꾼다.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: redis-durable
+    folder: Shared Services
+    interval: 1m
+    rules:
+      # 파드가 없거나 exporter 가 Redis 에 못 붙으면 0. 지표가 아예 없어도 울린다.
+      - uid: redis-durable-down
+        title: Redis Durable Down
+        noDataState: Alerting
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'min(up{job="redis-durable"}) * (min(redis_up{job="redis-durable"}) or on() vector(0))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 2m
+        labels:
+          severity: critical
+          team: rb
+        annotations:
+          summary: 'redis-durable(서버 A, rb web2 DB 12)이 응답하지 않는다. rb 메일·보상 워커가 멈춘다'
+      - uid: redis-durable-memory-high
+        title: Redis Durable Memory High
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '100 * max(redis_memory_used_bytes{job="redis-durable"}) / max(redis_memory_max_bytes{job="redis-durable"} > 0)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [80] }
+        for: 10m
+        labels:
+          severity: warning
+          team: rb
+        annotations:
+          summary: 'redis-durable 메모리 {{ printf "%.0f" $values.A.Value }}% (maxmemory 대비). 100% 면 noeviction 이라 쓰기가 실패한다 — redis-durable.yaml 의 maxmemory·한도를 올린다'
+      # noeviction 으로 막힌 쓰기(OOM), 디스크 저장 실패로 막힌 쓰기(MISCONF), 연결 거부(maxclients).
+      - uid: redis-durable-write-errors
+        title: Redis Durable Write Errors
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '(sum(increase(redis_errors_total{job="redis-durable",err=~"OOM|MISCONF|READONLY|NOREPLICAS"}[5m])) or on() vector(0)) + (sum(increase(redis_rejected_connections_total{job="redis-durable"}[5m])) or on() vector(0))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0m
+        labels:
+          severity: critical
+          team: rb
+        annotations:
+          summary: 'redis-durable 이 5분 동안 쓰기·연결을 {{ printf "%.0f" $values.A.Value }}번 거부했다(OOM·MISCONF·maxclients). 지급 표식·대기열 쓰기가 실패하고 있다'
+      - uid: redis-durable-persistence-failed
+        title: Redis Durable Persistence Failed
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'min(redis_aof_last_write_status{job="redis-durable"}) * min(redis_rdb_last_bgsave_status{job="redis-durable"}) * (min(redis_aof_last_bgrewrite_status{job="redis-durable"}) or on() vector(1))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 2m
+        labels:
+          severity: critical
+          team: rb
+        annotations:
+          summary: 'redis-durable 의 AOF 쓰기·RDB 저장·AOF 재작성 중 하나가 실패했다. 디스크(/ 의 local-path)부터 본다. RDB 저장 실패면 stop-writes-on-bgsave-error 로 쓰기가 막힌다'
+      # 백업(매시 40분, redis-durable-backup.yaml)이 재시도까지 실패한 작업. 실패한 작업은 3개까지 남아 있으므로
+      #   만들어진 지 2시간 안의 것만 센다 — 한 번 실패에 한 번 울리고 풀린다.
+      - uid: redis-durable-backup-failed
+        title: Redis Durable Backup Failed
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'count((kube_job_failed{namespace="shared-services",job_name=~"redis-durable-backup-.*",condition="true"} > 0) and on(namespace, job_name) (time() - kube_job_created{namespace="shared-services",job_name=~"redis-durable-backup-.*"} < 7200)) or on() vector(0)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 0m
+        labels:
+          severity: warning
+          team: rb
+        annotations:
+          summary: 'redis-durable 매시 백업(S3) 작업이 실패했다. `kubectl -n shared-services logs job/<이름> -c fetch` 와 `-c upload` 를 본다'
+      # 매시 40분 백업의 성공이 2.5시간 넘게 없음(두 번 연속 빠짐: 실패·일정이 안 돎·작업이 안 만들어짐). 첫 성공 전에는 지표가 없어 울리지 않는다.
+      - uid: redis-durable-backup-stale
+        title: Redis Durable Backup Stale
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '(time() - max(kube_cronjob_status_last_successful_time{namespace="shared-services",cronjob="redis-durable-backup"})) / 3600'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [2.5] }
+        for: 15m
+        labels:
+          severity: warning
+          team: rb
+        annotations:
+          summary: 'redis-durable 백업(매시 40분) 마지막 성공이 {{ printf "%.1f" $values.A.Value }}시간 전. `kubectl -n shared-services get cronjob,job` 로 일정·작업을 본다'

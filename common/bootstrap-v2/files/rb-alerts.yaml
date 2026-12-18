@@ -1,0 +1,137 @@
+# Ragnarok Breaker 알림(grafana.nodeAlerting.rb.enabled). grafana.yaml 이 이 파일을 읽어 프로비저닝한다.
+#   templates/grafana.yaml 의 slackAlerting 분기(옛 9c-main)에 있는 ragnarok-breaker-alerts 와 같은 다섯 규칙이다 — 한쪽을 고치면 다른 쪽도 고친다.
+#   다른 점: 라벨 team=rb(기본 정책이 node-alert-slack 이라 이 라벨로 ragnarok-infra-alert-slack 에 보낸다),
+#   execErrState OK(files/node-alerts.yaml 과 같은 까닭 — Prometheus 가 재시작할 때마다 다섯 개가 한꺼번에 오지 않게. 조회 오류는 "Node Metrics Down" 이 잡는다).
+#   {{ }} 는 grafana.yaml 이 한 번에 이스케이프하므로 여기서는 그냥 쓴다. 지표는 kube-state-metrics 잡.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: ragnarok-breaker-alerts
+    folder: Ragnarok Breaker
+    interval: 1m
+    rules:
+      - uid: rb-workload-unavailable
+        title: RB Workload Unavailable
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'kube_deployment_status_replicas_unavailable{namespace=~"ragnarok-breaker-prod-web[23]|ragnarok-breaker-prod-crazygames"}'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 5m
+        labels:
+          severity: critical
+          team: rb
+        annotations:
+          summary: 'RB workload {{ $labels.deployment }} has unavailable replicas (ns: {{ $labels.namespace }})'
+      - uid: rb-crashloopbackoff
+        title: RB CrashLoopBackOff
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'kube_pod_container_status_waiting_reason{namespace=~"ragnarok-breaker-prod-web[23]|ragnarok-breaker-prod-crazygames",reason="CrashLoopBackOff"}'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 5m
+        labels:
+          severity: critical
+          team: rb
+        annotations:
+          summary: 'RB pod {{ $labels.pod }} CrashLoopBackOff (container: {{ $labels.container }}, ns: {{ $labels.namespace }})'
+      - uid: rb-imagepullbackoff
+        title: RB ImagePullBackOff
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'kube_pod_container_status_waiting_reason{namespace=~"ragnarok-breaker-prod-web[23]|ragnarok-breaker-prod-crazygames",reason=~"ImagePullBackOff|ErrImagePull"}'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        for: 5m
+        labels:
+          severity: warning
+          team: rb
+        annotations:
+          summary: 'RB pod {{ $labels.pod }} ImagePullBackOff (container: {{ $labels.container }}, ns: {{ $labels.namespace }})'
+      - uid: rb-restart-flapping
+        title: RB Container Restart Flapping
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'increase(kube_pod_container_status_restarts_total{namespace=~"ragnarok-breaker-prod-web[23]|ragnarok-breaker-prod-crazygames"}[15m])'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [3] }
+        for: 0m
+        labels:
+          severity: warning
+          team: rb
+        annotations:
+          summary: 'RB pod {{ $labels.pod }} restarting repeatedly (container: {{ $labels.container }}, ns: {{ $labels.namespace }})'
+      - uid: rb-v8-gateway-replicas
+        title: RB v8-gateway Replicas Not 1
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'kube_deployment_spec_replicas{namespace=~"ragnarok-breaker-prod-web[23]",deployment="v8-gateway"}'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1] }
+        for: 1m
+        labels:
+          severity: critical
+          team: rb
+        annotations:
+          summary: 'v8-gateway replicas > 1 in {{ $labels.namespace }} — V8 4009 kick risk, must stay 1'

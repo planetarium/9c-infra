@@ -42,8 +42,44 @@ longhorn:
   enabled: false
 rancher:
   enabled: false
+
+# 로그(12/18, rb 가 이 서버로 옮겨 왔다). 옛 클러스터와 같은 차트·판(Loki 6.29.0 SingleBinary, fluent-bit 0.23.0)과 같은 라벨.
+#   fluent-bit 설정은 templates/fluent-bit 를 같이 쓴다 → rb 두 네임스페이스(job=ragnarok-breaker), traefik 접속 기록(job=traefik-access),
+#   헤드리스 /var/log/headless 의 Error·Fatal(job=fluentbit, 네임스페이스와 상관없이 — 하임달이 들어오면 그대로 잡힌다)이 그대로 간다.
+#   여기서 더하는 것은 shared-services 전체(job=shared-services).
+#   보존 14일. 디스크는 부팅 디스크(local-path, 크기 제한이 없다)라 노드 디스크 알림이 대신 지킨다. 옛 클러스터 전체가 14일 약 3.5GB.
+loki:
+  enabled: true
+  retentionPeriod: 336h
+  singleBinary:
+    storageClass: local-path-retain
+    storageSize: 20Gi
+    resources:
+      requests:
+        cpu: 30m
+        memory: 256Mi
+      limits:
+        memory: 2Gi
+  gateway:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        memory: 128Mi
 fluentBit:
-  enabled: false
+  enabled: true
+  extraNamespaceJobs:
+    - job: shared-services
+      namespaces: shared-services
+      workers: 1
+  # 옛 클러스터는 요청 100m·100Mi(노드가 많고 헤드리스 로그가 크다). 한도는 같게 둔다(입력마다 Mem_Buf_Limit 50MB).
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 500Mi
 
 localPath:
   enabled: true
@@ -68,6 +104,16 @@ grafana:
       region: us-east-2
       key: 9c-main-v2/heimdall/slack
       property: slack-webhook-url
+    # rb 알림 → #9c-ragnarok-infra-alert(옛 클러스터와 같은 규칙·웹훅). 웹훅은 ap-northeast-2 의 9c-main-v2/slack 을 읽는다
+    #   (external-secrets 역할에 그 항목 읽기 권한이 있어야 한다 — terraform/environments/ncp-main-a).
+    rb:
+      enabled: true
+    redisDurable: true
+  # 옛 Grafana 에서 화면으로 만든 Loki 데이터소스와 같은 이름·uid — 그쪽 대시보드 JSON 을 그대로 가져올 수 있다.
+  lokiDatasource:
+    enabled: true
+    name: loki
+    uid: fei5kwo4d39j4a
 prometheus:
   server:
     persistentVolume:

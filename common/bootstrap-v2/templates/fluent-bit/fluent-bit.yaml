@@ -49,11 +49,15 @@ spec:
             mountPath: /fluent-bit/etc/parsers.conf
             subPath: parsers.conf
         resources:
+          {{- with (.Values.fluentBit).resources }}
+          {{- toYaml . | nindent 10 }}
+          {{- else }}
           requests:
             cpu: 100m
             memory: 100Mi
           limits:
             memory: 500Mi
+          {{- end }}
         tolerations:
           - operator: "Exists"
   destination:

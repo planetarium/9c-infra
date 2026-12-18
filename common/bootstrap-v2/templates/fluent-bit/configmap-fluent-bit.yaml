@@ -78,6 +78,23 @@ data:
         auto_kubernetes_labels       on
         line_format                  json
         workers                      2
+    {{- range ((.Values.fluentBit).extraNamespaceJobs) }}
+    # values fluentBit.extraNamespaceJobs — 네임스페이스 {{ .namespaces }} 전체를 job={{ .job }} 으로.
+    [FILTER]
+        Name                         rewrite_tag
+        Match                        application.*
+        Rule                         $kubernetes['namespace_name'] ^({{ .namespaces }})$ loki_ns_{{ .job }}.$kubernetes['namespace_name'].$kubernetes['container_name'].$TAG true
+        Emitter_Name                 for_loki_ns_{{ .job }}
+    [OUTPUT]
+        Name                         loki
+        Match                        loki_ns_{{ .job }}.*
+        host                         loki-gateway.monitoring.svc.cluster.local
+        port                         80
+        labels                       job={{ .job }}, alias=$kubernetes['namespace_name'].$kubernetes['container_name'], pod=$kubernetes['pod_name'], host=$kubernetes['host'], container=$kubernetes['container_name'], namespace=$kubernetes['namespace_name']
+        auto_kubernetes_labels       on
+        line_format                  json
+        workers                      {{ .workers | default 2 }}
+    {{- end }}
     # traefik 접속 기록(출처 IP·경로·상태) — 공격 추적·보안 리포트용(2026-12-07, IAP API 탐색 사건 때 IP 가 남지 않았다).
     # mimir GraphQL 조회(전체의 ~73%)는 뺀다. 나머지는 하루 ~170MB 원본.
     [FILTER]

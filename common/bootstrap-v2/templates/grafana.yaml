@@ -41,6 +41,13 @@ spec:
             secretKeyRef:
               name: slack-node-alert
               key: webhook
+          {{- if .Values.grafana.nodeAlerting.rb.enabled }}
+          # templates/node-alert-secret.yaml 의 ExternalSecret slack-rb. 없으면 파드가 뜨지 않는다.
+          SLACK_WEBHOOK_RB:
+            secretKeyRef:
+              name: slack-rb
+              key: slack-webhook-rb
+          {{- end }}
         {{- end }}
         datasources:
           datasources.yaml:
@@ -54,6 +61,19 @@ spec:
               url: http://prometheus-server.monitoring.svc.cluster.local
               access: proxy
               isDefault: true
+            {{- with .Values.grafana.lokiDatasource }}
+            {{- if .enabled }}
+            - name: {{ .name }}
+              type: loki
+              uid: {{ .uid }}
+              url: http://loki-gateway.monitoring.svc.cluster.local
+              access: proxy
+              jsonData:
+                # Loki 의 query_timeout(templates/loki.yaml)과 같다.
+                timeout: 300
+                maxLines: 5000
+            {{- end }}
+            {{- end }}
         {{- if .Values.grafana.slackAlerting.enabled }}
         alerting:
           contactpoints.yaml:
@@ -1239,6 +1259,17 @@ spec:
                     settings:
                       url: $SLACK_WEBHOOK_NODE
                       title: '[{{ .Values.clusterName }}] {{`{{ "{{" }}`}} template "default.title" . {{`{{ "}}" }}`}}'
+              {{- if .Values.grafana.nodeAlerting.rb.enabled }}
+              # 옛 클러스터와 같은 이름·같은 웹훅(#9c-ragnarok-infra-alert). 옮기는 동안 어느 클러스터에서 온 것인지 제목에 붙인다.
+              - orgId: 1
+                name: ragnarok-infra-alert-slack
+                receivers:
+                  - uid: ragnarok-infra-alert-slack
+                    type: slack
+                    settings:
+                      url: $SLACK_WEBHOOK_RB
+                      title: '[{{ .Values.clusterName }}] {{`{{ "{{" }}`}} template "default.title" . {{`{{ "}}" }}`}}'
+              {{- end }}
           policies.yaml:
             apiVersion: 1
             policies:
@@ -1246,8 +1277,23 @@ spec:
                 receiver: node-alert-slack
                 group_by: [alertname]
                 repeat_interval: 12h
+                {{- if .Values.grafana.nodeAlerting.rb.enabled }}
+                routes:
+                  # files/rb-alerts.yaml·redis-durable-alerts.yaml 의 규칙이 team=rb 를 단다.
+                  - receiver: ragnarok-infra-alert-slack
+                    object_matchers:
+                      - ['team', '=', 'rb']
+                {{- end }}
           rules.yaml:
             {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/node-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
+          {{- if .Values.grafana.nodeAlerting.rb.enabled }}
+          rules-rb.yaml:
+            {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/rb-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
+          {{- end }}
+          {{- if .Values.grafana.nodeAlerting.redisDurable }}
+          rules-redis-durable.yaml:
+            {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/redis-durable-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
+          {{- end }}
         {{- end }}
         persistence:
           enabled: true
