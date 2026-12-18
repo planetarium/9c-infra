@@ -102,6 +102,23 @@ grafana:
       region: us-east-2
       key: ""
       property: ""
+    # Ragnarok Breaker 알림(files/rb-alerts.yaml)과 연락처 ragnarok-infra-alert-slack(#9c-ragnarok-infra-alert).
+    #   옛 클러스터(slackAlerting)와 같은 규칙·같은 웹훅이다. 규칙에 붙은 라벨 team=rb 로 이 연락처에 보낸다.
+    #   웹훅은 SecretStore monitoring-secretstore(templates/monitoring.yaml, RKE2 만)로 읽는다.
+    rb:
+      enabled: false
+      secret:
+        key: 9c-main-v2/slack
+        property: slack-webhook-rb
+    # 서비스 공용 디스크 Redis(9c-ncp-main-a/shared-services/redis-durable.yaml) 알림(files/redis-durable-alerts.yaml).
+    #   지표는 prometheus 의 redis-durable·kube-state-metrics 잡. 지표가 없을 때도 울리는 규칙이 있어 그 Redis 가 있는 클러스터에서만 켠다.
+    #   규칙의 team=rb 라벨로 rb.enabled 면 rb 연락처로, 아니면 기본 연락처로 간다.
+    redisDurable: false
+  # Loki 데이터소스(loki-gateway). 옛 9c-main Grafana 는 화면에서 만든 것을 쓴다 — uid 를 그것과 맞추면 그쪽 대시보드를 그대로 가져올 수 있다.
+  lokiDatasource:
+    enabled: false
+    name: loki
+    uid: loki
 
 metallb:
   enabled: true
@@ -135,6 +152,17 @@ loki:
       limits:
         memory: 4Gi
     nodeSelector: {}
+  # loki-gateway(nginx) 파드의 resources·nodeSelector. 비우면 차트 기본(요청 없음).
+  gateway: {}
+
+# fluent-bit(templates/fluent-bit). enabled 를 안 적으면 켜진다.
+#   extraNamespaceJobs: 아래 고정 분기(rb·portal·traefik·…) 밖의 네임스페이스를 통째로 Loki 에 보낸다.
+#     라벨은 rb·portal 과 같다(job, alias, pod, host, container, namespace). 예: [{job: shared-services, namespaces: shared-services}]
+#     namespaces 는 정규식(앞뒤 ^$ 는 템플릿이 붙인다).
+#   resources: DaemonSet 파드 자원. 비우면 요청 100m·100Mi, 한도 500Mi.
+fluentBit:
+  extraNamespaceJobs: []
+  resources: {}
 
 datadog:
   enabled: false
