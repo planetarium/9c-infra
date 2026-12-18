@@ -17,6 +17,9 @@ spec:
     spec:
       template:
         spec:
+          # 서비스 노드(nc-main-c). 9c-main 사본에는 없다.
+          nodeSelector:
+            node.kubernetes.io/type: services
           containers:
           - name: python-script
             image: python:3.11-slim

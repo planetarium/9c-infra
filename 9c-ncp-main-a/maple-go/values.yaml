@@ -1,5 +1,5 @@
 # 9c-main/maple-go/values.yaml 위에 얹는 9c-ncp-main-a 차이.
-# 요청은 옛 클러스터의 실제 사용량(2026-12-17, 7일 최대) 근처, 메모리 상한은 최대치에 여유를 둔 값이다. 4코어·32GB 를 체인 노드와 나눠 쓴다.
+# 요청은 옛 클러스터의 실제 사용량(2026-12-17, 7일 최대) 근처, 메모리 상한은 최대치에 여유를 둔 값이다. 서비스 노드 nc-main-c(4코어·16GB)에서 돈다.
 
 # 이 앱의 켜기 스위치. true 면 Deployment 0개, CronJob suspend. 값 파일을 물려주는 9c-main 은 true 다 → 이 줄을 지우면 여기도 꺼진다.
 standby: false
@@ -21,3 +21,7 @@ rosterSync:
       memory: 384Mi
     limits:
       memory: 1Gi
+
+# 서비스 노드(nc-main-c). v8-gateway·sales-sync·roster-sync 가 같이 쓴다.
+nodeSelector:
+  node.kubernetes.io/type: services

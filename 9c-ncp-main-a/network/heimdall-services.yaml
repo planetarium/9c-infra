@@ -25,13 +25,16 @@ gateway:
 
 arenaService:
   enabled: true
-  nodeSelector: null
+  nodeSelector:
+    node.kubernetes.io/type: services
   resources:
     requests:
       cpu: 10m
       memory: 256Mi
   backoffice:
     enabled: true
+    nodeSelector:
+      node.kubernetes.io/type: services
     resources:
       requests:
         cpu: 3m
@@ -42,7 +45,11 @@ arenaService:
 mimir:
   enabled: true
   gql:
-    nodeSelector: null
+    # 서비스 노드가 아니라 체인 노드(nc-main-a)에 둔다 — mimir 의 Mongo 는 서버 A 의 나가는 IP 로만 열려 있다.
+    # type 은 9c-main 값(baremetal)이 합쳐지지 않게 nc-main-a 의 값으로 덮는다.
+    nodeSelector:
+      node.kubernetes.io/type: general
+      kubernetes.io/hostname: nc-main-a
     resources:
       requests:
         cpu: 30m
@@ -53,6 +60,8 @@ mimir:
 # bridge-status-bot 크론.
 bridge:
   enabled: true
+  nodeSelector:
+    node.kubernetes.io/type: services
   resources:
     requests:
       cpu: 5m
@@ -68,6 +77,9 @@ bridgeService:
   # 실제 사용은 1MiB 미만이다. 빈 볼륨으로 켜지 않는다(운영 문서).
   storage:
     storageClassName: local-path-retain
+  # 서비스 노드(nc-main-c). 볼륨(local-path)이 처음 뜬 노드에 생기므로 켜기 전에 둔다.
+  nodeSelector:
+    node.kubernetes.io/type: services
   resources:
     requests:
       cpu: 10m

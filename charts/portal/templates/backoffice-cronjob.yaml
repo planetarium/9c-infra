@@ -61,6 +61,10 @@ spec:
       activeDeadlineSeconds: {{ add $timeout 15 }}
       template:
         spec:
+          {{- with $.Values.cronjobDefaults.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           containers:
             - name: curl
               image: curlimages/curl:latest
