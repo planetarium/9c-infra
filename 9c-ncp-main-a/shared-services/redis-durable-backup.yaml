@@ -1,0 +1,133 @@
+# redis-durable 의 서버 밖 백업. 하루 한 번 RDB 를 받아 S3 에 올린다.
+# - 받기: `redis-cli --rdb` 가 복제 연결로 그 순간의 RDB 를 받는다(서버의 dump.rdb·AOF 는 건드리지 않는다).
+#   받은 파일은 `redis-check-rdb` 로 검사한 뒤에만 올린다.
+# - 올리기: s3://9c-ncp-main-a-backup/redis-durable/<UTC 연/월/일>/<시각>.rdb, 서버 쪽 암호화(AES256).
+#   AWS 역할 9c-ncp-main-a-redis-backup(terraform/environments/ncp-main-a)은 이 접두사에 올리기만 할 수 있다(지우기·읽기 없음).
+#   보존은 버킷 수명 주기 규칙으로 14일.
+# - 되살리기: 파일을 받아 AOF 를 끈 Redis 에 dump.rdb 로 넣고 띄운 뒤 `redis_move.py dump|load` 로 옮긴다.
+#   AOF 를 켠 Redis 는 dump.rdb 를 읽지 않고 빈 채로 뜬다.
+# RDB 에는 세션·지급 표식 같은 서비스 값이 그대로 들어 있다. 버킷을 공개하거나 다른 역할에 읽기를 주지 않는다.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis-durable-backup
+  namespace: shared-services
+  labels:
+    app.kubernetes.io/instance: shared-services
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::319679068466:role/9c-ncp-main-a-redis-backup
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: redis-durable-backup
+  namespace: shared-services
+  labels:
+    app: redis-durable-backup
+    app.kubernetes.io/instance: shared-services
+spec:
+  # 사용이 적은 새벽. 체인·서비스 정기 작업과 겹치지 않게 정시를 피한다.
+  schedule: "40 4 * * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: redis-durable-backup
+            # NetworkPolicy redis-durable-ingress 가 이 표시가 있는 같은 네임스페이스 파드를 들인다.
+            redis-durable-client: "true"
+        spec:
+          serviceAccountName: redis-durable-backup
+          # AWS 토큰은 pod-identity-webhook 이 따로 넣는다. 쿠버네티스 API 토큰은 필요 없다.
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: fetch
+              image: redis:7.2.5-alpine
+              command:
+                - sh
+                - -ec
+                - |
+                  redis-cli -h redis-durable -p 6379 --rdb /backup/dump.rdb
+                  redis-check-rdb /backup/dump.rdb
+                  ls -l /backup/dump.rdb
+              env:
+                - name: REDISCLI_AUTH
+                  valueFrom:
+                    secretKeyRef:
+                      name: secrets-redis-durable
+                      key: REDIS_PASSWORD
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 1m
+                  memory: 16Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: amazon/aws-cli:2.22.35
+              command:
+                - sh
+                - -ec
+                - |
+                  key="redis-durable/$(date -u +%Y/%m/%d/%H%M%SZ).rdb"
+                  sum=$(sha256sum /backup/dump.rdb | cut -d' ' -f1)
+                  aws s3 cp /backup/dump.rdb "s3://${BUCKET}/${key}" \
+                    --sse AES256 --metadata "sha256=${sum}" --only-show-errors
+                  echo "올림 s3://${BUCKET}/${key} sha256=${sum}"
+              env:
+                - name: BUCKET
+                  value: 9c-ncp-main-a-backup
+                - name: AWS_REGION
+                  value: us-east-2
+                - name: HOME
+                  value: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 1m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            # maxmemory 2gb 까지 올려도 압축한 RDB 는 그보다 작다.
+            - name: backup
+              emptyDir:
+                sizeLimit: 3Gi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
