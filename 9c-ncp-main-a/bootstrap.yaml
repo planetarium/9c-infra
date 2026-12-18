@@ -22,3 +22,7 @@ spec:
     - repoURL: https://github.com/planetarium/9c-infra.git
       path: 9c-ncp-main-a/chain
       targetRevision: main
+    # 클러스터 안 이름 풀이(CoreDNS)와 서비스 볼륨용 StorageClass
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      path: 9c-ncp-main-a/cluster
+      targetRevision: main

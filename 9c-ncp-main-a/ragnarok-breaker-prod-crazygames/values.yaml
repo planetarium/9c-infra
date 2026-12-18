@@ -1,0 +1,70 @@
+# 9c-main/ragnarok-breaker-prod-crazygames/values.yaml 위에 얹는 9c-ncp-main-a 차이.
+# 요청은 옛 클러스터의 실제 사용량(2026-12-17, 7일 최대) 근처, 메모리 상한은 최대치에 여유를 둔 값이다. 4코어·32GB 를 체인 노드와 나눠 쓴다.
+# 빈 볼륨으로 켜지 않는다. 운영 문서의 볼륨 준비를 먼저 끝낸다.
+
+# 이 앱의 켜기 스위치. true 면 Deployment 0개, CronJob suspend. 옛 클러스터의 같은 앱을 멈춘 뒤에만 false 로 바꾸고 sync 한다.
+standby: true
+
+nodeSelector: null
+
+# 볼륨을 만든 뒤에는 바꿀 수 없다.
+persistence:
+  storageClassName: local-path-retain
+
+resources:
+  requests:
+    cpu: 5m
+    memory: 136Mi
+  limits:
+    memory: 1Gi
+
+redis:
+  resources:
+    requests:
+      cpu: 3m
+      memory: 16Mi
+
+workers:
+  items:
+    stage-validation-worker:
+      resources:
+        requests:
+          cpu: 3m
+          memory: 104Mi
+        limits:
+          memory: 512Mi
+    league-validation-worker:
+      resources:
+        requests:
+          cpu: 3m
+          memory: 88Mi
+        limits:
+          memory: 512Mi
+    anticheat-alert-worker:
+      resources:
+        requests:
+          cpu: 3m
+          memory: 80Mi
+        limits:
+          memory: 512Mi
+    mail-send-worker:
+      resources:
+        requests:
+          cpu: 3m
+          memory: 96Mi
+        limits:
+          memory: 512Mi
+    league-reward-worker:
+      resources:
+        requests:
+          cpu: 3m
+          memory: 96Mi
+        limits:
+          memory: 512Mi
+    folkvangr-reward-worker:
+      resources:
+        requests:
+          cpu: 3m
+          memory: 96Mi
+        limits:
+          memory: 512Mi
