@@ -26,6 +26,13 @@ locals {
     "9c-ncp-main-a-external-secrets" = "system:serviceaccount:external-secrets:external-secrets"
     "9c-ncp-main-a-cert-manager"     = "system:serviceaccount:cert-manager:cert-manager"
     "9c-ncp-main-a-redis-backup"     = "system:serviceaccount:shared-services:redis-durable-backup"
+    # Services moved from the old mainnet cluster (12/22). Same permissions as the
+    # old roles (9c-main-v2-iap-worker, 9c-main-v2-seasonpass-worker,
+    # dcc-bridge-kms-user, 9c-main-v2-bridge-service), which stay for rollback.
+    "9c-ncp-main-a-iap-worker"        = "system:serviceaccount:9c-external-services:9c-external-services-iap-iam-role"
+    "9c-ncp-main-a-seasonpass-worker" = "system:serviceaccount:9c-external-services:9c-external-services-seasonpass-iam-role"
+    "9c-ncp-main-a-dcc-bridge"        = "system:serviceaccount:dcc-bridge:dcc-bridge"
+    "9c-ncp-main-a-bridge-service"    = "system:serviceaccount:heimdall:heimdall-bridge-service"
   }
 
   backup_bucket = "9c-ncp-main-a-backup"
@@ -163,6 +170,125 @@ resource "aws_iam_role_policy" "external_secrets_grafana_admin" {
   })
 }
 
+# Services moved from the old mainnet cluster (12/22): the same secrets the old
+# cluster's stores read (ExternalSecrets of the 9c-ncp-main-a apps). Validator and
+# seed private keys are not here: they are copied by hand.
+resource "aws_iam_role_policy" "external_secrets_services" {
+  name = "read-mainnet-services"
+  role = aws_iam_role.irsa["9c-ncp-main-a-external-secrets"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+        Resource = concat(
+          [
+            for s in [
+              "9c-main-v2/external-services/iap-env",
+              "9c-main-v2/external-services/seasonpass-env",
+              "9c-main-v2/external-services/ninechronicles-backoffice-env",
+              "9c-main-v2/dcc-bridge",
+              "9c-main-v2/arena",
+              "9c-main-v2/heimdall/arena",
+              "9c-main-v2/mimir",
+              "9c-main-v2/heimdall/mimir",
+              "9c-main-v2/heimdall/bridge",
+              "9c-main-v2/heimdall/bridge-env",
+              "9c-main-v2/aws-keys",
+              "9c-main-v2/heimdall/aws-keys",
+              "9c-main-v2/slack",
+              "9c-main-v2/shared-services/rmq",
+              "9c-main-v2/shared-services/redis",
+              "petpop/prod",
+            ] : "arn:aws:secretsmanager:us-east-2:${local.account_id}:secret:${s}-??????"
+          ],
+          [
+            for s in [
+              "9c-main-v2/portal/env",
+              "9c-main-v2/backoffice/env",
+            ] : "arn:aws:secretsmanager:ap-northeast-2:${local.account_id}:secret:${s}-??????"
+          ],
+        )
+      },
+    ]
+  })
+}
+
+# Signing roles: same policies as the old roles. Every key policy here has
+# "Enable IAM User Permissions" (account root), so no key policy change is needed.
+resource "aws_iam_role_policy_attachment" "iap_kms" {
+  role       = aws_iam_role.irsa["9c-ncp-main-a-iap-worker"].name
+  policy_arn = "arn:aws:iam::${local.account_id}:policy/9c-iap-kms-policy"
+}
+
+resource "aws_iam_role_policy" "iap_assets" {
+  name = "iap-worker-inline-policy"
+  role = aws_iam_role.irsa["9c-ncp-main-a-iap-worker"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:*"]
+        Resource = ["arn:aws:s3:::9c-assets/*", "arn:aws:s3:::9c-assets"]
+      },
+      {
+        Effect = "Allow"
+        Action = ["cloudfront:CreateInvalidation"]
+        Resource = [
+          "arn:aws:cloudfront::${local.account_id}:distribution/E29EXK1451ITNB",
+          "arn:aws:cloudfront::${local.account_id}:distribution/E2GXMKAPM5ZJS2",
+        ]
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "seasonpass_kms" {
+  role       = aws_iam_role.irsa["9c-ncp-main-a-seasonpass-worker"].name
+  policy_arn = "arn:aws:iam::${local.account_id}:policy/9c-seasonpass-kms-policy"
+}
+
+# The old dcc-bridge-kms-user role has no IAM policy: its key policy names the role.
+# The new role gets the same key actions through IAM instead.
+resource "aws_iam_role_policy" "dcc_bridge_kms" {
+  name = "dcc-bridge-kms"
+  role = aws_iam_role.irsa["9c-ncp-main-a-dcc-bridge"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["kms:DescribeKey", "kms:GetPublicKey", "kms:Sign", "kms:Verify"]
+        Resource = ["arn:aws:kms:us-east-2:${local.account_id}:key/c86e9902-0c78-4f33-b5d6-ab3e7ec841ab"]
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "bridge_service_kms" {
+  name = "9c-main-v2-bridge-service-policy"
+  role = aws_iam_role.irsa["9c-ncp-main-a-bridge-service"].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = ["kms:GetPublicKey", "kms:Sign"]
+        Resource = [
+          "arn:aws:kms:us-east-2:${local.account_id}:key/7b912d9b-b682-4403-a794-2d6421d108c9",
+          "arn:aws:kms:us-east-2:${local.account_id}:key/722200cf-4f40-44e9-b227-9b82977a8ca2",
+        ]
+      },
+    ]
+  })
+}
+
 # Off-server backups (redis-durable RDB, daily CronJob redis-durable-backup).
 # The files hold service data (sessions, reward paid markers): private, encrypted,
 # kept 14 days. The backup role can only put new objects under its prefix; it
@@ -258,6 +384,21 @@ data "aws_route53_zone" "nine_c_gg" {
   private_zone = false
 }
 
+data "aws_route53_zone" "planetarium_team" {
+  name         = "planetarium.team"
+  private_zone = false
+}
+
+data "aws_route53_zone" "petpop_fun" {
+  name         = "petpop.fun"
+  private_zone = false
+}
+
+data "aws_route53_zone" "dccnft_com" {
+  name         = "dccnft.com"
+  private_zone = false
+}
+
 # cert-manager DNS-01. Only the ACME challenge TXT record: this cluster must not
 # be able to change any other mainnet DNS record.
 resource "aws_iam_role_policy" "cert_manager" {
@@ -290,10 +431,50 @@ resource "aws_iam_role_policy" "cert_manager" {
           }
         }
       },
+      # Service certificate (traefik/services-certificate, 12/22 move): one record per zone.
       {
         Effect   = "Allow"
-        Action   = ["route53:ListResourceRecordSets"]
-        Resource = [data.aws_route53_zone.nine_chronicles.arn, data.aws_route53_zone.nine_c_gg.arn]
+        Action   = ["route53:ChangeResourceRecordSets"]
+        Resource = [data.aws_route53_zone.planetarium_team.arn]
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["_acme-challenge.portal.planetarium.team"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["TXT"]
+          }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["route53:ChangeResourceRecordSets"]
+        Resource = [data.aws_route53_zone.petpop_fun.arn]
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["_acme-challenge.petpop.fun"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["TXT"]
+          }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["route53:ChangeResourceRecordSets"]
+        Resource = [data.aws_route53_zone.dccnft_com.arn]
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["_acme-challenge.bridge-api.dccnft.com"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["TXT"]
+          }
+        }
+      },
+      {
+        Effect = "Allow"
+        Action = ["route53:ListResourceRecordSets"]
+        Resource = [
+          data.aws_route53_zone.nine_chronicles.arn,
+          data.aws_route53_zone.nine_c_gg.arn,
+          data.aws_route53_zone.planetarium_team.arn,
+          data.aws_route53_zone.petpop_fun.arn,
+          data.aws_route53_zone.dccnft_com.arn,
+        ]
       },
       {
         Effect   = "Allow"
