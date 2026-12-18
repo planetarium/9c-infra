@@ -205,6 +205,11 @@ donggeulOps:
     apps:
       - ragnarok-breaker-prod-web2
       - ragnarok-breaker-prod-crazygames
+  # Loki 조회(9c-ops ops-kubectl loki … --main-a): monitoring/loki:3100 services/proxy GET 만, 경로는 VAP 가 조회 API 로 고정(옛 메인과 같다).
+  loki:
+    enabled: true
+    namespace: monitoring
+    service: "loki:3100"
 
 # 자원 요청·메모리 상한 — 9c-ncp-internal 과 같다. 이 노드에는 체인 노드 2개가 같이 돈다.
 helmParameters:
