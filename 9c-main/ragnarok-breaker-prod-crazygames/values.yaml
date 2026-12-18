@@ -1,6 +1,10 @@
 # Ragnarok Breaker CrazyGames 호환 게임서버 — 메인넷(9c-main) prod.
 # 차트: charts/ragnarok-breaker-compat (단일 인스턴스, replicas 1 고정)
 
+# 이 앱은 NCP 서버 A(9c-ncp-main-a)에서 돈다. true 면 Deployment 0개, CronJob suspend.
+# 지우고 sync 하면 같은 DB·지갑을 쓰는 서비스가 두 곳에서 켜진다. 이 클러스터를 없앨 때까지 둔다.
+standby: true
+
 # GUEST_TOKEN_SECRET 등 비밀 환경변수 → secret compat-server-env
 externalSecretKey: ragnarok-breaker/prod-crazygames
 
