@@ -1,0 +1,48 @@
+{{- /* grafana.httpRoute — Grafana 를 Gateway API 로 공개한다. HTTPS 리스너에만 붙이고(인증서는 traefik 이 SNI 로 고른다),
+  같은 이름의 HTTP 요청은 백엔드에 닿지 않고 HTTPS 로 301 된다. */}}
+{{- with .Values.grafana.httpRoute }}
+{{- if .host }}
+{{- if $.Values.grafana.hosts }}
+{{- fail "grafana.httpRoute.host 와 grafana.hosts(Ingress)는 하나만 쓴다" }}
+{{- end }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  parentRefs:
+    - name: {{ .gatewayName }}
+      namespace: {{ .gatewayNamespace }}
+      sectionName: {{ .httpsSectionName }}
+  hostnames:
+    - {{ .host | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: grafana
+          port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana-https-redirect
+  namespace: monitoring
+spec:
+  parentRefs:
+    - name: {{ .gatewayName }}
+      namespace: {{ .gatewayNamespace }}
+      sectionName: {{ .httpSectionName }}
+  hostnames:
+    - {{ .host | quote }}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+{{- end }}
+{{- end }}

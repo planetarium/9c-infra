@@ -101,6 +101,8 @@ traefik:
   - 10.30.1.10/32
 
 grafana:
+  # 공개 주소로 여는 Grafana 라 같은 12.2 줄의 최신 패치판으로 고정(차트 10.1.2 기본은 12.2.0).
+  imageTag: 12.2.10
   slackAlerting:
     enabled: false
   nodeAlerting:
@@ -119,6 +121,14 @@ grafana:
     enabled: true
     name: loki
     uid: fei5kwo4d39j4a
+  # 옛 메인넷 Grafana(monitoring.planetarium.network)와 같은 관리자 계정. 그쪽 monitoring/grafana 를 손으로 옮긴 항목이다
+  #   (external-secrets 역할에 읽기 권한 — terraform/environments/ncp-main-a).
+  adminSecret:
+    region: us-east-2
+    key: 9c-main-v2/monitoring/grafana-admin
+  # https://grafana.9c.gg 로만 연다(http 는 https 로 301). 인증서는 *.9c.gg(services-certificate-secret)를 SNI 로 받는다. DNS 는 사람이 만든다.
+  httpRoute:
+    host: grafana.9c.gg
 prometheus:
   server:
     persistentVolume:
@@ -241,7 +251,7 @@ helmParameters:
     prometheus-pushgateway.resources.requests.memory: 16Mi
     prometheus-pushgateway.resources.limits.memory: 64Mi
   grafana:
-    # 화면을 밖에 열지 않는다(kubectl port-forward 로 본다). 안 적으면 hosts 가 없어 LoadBalancer 로 만들어진다.
+    # 밖에는 HTTPRoute(grafana.httpRoute)로만 연다. 안 적으면 hosts 가 없어 LoadBalancer 로 만들어진다.
     service.type: ClusterIP
     # root 에 CHOWN 권한만 줘서, 두 번째 기동부터는 grafana 소유의 0700 폴더(csv·png·pdf)를 못 열고 실패한다.
     # local-path 폴더는 처음부터 grafana(472)가 쓸 수 있어 필요 없다.
