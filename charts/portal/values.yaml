@@ -6,6 +6,8 @@ cronjobDefaults:
   # 멈췄다 켤 때 이 초보다 오래 밀린 실행은 건너뛴다. 없으면 켜자마자 한 번 돈다.
   startingDeadlineSeconds:
   resources: {}
+  # 스케줄러 CronJob(백오피스·포탈 스케줄러, 지갑 잔액 보고)의 nodeSelector. 비우면 그리지 않는다.
+  nodeSelector: {}
 
 portalService:
   name: portal

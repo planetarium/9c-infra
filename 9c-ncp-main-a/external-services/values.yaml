@@ -1,5 +1,6 @@
 # 9c-main/external-services/values.yaml 위에 얹는 9c-ncp-main-a 차이.
-# 요청은 옛 클러스터의 실제 사용량(2026-12-17, 7일 최대) 근처, 메모리 상한은 최대치에 여유를 둔 값이다. 4코어·32GB 를 체인 노드와 나눠 쓴다.
+# 요청은 옛 클러스터의 실제 사용량(2026-12-17, 7일 최대) 근처, 메모리 상한은 최대치에 여유를 둔 값이다. 서비스 노드 nc-main-c(4코어·16GB)에서 돈다.
+# 아래 nodeSelector: null 은 9c-main 값을 지우기만 한다. 서비스 노드 고정은 nodes.yaml 이 넣는다.
 # IRSA 역할은 이 클러스터 전용이다. 아직 없다.
 
 # 이 앱의 켜기 스위치. true 면 Deployment 0개, CronJob suspend. 옛 클러스터의 같은 앱을 멈춘 뒤에만 false 로 바꾸고 sync 한다.
