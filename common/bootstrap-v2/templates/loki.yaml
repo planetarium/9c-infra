@@ -92,6 +92,10 @@ spec:
 
         {{- with $.Values.loki.gateway }}
         gateway:
+          {{- if hasKey . "enableIPv6" }}
+          nginxConfig:
+            enableIPv6: {{ .enableIPv6 }}
+          {{- end }}
           {{- with .resources }}
           resources:
             {{- toYaml . | nindent 12 }}
