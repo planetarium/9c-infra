@@ -19,6 +19,6 @@ v8Gateway:
 # 매출 워커는 별도 이미지 버전을 사용한다. 명단 작업의 태그와 독립적으로 갱신한다.
 salesSync:
   enabled: true
-  imageTag: sales-12ba6a80a231e1b899170272bdf2f49a2ca41cd1
-  imageDigest: sha256:3acae731f75a302d6b7be82ee74c70d3d20bb8b00389cad909b098887aa4a38c
+  imageTag: sales-1d9f1f3532156ad2229db1e53b8a8dae8f43d16f
+  imageDigest: sha256:ce67151945e0a6644325ae7affea3e5af3574cd0c7db6004f653889e85e3b69a
   externalSecretKey: maple-go/sales-feed
