@@ -156,6 +156,25 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "backup" {
   }
 }
 
+# Refuse any request to the backup bucket that is not over TLS.
+resource "aws_s3_bucket_policy" "backup_tls_only" {
+  bucket     = aws_s3_bucket.backup.id
+  depends_on = [aws_s3_bucket_public_access_block.backup]
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.backup.arn, "${aws_s3_bucket.backup.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      }
+    ]
+  })
+}
+
 resource "aws_s3_bucket_lifecycle_configuration" "backup" {
   bucket = aws_s3_bucket.backup.id
 
