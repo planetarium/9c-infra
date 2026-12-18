@@ -1314,3 +1314,17 @@ spec:
           hosts:
             {{ toYaml . | nindent 12 }}
         {{- end }}
+        {{- if .Values.grafana.adminSecret.key }}
+        # templates/grafana-admin-secret.yaml 의 ExternalSecret. 차트는 무작위 시크릿 monitoring/grafana 를 더 만들지 않는다.
+        admin:
+          existingSecret: grafana-admin
+        {{- end }}
+        {{- with .Values.grafana.httpRoute.host }}
+        # templates/grafana-httproute.yaml 의 공개 주소. 로그인 뒤 돌아갈 주소와 링크가 이 주소를 쓴다.
+        grafana.ini:
+          server:
+            domain: {{ . }}
+            root_url: https://{{ . }}
+          security:
+            cookie_secure: true
+        {{- end }}

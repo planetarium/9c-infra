@@ -119,6 +119,21 @@ grafana:
     enabled: false
     name: loki
     uid: loki
+  # 관리자 계정을 AWS Secrets Manager 항목(키 admin-user·admin-password)에서 읽는다(templates/grafana-admin-secret.yaml →
+  #   시크릿 monitoring/grafana-admin, 차트 값 admin.existingSecret). key 를 비우면 차트가 만든 무작위 시크릿 monitoring/grafana 를 쓴다.
+  #   Grafana 는 관리자 비밀번호를 첫 기동 때만 DB 에 넣는다 — 이미 떠 있는 Grafana 에 켜면 비밀번호를 한 번 맞춰야 한다
+  #   (grafana cli admin reset-admin-password --password-from-stdin).
+  adminSecret:
+    region: us-east-2
+    key: ""
+  # Gateway API 로 공개(templates/grafana-httproute.yaml). HTTPS 리스너에만 붙이고, 같은 이름의 HTTP 요청은 HTTPS 로 301 한다.
+  #   grafana.ini 의 server.domain·root_url 과 쿠키 secure 도 이 주소로 맞춘다. host 를 비우면 아무것도 그리지 않는다. hosts(Ingress)와 같이 쓰지 않는다.
+  httpRoute:
+    host: ""
+    gatewayName: traefik-gateway
+    gatewayNamespace: traefik
+    httpsSectionName: websecure
+    httpSectionName: web
 
 metallb:
   enabled: true
