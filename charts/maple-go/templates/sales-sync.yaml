@@ -1,0 +1,112 @@
+{{- if .Values.salesSync.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: maple-go-sales-sync
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: sales-sync
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: maple-go-sales-sync
+  template:
+    metadata:
+      labels:
+        app: maple-go-sales-sync
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if .Values.imagePullSecret.secretKey }}
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecret.name }}
+      {{- end }}
+      containers:
+        - name: sales-sync
+          image: "{{ .Values.rosterSync.image.repository }}:{{ required "salesSync.imageTag is required" .Values.salesSync.imageTag }}"
+          imagePullPolicy: IfNotPresent
+          command: ["node", "/opt/sales/worker.mjs", "serve"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: MAPLE_GO_ROOT
+              value: /app
+            - name: HOME
+              value: /tmp
+            - name: SALES_FEED_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.salesSync.feedSecret }}
+                  key: spreadsheet
+            - name: GOOGLE_KEY_FILE
+              value: /run/feed/google.json
+            - name: SALES_V8_FILE
+              value: /run/reader/access
+          volumeMounts:
+            - name: worker
+              mountPath: /opt/sales
+              readOnly: true
+            - name: feed
+              mountPath: /run/feed
+              readOnly: true
+            - name: reader
+              mountPath: /run/reader
+              readOnly: true
+            - name: scratch
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 30m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            exec:
+              command: ["node", "-e", "process.exit(Date.now()-require('fs').statSync('/tmp/sales-ok').mtimeMs<180000?0:1)"]
+            periodSeconds: 30
+            initialDelaySeconds: 10
+            timeoutSeconds: 5
+      volumes:
+        - name: worker
+          configMap:
+            name: {{ required "salesSync.workerConfig is required" .Values.salesSync.workerConfig }}
+        - name: feed
+          secret:
+            secretName: {{ .Values.salesSync.feedSecret }}
+            defaultMode: 0440
+            items:
+              - key: google.json
+                path: google.json
+        - name: reader
+          secret:
+            secretName: maple-go-env
+            defaultMode: 0440
+            items:
+              - key: V8_ACCESS_TOKEN
+                path: access
+        - name: scratch
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
