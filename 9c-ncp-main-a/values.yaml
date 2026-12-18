@@ -115,6 +115,11 @@ prometheus:
         static_configs:
           - targets:
               - prometheus-kube-state-metrics.monitoring.svc.cluster.local:8080
+      # 서비스 공용 디스크 Redis(shared-services/redis-durable.yaml)의 redis-exporter 사이드카.
+      - job_name: redis-durable
+        static_configs:
+          - targets:
+              - redis-durable.shared-services.svc.cluster.local:9121
 
 # 자원 요청·메모리 상한 — 9c-ncp-internal 과 같다. 이 노드에는 체인 노드 2개가 같이 돈다.
 helmParameters:

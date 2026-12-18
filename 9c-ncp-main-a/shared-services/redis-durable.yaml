@@ -1,0 +1,281 @@
+# 서비스 공용 Redis — 옛 클러스터 밖의 공용 Redis(iwinv)를 DB 번호 그대로 옮겨 오는 곳. 디스크(AOF+RDB)에 남긴다.
+# 지금 쓰는 곳: rb web2(DB 12)뿐. 잃으면 안 되는 값이 있다 — `league-reward:paid`·`folkvangr-reward:paid`
+#   지급 표식과 메일·보상 대기열(BullMQ).
+# 나중에 옮길 곳(옛 Redis 의 DB 번호 그대로): 아레나·mimir(odin, heimdall), 펫팝. 그때 아래 NetworkPolicy 에
+#   네임스페이스를 더하고 maxmemory·메모리 한도를 올린다.
+# IAP·시즌패스의 celery 결과는 여기 두지 않는다 — 잃어도 되는 값이라 디스크 없는 Redis 를 따로 쓴다.
+# rb crazygames 는 자기 `compat-redis` 를 따로 쓴다. 같은 키 이름을 써서 섞이면 지급이 꼬인다.
+#
+# 처음부터 켜 둔다(replicas: 1). 서비스보다 먼저 떠 있어야 점검 중에 데이터를 넣을 수 있다.
+# 붙는 서비스가 없으면 빈 채로 돈다. 백업은 `redis-durable-backup.yaml`(하루 한 번 S3).
+#
+# 메모리(2026-12-18 실측): 옛 Redis 전체 used_memory 711MB(최고 847MB), 그중 DB 12 는 표본으로 약 100MB.
+#   maxmemory 1gb — DB 12 만 있을 때. **아레나·펫팝·mimir 까지 옮기면 2gb 로, 한도는 3Gi 로 올린다.**
+#   한도는 maxmemory 의 1.5배: AOF 재작성·RDB 저장 때 fork 한 자식이 바뀐 쪽만큼 메모리를 더 쓴다(쓰기 초당 50번 안팎이라 작다).
+# maxmemory 에 닿으면 noeviction 이라 쓰기가 오류로 실패한다. 값을 몰래 버리지 않는다.
+# TODO(모니터링): 메모리 사용률·쓰기 오류·AOF 실패·백업 실패 알림. 지표는 아래 redis-exporter 사이드카가 낸다.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: service-store
+  labels:
+    app.kubernetes.io/instance: shared-services
+  annotations:
+    # 파드보다 먼저 있어야 한다. 없으면 파드를 만들지 못한다.
+    argocd.argoproj.io/sync-wave: "-1"
+# 서비스(클래스 없음, 0)보다 높고 체인 노드(5000000)·입구(1000000)보다 낮다.
+# 자리가 모자라면 서비스가 먼저 밀려나고, 이 Redis 는 체인 쪽에만 밀린다.
+value: 100000
+globalDefault: false
+description: 서비스가 같이 쓰는 저장소(디스크 Redis)
+---
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+  name: secrets-redis-durable
+  namespace: shared-services
+  labels:
+    app.kubernetes.io/instance: shared-services
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: shared-services-secretsmanager
+    kind: SecretStore
+  target:
+    name: secrets-redis-durable
+    creationPolicy: Owner
+  data:
+    # 영문·숫자만(서비스의 접속 주소 안에 그대로 들어간다). 바꾸면 이 파드와 붙는 서비스를 모두 다시 띄운다.
+    - secretKey: REDIS_PASSWORD
+      remoteRef:
+        key: 9c-main-v2/shared-services/redis-durable
+        property: REDIS_PASSWORD
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-durable-config
+  namespace: shared-services
+  labels:
+    app: redis-durable
+    app.kubernetes.io/instance: shared-services
+data:
+  # 바꾼 뒤에는 파드를 다시 띄워야 읽는다(`kubectl -n shared-services delete pod redis-durable-0`).
+  redis.conf: |
+    port 6379
+    bind * -::*
+    protected-mode yes
+    dir /data
+    databases 16
+    # 매 초 AOF 를 디스크에 쓴다. 서버가 갑자기 꺼지면 마지막 1초를 잃을 수 있다.
+    appendonly yes
+    appendfsync everysec
+    appenddirname appendonlydir
+    aof-use-rdb-preamble yes
+    auto-aof-rewrite-percentage 100
+    auto-aof-rewrite-min-size 64mb
+    # RDB 는 백업과 빠른 기동용. 디스크에 못 쓰면 쓰기를 멈춰 드러낸다.
+    dbfilename dump.rdb
+    save 3600 1 300 100 60 10000
+    stop-writes-on-bgsave-error yes
+    rdbcompression yes
+    rdbchecksum yes
+    maxmemory 1gb
+    maxmemory-policy noeviction
+    tcp-keepalive 300
+    timeout 0
+    loglevel notice
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-durable
+  namespace: shared-services
+  labels:
+    app: redis-durable
+    app.kubernetes.io/instance: shared-services
+spec:
+  selector:
+    app: redis-durable
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+    # Prometheus 는 values.yaml 의 extraScrapeConfigs(job redis-durable)가 이 포트를 정해 놓고 긁는다.
+    - name: metrics
+      port: 9121
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-durable
+  namespace: shared-services
+  labels:
+    app: redis-durable
+    app.kubernetes.io/instance: shared-services
+spec:
+  replicas: 1
+  serviceName: redis-durable
+  # StatefulSet 은 같은 순번 파드를 하나만 두어, 옛 파드가 완전히 내려간 뒤에 새 파드가 뜬다. 두 프로세스가 같은 AOF 에 쓰지 않는다.
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      app: redis-durable
+  template:
+    metadata:
+      labels:
+        app: redis-durable
+        app.kubernetes.io/instance: shared-services
+    spec:
+      priorityClassName: service-store
+      automountServiceAccountToken: false
+      # 내려갈 때 마지막 저장(RDB)과 AOF fsync 를 끝낼 시간.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7.2.17-alpine
+          args:
+            - /etc/redis/redis.conf
+            - --requirepass
+            - $(REDIS_PASSWORD)
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: secrets-redis-durable
+                  key: REDIS_PASSWORD
+            # redis-cli 가 읽는다(아래 probe, 손으로 쓰는 명령).
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: secrets-redis-durable
+                  key: REDIS_PASSWORD
+          ports:
+            - name: redis
+              containerPort: 6379
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # AOF 를 읽는 동안(LOADING)은 준비 안 됨으로 둔다. 살아 있는지는 포트로만 봐서 읽는 중에 죽이지 않는다.
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli ping | grep -q PONG"]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 6
+          # 서버 A 의 CPU 요청 여유가 빠듯하다(runbook 의 화요일 예산). 실사용은 초당 명령 수십 번이라 작다.
+          resources:
+            requests:
+              cpu: 5m
+              memory: 256Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /etc/redis
+              readOnly: true
+        # 지표(redis_up, 메모리, 쓰기 오류, AOF·RDB 상태, DB별 키 수). 같은 파드 안이라 localhost 로 붙는다.
+        - name: redis-exporter
+          image: oliver006/redis_exporter:v1.99.0
+          env:
+            - name: REDIS_ADDR
+              value: redis://localhost:6379
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: secrets-redis-durable
+                  key: REDIS_PASSWORD
+          ports:
+            - name: metrics
+              containerPort: 9121
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsUser: 59000
+            runAsGroup: 59000
+            capabilities:
+              drop: ["ALL"]
+          # 준비 검사를 두지 않는다. 이 컨테이너가 준비 안 됨이면 파드가 Service 에서 빠져 Redis 까지 끊긴다.
+          resources:
+            requests:
+              cpu: 1m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        - name: config
+          configMap:
+            name: redis-durable-config
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: redis-durable
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        # 부팅 디스크의 폴더라 크기가 강제되지 않는다. PVC 를 지워도 폴더는 남는다(Retain).
+        storageClassName: local-path-retain
+        resources:
+          requests:
+            storage: 5Gi
+---
+# Redis(6379)에는 쓰는 네임스페이스와 이 네임스페이스의 옮기기 도구·백업 파드(`redis-durable-client: "true"`)만 붙는다.
+# 아레나·mimir·펫팝을 옮길 때 values 에 odin, heimdall, petpop 을 더한다.
+# 지표(9121)는 monitoring 네임스페이스(Prometheus)만.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-durable-ingress
+  namespace: shared-services
+  labels:
+    app.kubernetes.io/instance: shared-services
+spec:
+  podSelector:
+    matchLabels:
+      app: redis-durable
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - ragnarok-breaker-prod-web2
+        - podSelector:
+            matchLabels:
+              redis-durable-client: "true"
+      ports:
+        - port: 6379
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - port: 9121
+          protocol: TCP

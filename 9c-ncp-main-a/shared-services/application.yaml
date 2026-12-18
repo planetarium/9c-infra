@@ -1,0 +1,24 @@
+# 9c-ncp-main-a(NCP nc-main-a) — 서비스 공용 디스크 Redis(redis-durable)와 그 백업.
+# 지금은 rb web2 의 DB 12 만 쓴다. IAP·시즌패스의 RabbitMQ·Redis(rmq-sts.yaml, redis.yaml)는 서비스를 옮길 때 이 앱에 더한다.
+# 이 클러스터의 ArgoCD 에만 `kubectl apply` 한다(옛 메인넷 클러스터에 적용하면 같은 이름의 앱을 덮어쓴다).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shared-services
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      targetRevision: main
+      path: 9c-main/shared-services
+      directory:
+        include: '{namespace.yaml,secret-store.yaml}'
+    - repoURL: https://github.com/planetarium/9c-infra.git
+      targetRevision: main
+      path: 9c-ncp-main-a/shared-services
+      directory:
+        include: '{redis-durable.yaml,redis-durable-backup.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shared-services
