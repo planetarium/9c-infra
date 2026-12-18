@@ -1,4 +1,4 @@
-# 9c-main/shared-services/rmq-sts.yaml 의 사본. 차이: replicas, resources, nodeSelector 없음, storageClassName.
+# 9c-main/shared-services/rmq-sts.yaml 의 사본. 차이: replicas, resources, nodeSelector(서비스 노드), storageClassName.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -19,6 +19,9 @@ spec:
       labels:
         app: rmq
     spec:
+      # 서비스 노드(nc-main-c). 볼륨(local-path)이 처음 뜬 노드에 생기므로 켜기 전에 둔다.
+      nodeSelector:
+        node.kubernetes.io/type: services
       containers:
         - name: rmq
           image: rabbitmq:3.13.7-management
