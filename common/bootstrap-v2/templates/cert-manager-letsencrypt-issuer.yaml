@@ -9,8 +9,10 @@ spec:
     privateKeySecretRef:
       name: cert-manager-letsencrypt-issuer-secret
     solvers:
+      {{- if .Values.certManager.issuer.http01 }}
       - http01:
           ingress: {}
+      {{- end }}
       - dns01:
           route53:
             region: us-east-2
