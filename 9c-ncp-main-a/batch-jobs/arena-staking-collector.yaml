@@ -1,4 +1,4 @@
-# 9c-main/batch-jobs/arena-staking-collector.yaml 의 사본. 차이: suspend(저쪽은 멈춤), resources.
+# 9c-main/batch-jobs/arena-staking-collector.yaml 의 사본. 차이: suspend, resources.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -11,7 +11,8 @@ spec:
   # 하루 한 번(00:00 UTC)이면 09:00 KST 이후 끝난 시즌은 다음 날까지 백오피스 아레나 정산이 "스테이킹 정보 파일 없음"으로 실패한다(2026-10-21).
   # 이미 올라간 시즌이면 R2 존재 확인 뒤 바로 종료하므로 부담 없음. 스테이킹은 시즌 종료 블록 기준이라 수집 시각과 무관하다.
   schedule: "0 * * * *"
-  suspend: false
+  # 켤 때 false 로 바꾼다.
+  suspend: true
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
