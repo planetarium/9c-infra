@@ -27,9 +27,10 @@ metadata:
     app: redis-durable-backup
     app.kubernetes.io/instance: shared-services
 spec:
-  # 매시 40분. 지급 표식(`*-reward:paid`)을 잃는 폭을 1시간 안으로 줄인다(디스크를 잃고 S3 에서 되살리면
-  # 워커를 켜기 전에 지급 표식을 실제 지급 기록과 맞춘다). 정시 정기 작업과 겹치지 않게 40분.
-  schedule: "40 * * * *"
+  # 6시간마다(00·06·12·18시 40분, KST). 백업 하나가 약 50MB 라 매시간이면 NCP 밖 전송이 월 36GB(무료 20GB 초과)라 12/18 줄였다.
+  # 디스크를 잃고 S3 에서 되살리면 지급 표식(`*-reward:paid`, 회차 번호 SET)이 최대 6시간 치 빠질 수 있다 →
+  # 워커를 켜기 전에 표식을 실제 지급 기록과 맞춘다(`redis-move.sh paid`).
+  schedule: "40 */6 * * *"
   timeZone: Asia/Seoul
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 1800

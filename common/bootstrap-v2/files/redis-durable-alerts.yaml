@@ -112,7 +112,7 @@ groups:
           team: rb
         annotations:
           summary: 'redis-durable 의 AOF 쓰기·RDB 저장·AOF 재작성 중 하나가 실패했다. 디스크(/ 의 local-path)부터 본다. RDB 저장 실패면 stop-writes-on-bgsave-error 로 쓰기가 막힌다'
-      # 백업(매시 40분, redis-durable-backup.yaml)이 재시도까지 실패한 작업. 실패한 작업은 3개까지 남아 있으므로
+      # 백업(6시간마다 40분, redis-durable-backup.yaml)이 재시도까지 실패한 작업. 실패한 작업은 3개까지 남아 있으므로
       #   만들어진 지 2시간 안의 것만 센다 — 한 번 실패에 한 번 울리고 풀린다.
       - uid: redis-durable-backup-failed
         title: Redis Durable Backup Failed
@@ -138,8 +138,8 @@ groups:
           severity: warning
           team: rb
         annotations:
-          summary: 'redis-durable 매시 백업(S3) 작업이 실패했다. `kubectl -n shared-services logs job/<이름> -c fetch` 와 `-c upload` 를 본다'
-      # 매시 40분 백업의 성공이 2.5시간 넘게 없음(두 번 연속 빠짐: 실패·일정이 안 돎·작업이 안 만들어짐). 첫 성공 전에는 지표가 없어 울리지 않는다.
+          summary: 'redis-durable 백업(S3, 6시간마다) 작업이 실패했다. `kubectl -n shared-services logs job/<이름> -c fetch` 와 `-c upload` 를 본다'
+      # 6시간마다(KST 00·06·12·18시 40분) 백업의 성공이 6.5시간 넘게 없음(한 번 빠짐: 실패·일정이 안 돎·작업이 안 만들어짐). 첫 성공 전에는 지표가 없어 울리지 않는다.
       - uid: redis-durable-backup-stale
         title: Redis Durable Backup Stale
         noDataState: OK
@@ -158,10 +158,10 @@ groups:
               type: threshold
               expression: A
               conditions:
-                - evaluator: { type: gt, params: [2.5] }
+                - evaluator: { type: gt, params: [6.5] }
         for: 15m
         labels:
           severity: warning
           team: rb
         annotations:
-          summary: 'redis-durable 백업(매시 40분) 마지막 성공이 {{ printf "%.1f" $values.A.Value }}시간 전. `kubectl -n shared-services get cronjob,job` 로 일정·작업을 본다'
+          summary: 'redis-durable 백업(6시간마다 40분) 마지막 성공이 {{ printf "%.1f" $values.A.Value }}시간 전. `kubectl -n shared-services get cronjob,job` 로 일정·작업을 본다'
