@@ -58,6 +58,9 @@ spec:
       labels:
         app: redis
     spec:
+      # 서비스 노드(nc-main-c).
+      nodeSelector:
+        node.kubernetes.io/type: services
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
