@@ -51,12 +51,15 @@ gateway:
     hostname: odin-mimir.9c.gg
 
 arenaService:
-  nodeSelector: null
+  nodeSelector:
+    node.kubernetes.io/type: services
   resources:
     requests:
       cpu: 10m
       memory: 256Mi
   backoffice:
+    nodeSelector:
+      node.kubernetes.io/type: services
     resources:
       requests:
         cpu: 3m
@@ -66,7 +69,11 @@ arenaService:
 
 mimir:
   gql:
-    nodeSelector: null
+    # 서비스 노드가 아니라 체인 노드(nc-main-a)에 둔다 — mimir 의 Mongo 는 서버 A 의 나가는 IP 로만 열려 있다.
+    # type 은 9c-main 값(baremetal)이 합쳐지지 않게 nc-main-a 의 값으로 덮는다.
+    nodeSelector:
+      node.kubernetes.io/type: general
+      kubernetes.io/hostname: nc-main-a
     resources:
       requests:
         cpu: 30m
