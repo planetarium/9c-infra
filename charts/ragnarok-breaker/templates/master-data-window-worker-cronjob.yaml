@@ -11,6 +11,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   schedule: {{ .Values.masterDataWindowWorker.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600

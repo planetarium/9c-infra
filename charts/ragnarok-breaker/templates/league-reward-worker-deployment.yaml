@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: league-reward-worker
 spec:
-  replicas: {{ .Values.leagueRewardWorker.deployment.replicas }}
+  replicas: {{ if $.Values.standby }}0{{ else }}{{ .Values.leagueRewardWorker.deployment.replicas }}{{ end }}
   # 단일 폴러 + BullMQ delayed confirm 소비자 → 롤아웃 중 두 파드 동시 폴링/confirm 방지.
   strategy:
     type: Recreate

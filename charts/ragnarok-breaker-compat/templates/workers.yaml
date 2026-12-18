@@ -24,7 +24,7 @@ metadata:
     app.kubernetes.io/component: worker
 spec:
   # 워커는 모두 단일 인스턴스 — 스케줄러·확정 대기열이 Redis 에 있고, 여러 개면 같은 일을 겹쳐 한다.
-  replicas: 1
+  replicas: {{ if $.Values.standby }}0{{ else }}1{{ end }}
   strategy:
     type: Recreate
   selector:

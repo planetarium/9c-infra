@@ -28,7 +28,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: v8-gateway
 spec:
-  replicas: {{ .Values.v8Gateway.replicas }}
+  replicas: {{ if $.Values.standby }}0{{ else }}{{ .Values.v8Gateway.replicas }}{{ end }}
   strategy:
     type: Recreate
   selector:

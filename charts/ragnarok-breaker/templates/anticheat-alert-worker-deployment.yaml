@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: anticheat-alert-worker
 spec:
-  replicas: {{ .Values.anticheatAlertWorker.replicas }}
+  replicas: {{ if $.Values.standby }}0{{ else }}{{ .Values.anticheatAlertWorker.replicas }}{{ end }}
   strategy:
     type: Recreate
   selector:

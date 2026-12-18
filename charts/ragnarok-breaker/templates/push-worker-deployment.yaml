@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: push-worker
 spec:
-  replicas: {{ .Values.pushWorker.deployment.replicas }}
+  replicas: {{ if $.Values.standby }}0{{ else }}{{ .Values.pushWorker.deployment.replicas }}{{ end }}
   # rate limit 이 프로세스 로컬이라 파드를 늘리면 한도가 배수로 늘어난다. 단일 파드 유지.
   strategy:
     type: Recreate

@@ -2,6 +2,9 @@
 # 게임 상태를 프로세스 메모리에 들고 /data(PVC) 에 저장하는 단일 인스턴스 서버다.
 # replicas 는 템플릿에서 1 로 고정되어 있고 values 로 바꿀 수 없다.
 
+# true 면 모든 Deployment 를 replicas 0, 모든 CronJob 을 suspend 로 그린다. 두 클러스터가 같은 일을 겹쳐 하지 않게 하는 스위치다.
+standby: false
+
 image:
   repository: docker.io/planetariumhq/ragnarok-breaker-compat-server
   # 반드시 환경별 values 에서 지정. 비어 있으면 렌더가 실패한다(required).

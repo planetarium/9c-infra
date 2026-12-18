@@ -9,7 +9,7 @@ spec:
   # 단일 인스턴스 고정 — 절대 2개 이상 띄우지 말 것. 게임 상태를 프로세스 메모리에 들고
   # /data(RWO PVC) 에 저장하므로 2개가 뜨면 상태가 갈라지고 서로의 저장을 덮어쓴다.
   # 그래서 values 로 바꿀 수 없게 1 로 박아 둔다(HPA·scale 도 금지).
-  replicas: 1
+  replicas: {{ if $.Values.standby }}0{{ else }}1{{ end }}
   # RollingUpdate 는 교체 중 잠깐이라도 2개를 띄우므로 금지. 기존 파드를 먼저 내리고 새로 띄운다.
   strategy:
     type: Recreate
