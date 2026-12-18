@@ -8,8 +8,8 @@ metadata:
   name: rmq
   namespace: shared-services
 spec:
-  # IAP·시즌패스 워커보다 먼저 켠다.
-  replicas: 1
+  # 켤 때 1 로 바꾼다. IAP·시즌패스 워커보다 먼저 켠다.
+  replicas: 0
   serviceName: rmq-service
   selector:
     matchLabels:
