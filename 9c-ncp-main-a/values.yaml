@@ -200,11 +200,13 @@ donggeulOps:
     namespaces:
       - ragnarok-breaker-prod-web2
   # ArgoCD 리소스 지정 동기화 전용 SA(donggeul-sync). 이 앱들만 patch 할 수 있다. bootstrap 은 넣지 않는다.
+  # heimdall 은 체인 노드 앱이다 — 승인 뒤 리소스를 지정해서만 sync 한다(ncp-main-b 와 같다).
   sync:
     enabled: true
     apps:
       - ragnarok-breaker-prod-web2
       - ragnarok-breaker-prod-crazygames
+      - heimdall
   # Loki 조회(9c-ops ops-kubectl loki … --main-a): monitoring/loki:3100 services/proxy GET 만, 경로는 VAP 가 조회 API 로 고정(옛 메인과 같다).
   loki:
     enabled: true
