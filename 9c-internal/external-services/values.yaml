@@ -257,7 +257,10 @@ iap:
       #   무료·마일리지 항상 강제)·결제 전 아바타 유도·소유 확인, 같은 결제 이벤트 선점(이중 지급·지급+환불 방지),
       #   IAP 밖 판매는 환불 없이 보고·확인 처리. 마이그레이션 c7d1e9a4b2f6 그대로(스키마 변화 없음). 웹 클라가
       #   Authorization(아레나 토큰)을 보내야 V8 무료·마일리지가 401 이 아님.
-      tag: "git-8b502df54d50eac90cdd9d5f8cf778772a0bc043"
+      # (2026-12-19) → git-9c273343 yang/iap-514-internal-test = 8b502df5 + IAP#514(상점 이미지 업로드 때 불투명 PNG 를
+      #   JPG 로 압축) 커밋 3개만. 머지 전 인터널 업로드 시험용. api 만 바꾼다(워커는 이 변경과 무관해 8b502df5 그대로).
+      #   마이그레이션 차이 없음. 시험 뒤 IAP 가 main 기준으로 다시 정렬될 때 함께 되돌린다.
+      tag: "git-9c273343562a3a343bf469ba227779f585323590"
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-internal-v2-seasonpass-worker"
     # V8 VX 결제 env(차트 iap-api.yaml). verse 목록·게임 출처(CORS)는 비공개 verse id 가 들어가
