@@ -16,7 +16,6 @@ api:
   replicas: 1
   hostnames:
     - dcc-bridge.9c.gg
-    - bridge-api.dccnft.com
   resources:
     requests:
       cpu: 100m
