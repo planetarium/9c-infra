@@ -90,7 +90,8 @@ portalService:
     #   (maple_go_integrations · v8_pledges · v8_pledge_daily_counters) — 배포 전에 마이그레이션 적용.
     # (2026-12-16) → main-b364f38a: 로그인·로그아웃 뒤 이동 경로 처리 수정, 비로그인 계약 조회 응답 정리(9c-portal #1402). DB 커플링 없음.
     # (2026-12-16) → main-a528aad8: 로그인·브릿지 핫픽스(9c-portal #1405) + BRIDGE_TASK_AUTH_MODE=enforce. DB 커플링 없음.
-    tag: main-a528aad86235d701b6696fac98dda81d093afd5b
+    # (2026-12-20) → main-14bd5525: 초대 상태 조회 null 가드(9c-portal #1409), 상점 이미지 CDN(#1408), 마켓 카드 USD 가격(#1401). DB 커플링·env 변경 없음.
+    tag: main-14bd552544abd41cc600e9464f7f1f9e7d4e4baa
     pullPolicy: Always
   externalSecret:
     enabled: true
