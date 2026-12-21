@@ -1032,9 +1032,9 @@ spec:
 - 동글이 SA(컨테이너에 들어가는 토큰)에는 토큰을 받는 권한이 없다. 아래 VAP 가 RBAC 와 별도로 한 번 더 막는다.
 - 이 SA 를 쓰는 파드는 없다(automountServiceAccountToken: false). 만료 없는 토큰 Secret 도 만들지 않는다.
 - 토큰 기한 상한: donggeul-ops 네임스페이스 SA 의 토큰은 누가 요청하든 tokenMaxSeconds(기본 25시간) 이하.
-- 끄면(false) 갱신은 사람이 맥에서 다시 발급해야 한다.
+- 끄면(false) 갱신 SA·Role 만 빠지고 갱신은 사람이 맥에서 다시 발급해야 한다. 아래 VAP(차단·상한)는 플래그와 무관하게 늘 둔다.
+- donggeulOps.serviceAccountTokenSecrets(되돌림용 만료 없는 토큰 Secret)는 이 상한 밖이다 — 켜지 않는다.
 */ -}}
-{{- if dig "tokenRenewer" true .Values.donggeulOps }}
 {{- $tokenMax := int (dig "tokenMaxSeconds" 90000 .Values.donggeulOps) }}
 {{- if le $tokenMax 0 }}{{ fail "donggeulOps.tokenMaxSeconds 는 양의 정수(초)여야 합니다" }}{{- end }}
 {{- $renewed := list "donggeul-ops" }}
@@ -1042,6 +1042,7 @@ spec:
 {{- if (.Values.donggeulOps.rotate).enabled }}{{- $renewed = append $renewed "donggeul-rotate" }}{{- end }}
 {{- if (.Values.donggeulOps.sync).enabled }}{{- $renewed = append $renewed "donggeul-sync" }}{{- end }}
 {{- $renewed = append $renewed "donggeul-token-renewer" }}
+{{- if dig "tokenRenewer" true .Values.donggeulOps }}
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -1074,12 +1075,16 @@ subjects:
   - kind: ServiceAccount
     name: donggeul-token-renewer
     namespace: donggeul-ops
+{{- end }}
 ---
-# 토큰 요청 제한(RBAC 와 별도로):
+# 토큰 요청 제한(RBAC 와 별도로, tokenRenewer 를 꺼도 남는다):
 # 1) donggeul-ops 네임스페이스의 SA 는 어느 네임스페이스의 토큰도 요청할 수 없다 — 갱신 전용 SA 만 예외.
 # 2) 갱신 전용 SA 는 위 Role 의 동글이 SA 토큰만.
 # 3) donggeul-ops 네임스페이스 SA 의 토큰은 누가 요청하든(사람 포함) 기한 tokenMaxSeconds 이하.
-# audience·boundObjectRef 는 아직 제한하지 않는다(후속).
+# 4) donggeul-ops 네임스페이스 SA 의 토큰은 파드 등에 묶지 않는다(boundObjectRef 없음) — 이 네임스페이스엔 파드가 없다.
+#    파드에 묶인 3607초 요청은 API 서버가 만료를 길게 늘리는 경우가 있어(service-account-extend-token-expiration) 3) 을 우회한다.
+#    이 SA 들로 파드를 띄워도 kubelet 이 토큰을 못 받는다.
+# audience 는 아직 제한하지 않는다(후속).
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -1104,6 +1109,8 @@ spec:
       message: "donggeul token: 갱신 전용 SA 는 동글이 SA 의 토큰만 요청할 수 있습니다"
     - expression: "request.namespace != 'donggeul-ops' || (has(object.spec.expirationSeconds) && object.spec.expirationSeconds <= {{ $tokenMax }})"
       message: "donggeul token: donggeul-ops SA 토큰의 기한은 {{ $tokenMax }}초 이하여야 합니다"
+    - expression: "request.namespace != 'donggeul-ops' || !has(object.spec.boundObjectRef)"
+      message: "donggeul token: donggeul-ops SA 토큰은 파드 등에 묶어 받을 수 없습니다"
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -1114,5 +1121,4 @@ metadata:
 spec:
   policyName: donggeul-token-request
   validationActions: [Deny]
-{{- end }}
 {{- end }}
