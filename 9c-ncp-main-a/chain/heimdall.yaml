@@ -19,6 +19,8 @@ spec:
         - /9c-main/network/general.yaml
         - /9c-main/network/heimdall.yaml
         - /9c-ncp-main-a/network/heimdall.yaml
+        # 여기부터 체인이 아닌 서비스(arena·mimir·브릿지)
+        - /9c-ncp-main-a/network/heimdall-services.yaml
   syncPolicy:
     syncOptions:
       - CreateNamespace=true

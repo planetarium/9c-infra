@@ -1,0 +1,90 @@
+# 서버 A 의 하임달 서비스(arena·arena-backoffice·mimir-gql·bridge-service·bridge-status-bot). network/heimdall.yaml(체인 구성) 위에 얹는다.
+# traefik·external-secrets 의 CRD 가 있어야 sync 된다 — bootstrap 앱에서 그 둘을 먼저 올린다.
+
+# 이 파일에 있는 서비스의 켜기 스위치. true 면 Deployment 0개, CronJob suspend. 옛 클러스터의 같은 앱을 멈춘 뒤에만 false 로 바꾸고 sync 한다.
+standby: true  # 시드·RPC·검증자에는 영향이 없다
+
+# private-keys 는 network/heimdall.yaml 이 꺼 둔 대로 둔다(사람이 넣은 키를 덮지 않는다).
+externalSecret:
+  # arena·mimir·브릿지 시크릿은 AWS Secrets Manager 에서 읽지 않는다. 같은 이름의 Secret 을 사람이 클러스터에 직접 만든다.
+  enabled: false
+  manual: true
+
+gateway:
+  enabled: true
+  # 9c-main 목록에서 이 서버에 있는 서비스만 남겼다. 속도 제한 값을 바꾸면 두 곳을 같이 고친다.
+  services:
+  - name: arena-service
+    rateLimit:
+      average: 600
+      period: 1m
+      burst: 200
+    hostname: heimdall-arena.9c.gg
+  - name: arena-backoffice
+    hostname: heimdall-arena-backoffice.9c.gg
+  - name: mimir-gql
+    hostname: heimdall-mimir.9c.gg
+
+arenaService:
+  enabled: true
+  nodeSelector:
+    node.kubernetes.io/type: services
+  resources:
+    requests:
+      cpu: 10m
+      memory: 256Mi
+  backoffice:
+    enabled: true
+    nodeSelector:
+      node.kubernetes.io/type: services
+    resources:
+      requests:
+        cpu: 3m
+        memory: 104Mi
+      limits:
+        memory: 512Mi
+
+mimir:
+  enabled: true
+  gql:
+    # 서비스 노드가 아니라 체인 노드(nc-main-a)에 둔다 — mimir 의 Mongo 는 서버 A 의 나가는 IP 로만 열려 있다.
+    # type 은 9c-main 값(baremetal)이 합쳐지지 않게 nc-main-a 의 값으로 덮는다.
+    nodeSelector:
+      node.kubernetes.io/type: general
+      kubernetes.io/hostname: nc-main-a
+    resources:
+      requests:
+        cpu: 30m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+
+# bridge-status-bot 크론.
+bridge:
+  enabled: true
+  nodeSelector:
+    node.kubernetes.io/type: services
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
+    limits:
+      memory: 64Mi
+
+bridgeService:
+  enabled: true
+  # KMS 서명용 IRSA 역할은 이 클러스터 전용이다. 아직 없다.
+  serviceAccount:
+    roleArn: "arn:aws:iam::319679068466:role/9c-ncp-main-a-bridge-service"
+  # 실제 사용은 1MiB 미만이다. 빈 볼륨으로 켜지 않는다(운영 문서).
+  storage:
+    storageClassName: local-path-retain
+  # 서비스 노드(nc-main-c). 볼륨(local-path)이 처음 뜬 노드에 생기므로 켜기 전에 둔다.
+  nodeSelector:
+    node.kubernetes.io/type: services
+  resources:
+    requests:
+      cpu: 10m
+      memory: 72Mi
+    limits:
+      memory: 512Mi

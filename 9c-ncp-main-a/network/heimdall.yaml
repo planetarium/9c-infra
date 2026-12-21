@@ -55,6 +55,7 @@ seed:
   count: 1
   clusterLocal: true
   hostPort: true
+  priorityClassName: chain-node
   nodeSelector:
   - kubernetes.io/hostname: nc-main-a
   resources:
@@ -66,6 +67,8 @@ seed:
       memory: 256Mi
 
 remoteHeadless:
+  # 서비스보다 나중에 밀려나게 한다(chain/priorityclass-nodes.yaml). 검증자보다는 낮다.
+  priorityClassName: chain-node
   scheduledRestart:
     enabled: false
 
