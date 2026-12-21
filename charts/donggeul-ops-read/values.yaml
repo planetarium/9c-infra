@@ -1,0 +1,3 @@
+# 만료 없는 SA 토큰 secret(donggeul-ops-token)을 만들지. 기본 false — 기한 있는 토큰(kubectl create token --duration)을 쓴다.
+# 되돌릴 때만 true.
+serviceAccountTokenSecret: false

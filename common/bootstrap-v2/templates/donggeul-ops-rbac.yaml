@@ -19,8 +19,11 @@ kind: ServiceAccount
 metadata:
   name: donggeul-ops
   namespace: donggeul-ops
+{{- if .Values.donggeulOps.serviceAccountTokenSecrets }}
 ---
-# 만료 없는 SA 토큰. 회수는 이 시크릿 삭제.
+# 만료 없는 SA 토큰(아래 donggeul-rb·rotate·sync 토큰도 같은 값으로 켜고 끈다). 기본은 만들지 않는다 —
+# 기한 있는 토큰(kubectl create token --duration)을 쓴다. 되돌릴 때만 donggeulOps.serviceAccountTokenSecrets: true.
+# 회수는 이 시크릿 삭제.
 apiVersion: v1
 kind: Secret
 metadata:
@@ -29,6 +32,7 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: donggeul-ops
 type: kubernetes.io/service-account-token
+{{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -174,9 +178,10 @@ subjects:
     namespace: donggeul-ops
 {{- end }}
 {{- range $ns, $names := .Values.donggeulOps.secretReads }}
+{{- if not $names }}{{ fail (printf "donggeulOps.secretReads.%s 가 비어 있습니다 — resourceNames 가 없으면 그 네임스페이스의 secret 전부가 열린다. 네임스페이스 키를 지운다" $ns) }}{{- end }}
 ---
-# 이름을 지정한 secret 만 읽는다. 동글이(모델)는 값을 보지 못한다 — 읽는 건 root 래퍼(ops-db-query·ops-svc-config)이고,
-# 모델은 조회 결과·허용된 설정 키만 받는다.
+# 이름을 지정한 secret 만 읽는다. 동글이(모델)는 값을 보지 못한다 — 읽는 건 root 래퍼이고, 모델은 결과만 받는다.
+# 래퍼가 쓰는 키 하나(또는 동글이 전용 값)만 담은 secret 만 넣는다. 여러 키가 든 앱 secret 은 넣지 않는다.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -367,6 +372,7 @@ kind: ServiceAccount
 metadata:
   name: donggeul-rb
   namespace: donggeul-ops
+{{- if $.Values.donggeulOps.serviceAccountTokenSecrets }}
 ---
 apiVersion: v1
 kind: Secret
@@ -376,6 +382,7 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: donggeul-rb
 type: kubernetes.io/service-account-token
+{{- end }}
 {{- range .namespaces }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -427,6 +434,7 @@ kind: ServiceAccount
 metadata:
   name: donggeul-rotate
   namespace: donggeul-ops
+{{- if $.Values.donggeulOps.serviceAccountTokenSecrets }}
 ---
 apiVersion: v1
 kind: Secret
@@ -436,6 +444,7 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: donggeul-rotate
 type: kubernetes.io/service-account-token
+{{- end }}
 ---
 # 조회는 donggeul-ops 와 같은 읽기 역할(secret 없음)을 쓴다.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -884,6 +893,7 @@ kind: ServiceAccount
 metadata:
   name: donggeul-sync
   namespace: donggeul-ops
+{{- if $.Values.donggeulOps.serviceAccountTokenSecrets }}
 ---
 apiVersion: v1
 kind: Secret
@@ -893,6 +903,7 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: donggeul-sync
 type: kubernetes.io/service-account-token
+{{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
