@@ -14,7 +14,10 @@ longhorn:
 global:
   storage: []
 
+# arena·mimir 시크릿은 AWS Secrets Manager 에서 읽지 않는다. 같은 이름의 Secret 을 사람이 클러스터에 직접 만든다.
 externalSecret:
+  enabled: false
+  manual: true
   # 체인 노드가 없어 노드 개인 키를 가져오지 않는다.
   privateKeys:
     enabled: false
