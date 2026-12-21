@@ -2,6 +2,10 @@
 set -euo pipefail
 trap 'echo "[ERROR] Script failed at line $LINENO with exit code $?" >&2' ERR
 
+# pt6 sits on an isolated network that only allows outbound TCP 443, so plain
+# HTTP (port 80) apt mirrors are unreachable there. Switch the Debian sources to
+# HTTPS (bookworm apt + ca-certificates handle it natively in our images).
+for f in /etc/apt/sources.list /etc/apt/sources.list.d/*; do [ -f "$f" ] && sed -i 's,http://deb.debian.org,https://deb.debian.org,g' "$f"; done
 apt-get -y update
 apt-get -y install curl rclone
 
@@ -63,6 +67,11 @@ no_check_bucket = true
 EOF
 
   export RCLONE_CONFIG="$RCLONE_CONFIG_DIR/rclone.conf"
+  # Skip rclone's pre-upload HEAD on the destination. pt6's R2 token is scoped to
+  # object read/write on one bucket, and R2 answers a HEAD on a missing key with
+  # 403 (not 404) for such tokens, so copyto failed before the PUT. Every upload
+  # here (new snapshot names, latest.json overwrite) should be written regardless.
+  export RCLONE_NO_CHECK_DEST=true
 }
 
 function senderr() {
