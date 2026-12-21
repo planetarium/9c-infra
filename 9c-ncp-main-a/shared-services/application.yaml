@@ -1,6 +1,7 @@
 # 9c-ncp-main-a(NCP nc-main-a) — 서비스 공용 디스크 Redis(redis-durable)와 그 백업, IAP·시즌패스가 쓰는 RabbitMQ 와 Redis.
 # redis-durable 은 지금 rb web2 의 DB 12 가 쓴다. RabbitMQ·Redis(rmq-sts.yaml, redis.yaml)는 꺼진 채로 들어 있다.
-# RabbitMQ 의 서비스·시크릿은 9c-main 것을 그대로 읽고, StatefulSet 은 볼륨과 자원이 달라 여기 둔다.
+# RabbitMQ 의 서비스는 9c-main 것을 그대로 읽고, StatefulSet 은 볼륨과 자원이 달라 여기 둔다.
+# RabbitMQ·Redis 비밀번호 시크릿(secrets-rmq, secrets-redis)은 AWS 에서 읽지 않고 사람이 직접 만든다. redis-durable 은 아직 AWS 에서 읽는다.
 # 이 클러스터의 ArgoCD 에만 `kubectl apply` 한다(옛 메인넷 클러스터에 적용하면 같은 이름의 앱을 덮어쓴다).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -14,7 +15,7 @@ spec:
       targetRevision: main
       path: 9c-main/shared-services
       directory:
-        include: '{namespace.yaml,rmq-service.yaml,secret-rmq.yaml,secret-store.yaml}'
+        include: '{namespace.yaml,rmq-service.yaml,secret-store.yaml}'
     - repoURL: https://github.com/planetarium/9c-infra.git
       targetRevision: main
       path: 9c-ncp-main-a/shared-services
