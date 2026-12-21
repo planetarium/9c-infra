@@ -6,7 +6,9 @@ standby: false  # 시드·RPC·검증자에는 영향이 없다
 
 # private-keys 는 network/heimdall.yaml 이 꺼 둔 대로 둔다(사람이 넣은 키를 덮지 않는다).
 externalSecret:
-  enabled: true
+  # arena·mimir·브릿지 시크릿은 AWS Secrets Manager 에서 읽지 않는다. 같은 이름의 Secret 을 사람이 클러스터에 직접 만든다.
+  enabled: false
+  manual: true
 
 gateway:
   enabled: true
