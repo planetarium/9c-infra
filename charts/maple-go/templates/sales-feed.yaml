@@ -1,4 +1,4 @@
-{{- if .Values.salesSync.enabled }}
+{{- if and .Values.salesSync.enabled (not .Values.externalSecret.manual) }}
 {{- if not .Values.externalSecretKey }}
 {{- fail "salesSync requires the chart SecretStore" }}
 {{- end }}

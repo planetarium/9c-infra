@@ -1,6 +1,11 @@
 # 기본은 꺼 둔다 — 9c-main/maple-go/values.yaml 에서만 켠다
 externalSecretKey: ""
 
+# manual: true renders no ExternalSecret/SecretStore — the Secrets are created in the cluster by hand
+# under the same names. Workload references and imagePullSecrets stay as they are.
+externalSecret:
+  manual: false
+
 imagePullSecret:
   name: maple-go-dockerhub
   secretKey: ""
