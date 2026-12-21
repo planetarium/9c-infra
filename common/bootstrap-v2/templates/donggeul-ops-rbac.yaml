@@ -1,8 +1,8 @@
 {{- /*
 동글이 SA 의 자기 토큰 갱신(donggeulOps.selfTokenRenew, 기본 켬). 인자: SA 이름.
 그 SA 가 자기 자신의 기한 있는 토큰(TokenRequest)만 새로 받는다 — 다른 SA·다른 네임스페이스는 안 된다(resourceNames).
-동글이 호스트의 타이머가 지금 토큰으로 다음 토큰을 받아 kubeconfig 를 바꾼다(9c-ops common/donggeul/secrets/renew-host.py).
-토큰 기한 상한은 아래 donggeul-self-token VAP 가 막는다. 끄면(false) 사람이 맥에서 다시 발급해야 한다.
+동글이 호스트가 지금 토큰으로 다음 토큰을 받아 kubeconfig 를 바꾼다(운영 문서: 9c-ops).
+토큰 기한 상한은 아래 donggeul-self-token VAP 가 막는다. 끄면(false) 사람이 다시 발급해야 한다.
 */ -}}
 {{- define "donggeulOps.selfToken" }}
 ---
@@ -33,7 +33,8 @@ subjects:
 {{- end }}
 {{- if (.Values.donggeulOps).enabled }}
 {{- $selfToken := dig "selfTokenRenew" true .Values.donggeulOps }}
-{{- $selfTokenMax := int (dig "selfTokenMaxSeconds" 172800 .Values.donggeulOps) }}
+{{- $selfTokenMax := int (dig "selfTokenMaxSeconds" 90000 .Values.donggeulOps) }}
+{{- if le $selfTokenMax 0 }}{{ fail "donggeulOps.selfTokenMaxSeconds 는 양의 정수(초)여야 합니다" }}{{- end }}
 # 동글이 옵스(pt4 동글이 컨테이너의 ops 사용자)용 ServiceAccount.
 # 알림이 오면 조사하고 서비스 재시작까지 선조치한 뒤 #donggeul-ops 에 보고한다. 운영 문서: 9c-ops common/donggeul.md
 #
@@ -57,8 +58,9 @@ metadata:
 {{- if $selfToken }}
 {{- include "donggeulOps.selfToken" "donggeul-ops" }}
 ---
-# 자기 토큰 갱신의 상한: donggeul-ops 네임스페이스의 SA 가 받는 토큰은 자기 것만, 기한은 selfTokenMaxSeconds(기본 48시간) 이하.
+# 자기 토큰 갱신의 상한: donggeul-ops 네임스페이스의 SA 가 받는 토큰은 자기 것만, 기한은 selfTokenMaxSeconds(기본 25시간) 이하.
 # 토큰이 새어도 그 토큰으로 오래가는 토큰을 받아 두지 못하게 한다(회수: Role 삭제 또는 SA 재생성 → 길어야 이 시간 안에 끝).
+# audience·boundObjectRef 는 아직 제한하지 않는다(후속).
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:

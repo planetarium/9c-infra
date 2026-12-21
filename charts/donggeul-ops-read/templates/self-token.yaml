@@ -1,7 +1,8 @@
 {{- if .Values.selfTokenRenew }}
+{{- if le (int .Values.selfTokenMaxSeconds) 0 }}{{ fail "selfTokenMaxSeconds 는 양의 정수(초)여야 합니다" }}{{- end }}
 # 자기 토큰 갱신 — 메인 bootstrap(common/bootstrap-v2/templates/donggeul-ops-rbac.yaml 의 donggeulOps.selfToken·donggeul-self-token)과 같게 유지한다.
-# donggeul-ops SA 가 자기 자신의 기한 있는 토큰(TokenRequest)만 새로 받는다(resourceNames). 동글이 호스트의 타이머가 지금 토큰으로
-# 다음 토큰을 받아 kubeconfig 를 바꾼다(9c-ops common/donggeul/secrets/renew-host.py). 끄면(false) 사람이 맥에서 다시 발급해야 한다.
+# donggeul-ops SA 가 자기 자신의 기한 있는 토큰(TokenRequest)만 새로 받는다(resourceNames). 동글이 호스트가 지금 토큰으로
+# 다음 토큰을 받아 kubeconfig 를 바꾼다(운영 문서: 9c-ops). 끄면(false) 사람이 다시 발급해야 한다.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

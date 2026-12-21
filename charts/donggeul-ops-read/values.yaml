@@ -3,5 +3,5 @@
 serviceAccountTokenSecret: false
 # SA 가 자기 토큰만 새로 받는 권한(동글이 호스트가 kubeconfig 를 스스로 갱신). 기본 true. 끄면 맥에서 사람이 다시 발급.
 selfTokenRenew: true
-# 자기 토큰 기한 상한(초). 호스트는 24시간짜리를 받는다.
-selfTokenMaxSeconds: 172800
+# 자기 토큰 기한 상한(초, 기본 25시간).
+selfTokenMaxSeconds: 90000
