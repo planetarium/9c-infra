@@ -9,6 +9,10 @@ longhorn:
 
 externalSecret:
   enabled: false
+  # With enabled: false the chart renders placeholder Secrets instead.
+  # manual: true renders neither — the Secrets are created in the cluster by hand
+  # under the same names, and the workloads keep referencing them.
+  manual: false
   prefix: ""
   separator: /
   provider: ""
