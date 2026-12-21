@@ -1314,7 +1314,7 @@ spec:
           hosts:
             {{ toYaml . | nindent 12 }}
         {{- end }}
-        {{- if .Values.grafana.adminSecret.key }}
+        {{- if or .Values.grafana.adminSecret.key .Values.grafana.adminSecret.manual }}
         # templates/grafana-admin-secret.yaml 의 ExternalSecret. 차트는 무작위 시크릿 monitoring/grafana 를 더 만들지 않는다.
         admin:
           existingSecret: grafana-admin

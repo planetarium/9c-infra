@@ -32,28 +32,8 @@ value: 100000
 globalDefault: false
 description: 서비스가 같이 쓰는 저장소(디스크 Redis)
 ---
-apiVersion: external-secrets.io/v1beta1
-kind: ExternalSecret
-metadata:
-  name: secrets-redis-durable
-  namespace: shared-services
-  labels:
-    app.kubernetes.io/instance: shared-services
-spec:
-  refreshInterval: 1h
-  secretStoreRef:
-    name: shared-services-secretsmanager
-    kind: SecretStore
-  target:
-    name: secrets-redis-durable
-    creationPolicy: Owner
-  data:
-    # 영문·숫자만(서비스의 접속 주소 안에 그대로 들어간다). 바꾸면 이 파드와 붙는 서비스를 모두 다시 띄운다.
-    - secretKey: REDIS_PASSWORD
-      remoteRef:
-        key: 9c-main-v2/shared-services/redis-durable
-        property: REDIS_PASSWORD
----
+# 비밀번호 시크릿 secrets-redis-durable(REDIS_PASSWORD, 영문·숫자만)은 사람이 클러스터에 직접 만든다(AWS Secrets Manager 를 읽지 않는다).
+# 바꾸면 이 파드와 붙는 서비스를 모두 다시 띄운다.
 apiVersion: v1
 kind: ConfigMap
 metadata:
