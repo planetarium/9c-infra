@@ -1,0 +1,124 @@
+# IAP·시즌패스 celery 의 결과 저장소. 잃어도 되는 값만 있어 디스크에 쓰지 않는다.
+# 다른 서비스의 Redis 로 쓰지 않는다 — 재시작하면 값이 사라진다.
+# 비밀번호 시크릿 secrets-redis(REDIS_PASSWORD)는 사람이 클러스터에 직접 만든다(AWS Secrets Manager 를 읽지 않는다).
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+  namespace: shared-services
+  labels:
+    app: redis
+    app.kubernetes.io/instance: shared-services
+spec:
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: shared-services
+  labels:
+    app: redis
+    app.kubernetes.io/instance: shared-services
+spec:
+  # 켤 때 1 로 바꾼다. rmq 와 같이 IAP·시즌패스보다 먼저 켠다.
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      # 서비스 노드(nc-main-c).
+      nodeSelector:
+        node.kubernetes.io/type: services
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7.2.5-alpine
+          # 가득 차면 만료 시간이 있는 값(celery 결과)부터 버린다.
+          args:
+            - redis-server
+            - --requirepass
+            - $(REDIS_PASSWORD)
+            - --save
+            - ""
+            - --appendonly
+            - "no"
+            - --maxmemory
+            - 160mb
+            - --maxmemory-policy
+            - volatile-lru
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: secrets-redis
+                  key: REDIS_PASSWORD
+            # redis-cli 가 읽는다(아래 probe).
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: secrets-redis
+                  key: REDIS_PASSWORD
+          ports:
+            - name: redis
+              containerPort: 6379
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli ping | grep -q PONG"]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 20
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+---
+# 쓰는 네임스페이스만 붙을 수 있다.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-ingress
+  namespace: shared-services
+  labels:
+    app.kubernetes.io/instance: shared-services
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: 9c-external-services
+      ports:
+        - port: 6379
+          protocol: TCP

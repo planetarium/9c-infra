@@ -1,0 +1,8 @@
+# 시드와 RPC 노드. 검증자보다 낮고 서비스(클래스 없음, 0)보다 높다 — 자리가 모자라면 서비스가 먼저 밀려난다.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: chain-node
+value: 5000000
+globalDefault: false
+description: 체인 시드와 RPC 노드

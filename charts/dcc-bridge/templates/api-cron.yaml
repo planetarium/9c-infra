@@ -8,6 +8,9 @@ metadata:
     app.kubernetes.io/instance: {{ $.Release.Name }}
 spec:
   schedule: {{ .Values.api.cronStatus.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
@@ -17,9 +20,17 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          {{- with $.Values.api.cronNodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           containers:
             - name: caller
               image: curlimages/curl:8.10.1
+              {{- with $.Values.api.cronResources }}
+              resources:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
               command: ["sh", "-c"]
               args:
                 - |
@@ -38,6 +49,9 @@ metadata:
     app.kubernetes.io/instance: {{ $.Release.Name }}
 spec:
   schedule: {{ .Values.api.cronReport.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
@@ -47,9 +61,17 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          {{- with $.Values.api.cronNodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           containers:
             - name: caller
               image: curlimages/curl:8.10.1
+              {{- with $.Values.api.cronResources }}
+              resources:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
               command: ["sh", "-c"]
               args:
                 - |

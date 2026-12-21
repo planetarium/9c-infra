@@ -1,0 +1,66 @@
+# 9c-main/shared-services/rmq-sts.yaml 의 사본. 차이: replicas, resources, nodeSelector(서비스 노드), storageClassName.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app: rmq
+    app.kubernetes.io/instance: shared-services
+  name: rmq
+  namespace: shared-services
+spec:
+  # 켤 때 1 로 바꾼다. IAP·시즌패스 워커보다 먼저 켠다.
+  replicas: 0
+  serviceName: rmq-service
+  selector:
+    matchLabels:
+      app: rmq
+  template:
+    metadata:
+      labels:
+        app: rmq
+    spec:
+      # 서비스 노드(nc-main-c). 볼륨(local-path)이 처음 뜬 노드에 생기므로 켜기 전에 둔다.
+      nodeSelector:
+        node.kubernetes.io/type: services
+      containers:
+        - name: rmq
+          image: rabbitmq:3.13.7-management
+          # 메모리 경보 문턱은 상한의 40%(약 400Mi)다. 실제 사용은 최대 175Mi.
+          resources:
+            requests:
+              cpu: 10m
+              memory: 176Mi
+            limits:
+              memory: 1Gi
+          ports:
+            - containerPort: 5672
+              name: amqp
+            - containerPort: 15672
+              name: management
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: secrets-rmq
+                  key: RMQ_USERNAME
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: secrets-rmq
+                  key: RMQ_PASSWORD
+          volumeMounts:
+            - name: rmq-data
+              mountPath: /var/lib/rabbitmq
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+    - metadata:
+        name: rmq-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 10Gi
+        storageClassName: local-path-retain
+        volumeMode: Filesystem

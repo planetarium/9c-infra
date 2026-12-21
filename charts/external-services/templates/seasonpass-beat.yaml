@@ -8,7 +8,7 @@ metadata:
   name: seasonpass-beat
   namespace: {{ $.Release.Name }}
 spec:
-  replicas: 1
+  replicas: {{ if $.Values.standby }}0{{ else }}1{{ end }}
   # beat 이 둘 뜨면 같은 주기 작업을 두 번 넣는다. 옛 파드를 먼저 내린다.
   strategy:
     type: Recreate

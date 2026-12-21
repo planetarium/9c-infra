@@ -18,6 +18,9 @@ spec:
   # 오탐 확률이 올라간다. 스크립트에 나이 게이트가 있어 그것만으로도 막히지만,
   # 상관관계를 굳이 만들 이유가 없다.
   schedule: "{{ .Values.withdrawalBacklogAlert.schedule }}"
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3

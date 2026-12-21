@@ -6,6 +6,9 @@ metadata:
   namespace: {{ $.Release.Name }}
 spec:
   schedule: "0 0 * * *"
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 1
   jobTemplate:

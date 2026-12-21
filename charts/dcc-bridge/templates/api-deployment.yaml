@@ -8,7 +8,7 @@ metadata:
     app: dcc-bridge-api
     app.kubernetes.io/instance: {{ $.Release.Name }}
 spec:
-  replicas: {{ .Values.api.replicas }}
+  replicas: {{ if $.Values.standby }}0{{ else }}{{ .Values.api.replicas }}{{ end }}
   selector:
     matchLabels:
       app: dcc-bridge-api

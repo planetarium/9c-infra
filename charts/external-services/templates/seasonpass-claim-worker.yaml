@@ -8,7 +8,7 @@ metadata:
   name: seasonpass-claim-worker
   namespace: {{ $.Release.Name }}
 spec:
-  replicas: 1
+  replicas: {{ if $.Values.standby }}0{{ else }}1{{ end }}
   # 지급 워커는 서명 키 하나로 플래닛별 nonce 를 매긴다. RollingUpdate 는 옛·새 파드가 잠시 같이
   #   떠서 같은 claim·같은 nonce 를 동시에 처리할 수 있다 — 옛 파드를 먼저 내린다.
   #   새 파드가 못 뜨면 지급이 멈추므로(메시지는 큐에 남음) 배포 때 rollout status 를 지켜본다.

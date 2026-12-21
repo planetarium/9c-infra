@@ -1,0 +1,23 @@
+# 9c-ncp-main-a(NCP nc-main-a) — 9c-main/dcc-bridge 값 위에 9c-ncp-main-a/dcc-bridge/values.yaml 의 차이만 덮는다.
+# 이 클러스터의 ArgoCD 에만 `kubectl apply` 한다(옛 메인넷 클러스터에 적용하면 같은 이름의 앱을 덮어쓴다).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dcc-bridge
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/planetarium/9c-infra.git
+    targetRevision: main
+    path: charts/dcc-bridge
+    helm:
+      valueFiles:
+        - /9c-main/dcc-bridge/values.yaml
+        - /9c-ncp-main-a/dcc-bridge/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dcc-bridge
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

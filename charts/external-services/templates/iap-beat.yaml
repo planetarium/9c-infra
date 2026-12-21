@@ -8,7 +8,7 @@ metadata:
   name: iap-beat
   namespace: {{ $.Release.Name }}
 spec:
-  replicas: 1
+  replicas: {{ if $.Values.standby }}0{{ else }}1{{ end }}
   selector:
     matchLabels:
       app: iap-beat

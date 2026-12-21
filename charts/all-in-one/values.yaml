@@ -6,6 +6,10 @@ clusterName: "9c-sample"
 logLevel: "debug"
 provider: "AWS"
 
+# true 면 체인 노드가 아닌 서비스만 멈춘 상태로 그린다: arena-service·arena-backoffice·mimir·bridge-service 는 replicas 0,
+# bridge-status-bot·block-interval-notifier 는 suspend. 시드·RPC·검증자와 나머지 서비스는 바뀌지 않는다.
+standby: false
+
 # Per-network MetalLB IPAddressPool. Emitted only when provider=RKE2 and
 # the cluster actually runs MetalLB. Turn off on single-node clusters or
 # any RKE2 environment without MetalLB installed.
@@ -204,6 +208,8 @@ gateway:
 
 seed:
   count: 1
+  # 비우면 그리지 않는다. 클래스는 클러스터에 따로 만들어 둔다.
+  priorityClassName: ""
   useTurnServer: false
   image:
     repository: planetariumhq/libplanet-seed
@@ -264,6 +270,12 @@ validator:
     headless: 31234
     graphql: 80
     gossip: 6000
+    # LB 없는 단일 노드에서 피어·합의 포트를 노드 주소로 연다. 비우면 그리지 않는다.
+    headlessHostPort: ""
+    gossipHostPort: ""
+
+  # 비우면 그리지 않는다. 클래스는 클러스터에 따로 만들어 둔다.
+  priorityClassName: ""
 
   # dotnet args
 
@@ -306,6 +318,8 @@ validator:
 
 remoteHeadless:
   count: 1
+  # 비우면 그리지 않는다. 클래스는 클러스터에 따로 만들어 둔다.
+  priorityClassName: ""
   # Periodic rolling restart of all remote-headless StatefulSets to mitigate
   # NetMQ broadcast timeout accumulation (Libplanet hardcoded 1s timeout +
   # per-broadcast DealerSocket lifecycle). Disabled by default; enable per
@@ -501,6 +515,8 @@ worldBoss:
 
 bridge:
   enabled: false
+  # bridge-status-bot·bridge-observer 크론 둘 다에 쓴다. 비우면 그리지 않는다.
+  resources: {}
   bridgeObserverImage:
     repository: planetariumhq/nine-chronicles-bridge-observer
     pullPolicy: Always

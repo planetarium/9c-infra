@@ -1,3 +1,6 @@
+# true 면 모든 Deployment 를 replicas 0, 모든 CronJob 을 suspend 로 그린다. 두 클러스터가 같은 일을 겹쳐 하지 않게 하는 스위치다.
+standby: false
+
 # Override these in 9c-main/dcc-bridge/values.yaml.
 externalSecretKey: ""
 
@@ -7,6 +10,10 @@ serviceAccount:
 
 api:
   enabled: false
+  # cronStatus·cronReport(curl)에 쓴다. 비우면 그리지 않는다.
+  cronResources: {}
+  # cronStatus·cronReport 의 nodeSelector. 비우면 그리지 않는다.
+  cronNodeSelector: {}
   image:
     repository: planetariumhq/dcc-bridge
     tag: ""

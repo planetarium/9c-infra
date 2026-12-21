@@ -8,6 +8,9 @@ metadata:
     app.kubernetes.io/instance: {{ $.Release.Name }}
 spec:
   schedule: {{ .Values.bridge.cronRetry.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   # Forbid prevents two retry runs from racing on the same nc_transfer row;
   # the script picks rows where tx_status is still NULL, so a concurrent run
   # could double-stage if it raced after the first run finished transferAsset

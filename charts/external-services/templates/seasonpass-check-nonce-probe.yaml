@@ -24,6 +24,9 @@ metadata:
 spec:
   # /api/check-nonce 의 지속 시간 판정은 호출될 때만 잰다. 부르는 쪽이 없는 환경에서 판정을 시험하려고 부른다.
   schedule: {{ $cfg.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 120
   successfulJobsHistoryLimit: 3

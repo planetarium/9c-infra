@@ -1,0 +1,44 @@
+# 9c-main/petpop/values.yaml 위에 얹는 9c-ncp-main-a 차이.
+# 요청은 옛 클러스터의 실제 사용량(2026-12-17, 7일 최대) 근처, 메모리 상한은 최대치에 여유를 둔 값이다. 서비스 노드 nc-main-c(4코어·16GB)에서 돈다.
+
+# 이 앱의 켜기 스위치. true 면 Deployment 0개, CronJob suspend. 옛 클러스터의 같은 앱을 멈춘 뒤에만 false 로 바꾸고 sync 한다.
+standby: true
+
+server:
+  # 노드가 하나라 늘려도 나눌 곳이 없고, 낮춘 메모리 요청 기준(80%)으로는 평소에도 최대 10개까지 늘어난다 → 옛 쪽 최소값 2개로 고정.
+  hpa: null
+  replicas: 2
+  nodeSelector:
+    node.kubernetes.io/type: services
+  resources:
+    requests:
+      cpu: 10m
+      memory: 176Mi
+    limits:
+      memory: 1Gi
+
+backoffice:
+  nodeSelector:
+    node.kubernetes.io/type: services
+  resources:
+    requests:
+      cpu: 3m
+      memory: 96Mi
+    limits:
+      memory: 512Mi
+
+workers:
+  # 시즌 자동화·보존 정리도 따로 값이 없으면 이 값을 쓴다.
+  nodeSelector:
+    node.kubernetes.io/type: services
+  # 켜자마자 밀린 실행을 하지 않게 한다.
+  startingDeadlineSeconds: 300
+  resources:
+    requests:
+      cpu: 5m
+      memory: 64Mi
+    limits:
+      memory: 512Mi
+
+# 시크릿은 AWS Secrets Manager 에서 읽지 않는다. 같은 이름의 Secret 을 사람이 클러스터에 직접 만든다.
+externalSecretKey: ""

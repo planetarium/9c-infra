@@ -234,12 +234,18 @@ spec:
         name: validator-{{ $index }}
         ports:
         - containerPort: {{ $.Values.validator.ports.headless }}
+          {{- with $.Values.validator.ports.headlessHostPort }}
+          hostPort: {{ . }}
+          {{- end }}
           name: headless
           protocol: TCP
         - containerPort: {{ $.Values.validator.ports.graphql }}
           name: graphql
           protocol: TCP
         - containerPort: {{ $.Values.validator.ports.gossip }}
+          {{- with $.Values.validator.ports.gossipHostPort }}
+          hostPort: {{ . }}
+          {{- end }}
           name: gossip
           protocol: TCP
         {{- if $.Values.validator.ports.rpc }}
@@ -290,6 +296,9 @@ spec:
       {{- with $.Values.validator.tolerations }}
       tolerations:
         {{- toYaml $.Values.validator.tolerations | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.validator.priorityClassName }}
+      priorityClassName: {{ . }}
       {{- end }}
       dnsPolicy: ClusterFirst
       restartPolicy: Always

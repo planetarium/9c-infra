@@ -25,6 +25,9 @@ spec:
   # claim 워커(-Q claim_queue --concurrency=1, 실제 지급)에 긴 태스크를 얹지 않으려고
   #   celery 가 아니라 별도 Job 으로 돈다.
   schedule: {{ $cfg.schedule | quote }}
+  {{- if $.Values.standby }}
+  suspend: true
+  {{- end }}
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 300
   successfulJobsHistoryLimit: 7
