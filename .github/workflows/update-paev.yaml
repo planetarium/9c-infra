@@ -33,6 +33,10 @@ jobs:
     # 동글이 옵스 앱이 띄운 실행만 승인 없는 mainnet-paev-bot(main 브랜치만) — 동글이는 운영자의 릴리즈 [시작]·[배포] 버튼 뒤에만 띄운다.
     # actor 는 재실행해도 처음 띄운 주체로 남으므로 triggering_actor(재실행한 주체)도 함께 본다 — 사람이 재실행하면 사람 승인을 받는다.
     environment: ${{ (github.actor == 'planetarium-donggeul[bot]' && github.triggering_actor == 'planetarium-donggeul[bot]') && 'mainnet-paev-bot' || 'mainnet-paev' }}
+    # S3 쓰기는 고정 AWS 키 대신 OIDC 역할로 받는다(12/21 사고 뒤 고정 키 폐기). 역할은 mainnet-paev 환경에서만 받을 수 있다.
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       - name: Checkout Repository
@@ -94,6 +98,12 @@ jobs:
               sys.exit(f"시작 블록 조건 불성립: 마지막 start {max(starts)} < tip {tip}, tip+10 ≤ H {h} ≤ tip+1000 이어야 한다 — S3 를 쓰지 않고 멈춘다")
           EOF
 
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::319679068466:role/github-action-role-9c-infra-paev
+          aws-region: us-east-2
+
       - name: Update Pluggable Action Evaluator
         # 입력은 셸 문자열에 바로 넣지 않고 환경 변수로 넘긴다(위 단계에서 형식 검사)
         run: |
@@ -104,5 +114,3 @@ jobs:
           NEW_START: ${{ github.event.inputs.new_start_value }}
           NEW_COMMIT: ${{ github.event.inputs.new_lib9c_commit }}
           GITHUB_TOKEN: ${{ secrets.P_GITHUB_TOKEN }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
