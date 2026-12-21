@@ -1,26 +1,6 @@
 # IAP·시즌패스 celery 의 결과 저장소. 잃어도 되는 값만 있어 디스크에 쓰지 않는다.
 # 다른 서비스의 Redis 로 쓰지 않는다 — 재시작하면 값이 사라진다.
-apiVersion: external-secrets.io/v1beta1
-kind: ExternalSecret
-metadata:
-  name: secrets-redis
-  namespace: shared-services
-  labels:
-    app.kubernetes.io/instance: shared-services
-spec:
-  refreshInterval: 1h
-  secretStoreRef:
-    name: shared-services-secretsmanager
-    kind: SecretStore
-  target:
-    name: secrets-redis
-    creationPolicy: Owner
-  data:
-    - secretKey: REDIS_PASSWORD
-      remoteRef:
-        key: 9c-main-v2/shared-services/redis
-        property: REDIS_PASSWORD
----
+# 비밀번호 시크릿 secrets-redis(REDIS_PASSWORD)는 사람이 클러스터에 직접 만든다(AWS Secrets Manager 를 읽지 않는다).
 apiVersion: v1
 kind: Service
 metadata:
