@@ -1,3 +1,7 @@
+# 이 앱은 NCP 서버 A(9c-ncp-main-a)에서 돈다. true 면 Deployment 0개, CronJob suspend.
+# 지우고 sync 하면 같은 DB·지갑을 쓰는 서비스가 두 곳에서 켜진다. 이 클러스터를 없앨 때까지 둔다.
+standby: true
+
 externalSecretKey: petpop/prod
 
 server:

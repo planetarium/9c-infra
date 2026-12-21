@@ -7,7 +7,8 @@ metadata:
   name: rmq
   namespace: shared-services
 spec:
-  replicas: 1
+  # NCP 서버 A(9c-ncp-main-a/shared-services)에서 돈다. 대기열이 모두 0일 때만 sync 한다.
+  replicas: 0
   serviceName: rmq-service
   selector:
     matchLabels:
