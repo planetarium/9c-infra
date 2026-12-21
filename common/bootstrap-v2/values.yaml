@@ -126,6 +126,8 @@ grafana:
   adminSecret:
     region: us-east-2
     key: ""
+    # true 면 ExternalSecret 을 그리지 않고 사람이 만든 monitoring/grafana-admin 을 그대로 쓴다.
+    manual: false
   # Gateway API 로 공개(templates/grafana-httproute.yaml). HTTPS 리스너에만 붙이고, 같은 이름의 HTTP 요청은 HTTPS 로 301 한다.
   #   grafana.ini 의 server.domain·root_url 과 쿠키 secure 도 이 주소로 맞춘다. host 를 비우면 아무것도 그리지 않는다. hosts(Ingress)와 같이 쓰지 않는다.
   httpRoute:

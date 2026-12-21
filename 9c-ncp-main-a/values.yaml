@@ -132,9 +132,11 @@ grafana:
     uid: fei5kwo4d39j4a
   # 옛 메인넷 Grafana(monitoring.planetarium.network)와 같은 관리자 계정. 그쪽 monitoring/grafana 를 손으로 옮긴 항목이다
   #   (external-secrets 역할에 읽기 권한 — terraform/environments/ncp-main-a).
+  #   12/21 부터 AWS 에서 읽지 않는다(manual). 시크릿 monitoring/grafana-admin 은 사람이 직접 관리한다.
   adminSecret:
     region: us-east-2
     key: 9c-main-v2/monitoring/grafana-admin
+    manual: true
   # https://grafana.9c.gg 로만 연다(http 는 https 로 301). 인증서는 *.9c.gg(services-certificate-secret)를 SNI 로 받는다. DNS 는 사람이 만든다.
   httpRoute:
     host: grafana.9c.gg

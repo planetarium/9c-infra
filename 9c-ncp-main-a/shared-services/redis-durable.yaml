@@ -1,8 +1,7 @@
 # 서비스 공용 Redis — 옛 클러스터 밖의 공용 Redis(iwinv)를 DB 번호 그대로 옮겨 오는 곳. 디스크(AOF+RDB)에 남긴다.
-# 지금 쓰는 곳: rb web2(DB 12)뿐. 잃으면 안 되는 값이 있다 — `league-reward:paid`·`folkvangr-reward:paid`
-#   지급 표식과 메일·보상 대기열(BullMQ).
-# 나중에 옮길 곳(옛 Redis 의 DB 번호 그대로): 아레나·mimir(odin, heimdall), 펫팝. 그때 아래 NetworkPolicy 에
-#   네임스페이스를 더하고 maxmemory·메모리 한도를 올린다.
+# 쓰는 곳: rb web2(DB 12, 12/18 부터), 서비스 이전 뒤 아레나·mimir(odin, heimdall)·펫팝(옛 Redis 의 DB 번호 그대로).
+#   잃으면 안 되는 값이 있다 — rb `league-reward:paid`·`folkvangr-reward:paid` 지급 표식과 메일·보상 대기열(BullMQ),
+#   아레나 티켓 구매·전투 처리 대기열(Hangfire)과 어디까지 봤는지 표시, 펫팝 세션·퀘스트 대기열(Bull)·시즌 자동화 표식.
 # IAP·시즌패스의 celery 결과는 여기 두지 않는다 — 잃어도 되는 값이라 디스크 없는 Redis 를 따로 쓴다.
 # rb crazygames 는 자기 `compat-redis` 를 따로 쓴다. 같은 키 이름을 써서 섞이면 지급이 꼬인다.
 #
@@ -10,7 +9,11 @@
 # 붙는 서비스가 없으면 빈 채로 돈다. 백업은 `redis-durable-backup.yaml`(하루 한 번 S3).
 #
 # 메모리(2026-12-18 실측): 옛 Redis 전체 used_memory 711MB(최고 847MB), 그중 DB 12 는 표본으로 약 100MB.
-#   maxmemory 1gb — DB 12 만 있을 때. **아레나·펫팝·mimir 까지 옮기면 2gb 로, 한도는 3Gi 로 올린다.**
+#   maxmemory 2gb — 아레나·펫팝·mimir 까지 옮긴 뒤. ConfigMap 만 바꿔서는 도는 Redis 에 들어가지 않는다:
+#   파드를 다시 띄우지 않고 `redis-cli CONFIG SET maxmemory 2gb` 로 넣는다(rb web2 가 끊기지 않는다).
+#   **메모리 한도(아래 limits, 지금 1536Mi)는 3Gi 로 올려야 하지만 여기서 바꾸지 않았다** — StatefulSet 을 바꿔 sync 하면
+#   redis-durable-0 이 다시 떠서 rb web2 가 AOF 를 읽는 동안 끊긴다. 점검 안에서 따로 올린다. 그 전까지는 데이터가
+#   1.2GB 를 넘지 않는지 본다(옛 Redis 전체 최고 847MB).
 #   한도는 maxmemory 의 1.5배: AOF 재작성·RDB 저장 때 fork 한 자식이 바뀐 쪽만큼 메모리를 더 쓴다(쓰기 초당 50번 안팎이라 작다).
 # maxmemory 에 닿으면 noeviction 이라 쓰기가 오류로 실패한다. 값을 몰래 버리지 않는다.
 # TODO(모니터링): 메모리 사용률·쓰기 오류·AOF 실패·백업 실패 알림. 지표는 아래 redis-exporter 사이드카가 낸다.
@@ -29,28 +32,8 @@ value: 100000
 globalDefault: false
 description: 서비스가 같이 쓰는 저장소(디스크 Redis)
 ---
-apiVersion: external-secrets.io/v1beta1
-kind: ExternalSecret
-metadata:
-  name: secrets-redis-durable
-  namespace: shared-services
-  labels:
-    app.kubernetes.io/instance: shared-services
-spec:
-  refreshInterval: 1h
-  secretStoreRef:
-    name: shared-services-secretsmanager
-    kind: SecretStore
-  target:
-    name: secrets-redis-durable
-    creationPolicy: Owner
-  data:
-    # 영문·숫자만(서비스의 접속 주소 안에 그대로 들어간다). 바꾸면 이 파드와 붙는 서비스를 모두 다시 띄운다.
-    - secretKey: REDIS_PASSWORD
-      remoteRef:
-        key: 9c-main-v2/shared-services/redis-durable
-        property: REDIS_PASSWORD
----
+# 비밀번호 시크릿 secrets-redis-durable(REDIS_PASSWORD, 영문·숫자만)은 사람이 클러스터에 직접 만든다(AWS Secrets Manager 를 읽지 않는다).
+# 바꾸면 이 파드와 붙는 서비스를 모두 다시 띄운다.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -80,7 +63,7 @@ data:
     stop-writes-on-bgsave-error yes
     rdbcompression yes
     rdbchecksum yes
-    maxmemory 1gb
+    maxmemory 2gb
     maxmemory-policy noeviction
     tcp-keepalive 300
     timeout 0
@@ -244,7 +227,7 @@ spec:
             storage: 5Gi
 ---
 # Redis(6379)에는 쓰는 네임스페이스와 이 네임스페이스의 옮기기 도구·백업 파드(`redis-durable-client: "true"`)만 붙는다.
-# 아레나·mimir·펫팝을 옮길 때 values 에 odin, heimdall, petpop 을 더한다.
+# 쓰는 네임스페이스: rb web2, 아레나·mimir(odin, heimdall), 펫팝.
 # 지표(9121)는 monitoring 네임스페이스(Prometheus)만.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -266,6 +249,9 @@ spec:
                 operator: In
                 values:
                   - ragnarok-breaker-prod-web2
+                  - odin
+                  - heimdall
+                  - petpop
         - podSelector:
             matchLabels:
               redis-durable-client: "true"
