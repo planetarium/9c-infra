@@ -93,7 +93,7 @@ remoteHeadless:
   resources:
     requests:
       cpu: "1"
-      memory: 10Gi
+      memory: 8Gi  # 12/22: 같은 서버의 새 오딘 검증자(chain-test/odin-val, 예약 8Gi)가 밀려나지 않게 예약만 줄임(실사용 ~8Gi, limit 그대로)
     limits:
       memory: 20Gi
 
