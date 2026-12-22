@@ -4,6 +4,8 @@ NCP 단일 서버 `nc-internal-1`(RKE2 한 노드)용 인터널 값입니다. �
 
 > 앱 이름(`odin`, `heimdall`, `portal` …)이 옛 인터널·메인넷과 똑같습니다. 모든 명령에 `--context <새 컨텍스트>` 를 적고, 먼저 `kubectl --context <새 컨텍스트> get nodes` 에 `nc-internal-1` 만 나오는지 확인합니다.
 
+비밀값은 AWS Secrets Manager 에서 읽지 않습니다. 같은 이름의 Secret 을 사람이 클러스터에 직접 만들고 고칩니다.
+
 ## 전환 때 켤 값
 
 옛 클러스터에서 같은 것이 내려간 것을 확인한 뒤에만 켭니다.
