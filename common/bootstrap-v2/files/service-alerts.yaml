@@ -1,0 +1,121 @@
+# 서비스 알림(grafana.nodeAlerting.services). grafana.yaml 이 이 파일을 읽어 프로비저닝한다. {{ }} 는 grafana.yaml 이 이스케이프한다.
+#   2026-12-21 옛 메인넷 클러스터에서 옮긴 서비스를 보는 규칙 — 그 서비스가 있는 클러스터에서만 켠다(지표가 없으면 울리는 규칙이 있다).
+#   지표: kube-state-metrics(CronJob)와 prometheus 잡 client-telemetry.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: petpop-alerts
+    folder: PetPop
+    interval: 1m
+    rules:
+      # 시즌 자동화 CronJob(10분 주기)이 30분 넘게 성공하지 못함. 지표가 사라져도 울린다.
+      - uid: petpop-season-automation-stalled
+        title: PetPop Season Automation Not Running
+        noDataState: Alerting
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'time() - max(kube_cronjob_status_last_successful_time{namespace="petpop",cronjob="petpop-season-automation"})'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1800] }
+        for: 10m
+        labels:
+          severity: critical
+          service: petpop
+        annotations:
+          summary: '펫팝 시즌 자동화 CronJob 이 30분 넘게 성공하지 못했다 — 시즌 종료 보상 지급이 멈췄을 수 있다'
+  # 클라이언트 운영 지표(telemetry 서비스). 믹스패널을 대신해 클라이언트가 보내는 실패 건수를 본다.
+  - orgId: 1
+    name: client-telemetry-alerts
+    folder: Client Telemetry
+    interval: 1m
+    rules:
+      # Unity/Error 코드 26·27(액션 타임아웃) 급증. 절대 건수가 100 넘고, 직전 7일 시간당 평균의 3배를 넘을 때만.
+      #   avg_over_time 은 있는 표본만 평균하므로 첫 7일에도 그때까지 쌓인 이력과 비교해 울릴 수 있다
+      #   (비교할 직전 이력이 아예 없는 첫 1시간만 비어서 울리지 않는다).
+      - uid: client-telemetry-action-timeout-spike
+        title: Client Action Timeout Spike
+        noDataState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'sum by (planet) (increase(client_events_total{event="Unity/Error",code=~"26|27",planet=~"odin|heimdall"}[1h])) and on (planet) (sum by (planet) (increase(client_events_total{event="Unity/Error",code=~"26|27",planet=~"odin|heimdall"}[1h])) > 3 * avg_over_time(sum by (planet) (increase(client_events_total{event="Unity/Error",code=~"26|27",planet=~"odin|heimdall"}[1h]))[7d:1h] offset 1h))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [100] }
+        for: 15m
+        labels:
+          severity: warning
+          service: client-telemetry
+        annotations:
+          summary: '{{ $labels.planet }} 클라이언트 액션 타임아웃(Unity/Error 26·27)이 최근 1시간 {{ printf "%.0f" $values.A.Value }}건 — 평소 7일 평균의 3배 넘게 급증했다. 노드·RPC 상태부터 본다'
+      # 플래닛·버전 레지스트리 갱신이 1시간 넘게 성공하지 못함. 허용 목록이 낡으면 새 버전·플래닛 라벨이 other 로 접힌다.
+      #   기동 뒤 한 번도 성공하지 못하면 값이 0 이라 같은 식으로 울린다. 서비스가 죽어 지표가 없을 때는 Telemetry Down 이 맡는다.
+      - uid: client-telemetry-registry-stale
+        title: Telemetry Allowlist Stale
+        noDataState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'time() - max(telemetry_registry_last_success_timestamp{job="client-telemetry"})'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [3600] }
+        for: 30m
+        labels:
+          severity: warning
+          service: client-telemetry
+        annotations:
+          summary: '클라이언트 지표 수집 서비스의 허용 목록(플래닛·버전 레지스트리)이 {{ printf "%.0f" $values.A.Value }}초째 갱신되지 않았다 — 새 버전·플래닛 라벨이 other 로 접힌다. 레지스트리 주소 접근부터 본다'
+      # 수집 서비스 자체가 죽으면 지표가 사라지므로 noData 도 울린다.
+      - uid: client-telemetry-down
+        title: Telemetry Down
+        noDataState: Alerting
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'up{job="client-telemetry"}'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 10m
+        labels:
+          severity: warning
+          service: client-telemetry
+        annotations:
+          summary: '클라이언트 지표 수집 서비스(9c-external-services/telemetry)를 10분 넘게 스크레이프하지 못했다 — 클라이언트 실패 지표가 쌓이지 않는다'
