@@ -166,7 +166,8 @@ grafanaAlerts:
   clientTelemetry: false
   headless: false
   iap: false
-  # 동글이 옵스를 쉬는 동안 끈다. 다시 켤 때 이 줄과 아래 donggeul-ops-relay-stale 을 지운다.
+  # 동글이 옵스를 쉬는 동안 끈다. 다시 켜면 생존 신호·중계는 서버 A(9c-ncp-main-a)에서 본다.
+  donggeulHeartbeat: false
   donggeulRelay: false
   # 규칙을 다시 켤 때는 이 목록에서도 뺀다(남겨 두면 재시작마다 지워졌다 다시 생긴다).
   # headless-disk-io-error(Loki)는 새 쪽에 대체가 없다 — 서버 B 에 Loki 가 없어 node-filesystem-readonly 와 블록 정지가 대신 본다.
@@ -177,11 +178,18 @@ grafanaAlerts:
     - client-telemetry-down
     - headless-disk-io-error
     - chain-block-production-halted
+    - donggeul-ops-heartbeat-stale
     - donggeul-ops-relay-stale
     - iap-watchdog-stalled
     - iap-db-maintenance-stalled
     - iap-beat-restart-flapping
     - iap-beat-unavailable
+    # 서버 A(9c-ncp-main-a)로 옮긴 감시. 아래 edgeProbe·mimirIndexLag 를 함께 껐다.
+    - mainnet-edge-unreachable
+    - mainnet-edge-probe-down
+    - mainnet-edge-cert-expiring
+    - mimir-index-lag
+    - mimir-index-check-stale
     # 화면에서 만든 "Odin Headless PVC usage" — 옛 오딘 노드가 없어 NoData 로 울린다. 남은 PVC 는 pvc-usage-* 가 본다.
     - eegvhkqhjrshsf
 
@@ -213,8 +221,9 @@ nodeWatch:
 
 # 메인넷 RPC 입구 외부 감시(templates/edge-probe.yaml + grafana.yaml 의 edge-probe-alerts). 유저가 쓰는 공개 주소를 30초마다 조회한다.
 #   플래닛 레지스트리에서 이 주소를 바꾸면 여기도 같이 바꾼다.
+#   2026-12-22 서버 A 로 옮겨 여기서는 끈다.
 edgeProbe:
-  enabled: true
+  enabled: false
   nodeSelector:
     node.kubernetes.io/type: general
   targets:
@@ -227,8 +236,9 @@ edgeProbe:
 
 # mimir(9cscan) 색인 지연 감시(templates/mimir-index-lag.yaml + grafana.yaml 의 mimir-index-alerts).
 #   색인 워커는 pt2 docker 라 클러스터 밖이다. 여기서는 mimir-gql 의 색인 블록과 rpc tip 만 잰다.
+#   2026-12-22 서버 A 로 옮겨 여기서는 끈다.
 mimirIndexLag:
-  enabled: true
+  enabled: false
   # tip 은 레지스트리의 headless.gql 노드를 먼저 쓰고, 다 실패하면 아래 headless(클러스터 안)로 되돌아간다.
   registryUrl: https://planets.nine-chronicles.com/planets/
   networks:

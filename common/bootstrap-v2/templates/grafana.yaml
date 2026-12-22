@@ -346,7 +346,8 @@ spec:
                     annotations:
                       summary: '{{`{{ "{{" }} $labels.deployment {{ "}}" }}`}} 가 10분째 기동하지 못했다 — 주기 작업이 전부 멈춘 상태다'
               {{- end }}
-              {{- if (.Values.donggeulOps).enabled }}
+              {{- /* donggeulHeartbeat 를 끄면 이 그룹(중계·펫팝 규칙 포함) 전체를 뺀다 — 규칙 없는 그룹을 만들지 않는다. */}}
+              {{- if and (.Values.donggeulOps).enabled (ne (toString (.Values.grafanaAlerts).donggeulHeartbeat) "false") }}
               # (2026-10-23) 무인 운영의 dead-man's switch. 펫팝 시즌 자동화 결과는 동글이 옵스(pt4)가 Job 로그를
               #   읽어 Slack 에 올린다 — 동글이가 죽으면 결과도 실패도 아무도 못 본다. 그래서 클러스터 쪽에서 본다.
               #   ⚠️ noDataState 가 Alerting 이어야 한다 — 지표가 사라지는 것이 곧 증상이다.
