@@ -137,8 +137,8 @@ grafana:
       enabled: true
     redisDurable: true
     services: true
-    # 동글이를 쉬는 동안 끈다. 다시 켤 때 pushgateway.9c.gg 로 heartbeat 가 들어오는 것을 확인하고 true 로 바꾼다.
-    donggeul: false
+    # 동글이 heartbeat·결과 중계 알림(files/donggeul-alerts.yaml). 지표가 없으면 바로 울린다 — 동글이를 쉬게 할 때는 false 로.
+    donggeul: true
   # 옛 Grafana 에서 화면으로 만든 Loki 데이터소스와 같은 이름·uid — 그쪽 대시보드 JSON 을 그대로 가져올 수 있다.
   lokiDatasource:
     enabled: true
