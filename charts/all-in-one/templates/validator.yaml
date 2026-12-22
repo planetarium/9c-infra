@@ -1,5 +1,21 @@
 {{ range $idx := until (int .Values.validator.count) }}
 {{ $index := add $idx 5 }}
+{{- /* opt-in 값(기본값이면 렌더가 바뀌지 않는다): privateKeySecret·noMiner·waitForSeed·livenessProbe.enabled·readinessProbe·mountChartConfigMaps·terminationGracePeriodSeconds·automountServiceAccountToken·enableServiceLinks */}}
+{{- $pkSecretName := dig "privateKeySecret" "name" "" $.Values.validator }}
+{{- $mountChartConfigMaps := dig "mountChartConfigMaps" true $.Values.validator }}
+{{- $livenessProbe := and (eq $.Values.global.networkType "Main") (dig "livenessProbe" "enabled" true $.Values.validator) }}
+{{- if and $pkSecretName (not (dig "privateKeySecret" "key" "" $.Values.validator)) }}
+{{- fail "validator.privateKeySecret.name 을 쓰면 privateKeySecret.key 도 적는다" }}
+{{- end }}
+{{- if and $pkSecretName (gt (int $.Values.validator.count) 1) }}
+{{- fail "validator.privateKeySecret 는 validator.count=1 에서만 쓴다(한 키를 두 검증자가 쓰면 이중 서명)" }}
+{{- end }}
+{{- if and $.Values.global.resetSnapshot (not $mountChartConfigMaps) }}
+{{- fail "validator mountChartConfigMaps=false 에서는 global.resetSnapshot 을 켤 수 없다(스냅샷 리셋 스크립트 없음)" }}
+{{- end }}
+{{- if and $livenessProbe (not $mountChartConfigMaps) }}
+{{- fail "validator livenessProbe 는 probe-script 마운트가 필요하다 — mountChartConfigMaps=false 이면 livenessProbe.enabled=false 로" }}
+{{- end }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -54,7 +70,9 @@ spec:
           }]
         {{- end }}
     spec:
+      {{- if or $.Values.global.resetSnapshot $.Values.validator.datadog.enabled (dig "waitForSeed" true $.Values.validator) }}
       initContainers:
+      {{- end }}
       {{- if $.Values.global.resetSnapshot }}
       - args:
         - 'https://snapshots.nine-chronicles.com/{{ $.Values.snapshot.path }}'  
@@ -117,6 +135,7 @@ spec:
         - mountPath: /data
           name: validator-data-{{ $index }}
       {{- end }}
+      {{- if dig "waitForSeed" true $.Values.validator }}
       - command:
         - sh
         - '-c'
@@ -142,6 +161,7 @@ spec:
         resources: {}
         terminationMessagePath: /dev/termination-log
         terminationMessagePolicy: File
+      {{- end }}
       containers:
       - args:
         - NineChronicles.Headless.Executable.dll
@@ -168,8 +188,12 @@ spec:
         {{- if eq $.Values.global.consensusType "pbft" }}
         - --swarm-private-key
         - $(PRIVATE_KEY)
+        {{- if $.Values.validator.noMiner }}
+        - --no-miner
+        {{- else }}
         - --miner-private-key
         - $(PRIVATE_KEY)
+        {{- end }}
         - --consensus-private-key
         - $(PRIVATE_KEY)
         - --consensus-port={{ $.Values.validator.ports.gossip }}
@@ -190,8 +214,8 @@ spec:
           - name: PRIVATE_KEY
             valueFrom:
               secretKeyRef:
-                key: validator-private-key-{{ $index }}
-                name: private-keys
+                key: {{ dig "privateKeySecret" "key" "" $.Values.validator | default (printf "validator-private-key-%d" (int $index)) }}
+                name: {{ $pkSecretName | default "private-keys" }}
           {{- if $.Values.validator.loggingEnabled }}
           - name: POD_NAME
             valueFrom:
@@ -230,7 +254,7 @@ spec:
             {{- toYaml . | nindent 10 }}
           {{- end }}
         image: {{ $.Values.validator.image.repository | default $.Values.global.image.repository }}:{{ $.Values.validator.image.tag | default $.Values.global.image.tag }}
-        imagePullPolicy: Always
+        imagePullPolicy: {{ $.Values.validator.image.pullPolicy | default "Always" }}
         name: validator-{{ $index }}
         ports:
         - containerPort: {{ $.Values.validator.ports.headless }}
@@ -253,7 +277,7 @@ spec:
           name: rpc
           protocol: TCP
         {{- end }}
-        {{- if eq $.Values.global.networkType "Main"  }}
+        {{- if $livenessProbe }}
         livenessProbe:
           exec:
             command:
@@ -263,6 +287,10 @@ spec:
           periodSeconds: 30
           timeoutSeconds: 30
         {{- end }}
+        {{- with $.Values.validator.readinessProbe }}
+        readinessProbe:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         resources:
           {{- toYaml $.Values.validator.resources | nindent 10 }}
         terminationMessagePath: /dev/termination-log
@@ -270,6 +298,7 @@ spec:
         volumeMounts:
         - mountPath: /data
           name: validator-data-{{ $index }}
+        {{- if $mountChartConfigMaps }}
         - mountPath: /bin/liveness_probe_validator.sh
           name: probe-script
           readOnly: true
@@ -278,13 +307,16 @@ spec:
           name: probe-script
           readOnly: true
           subPath: readiness_probe.sh
+        {{- end }}
         {{- if $.Values.validator.loggingEnabled }}
         - mountPath: /app/logs
           name: json-log
         {{- end }}
+        {{- if $mountChartConfigMaps }}
         - mountPath: /app/appsettings.configmap.json
           name: appsettings
           subPath: appsettings.json
+        {{- end }}
       {{- with $.Values.validator.nodeSelector }}
       nodeSelector:
       {{- if kindIs "slice" . }}
@@ -300,11 +332,18 @@ spec:
       {{- with $.Values.validator.priorityClassName }}
       priorityClassName: {{ . }}
       {{- end }}
+      {{- if hasKey $.Values.validator "automountServiceAccountToken" }}
+      automountServiceAccountToken: {{ $.Values.validator.automountServiceAccountToken }}
+      {{- end }}
+      {{- if hasKey $.Values.validator "enableServiceLinks" }}
+      enableServiceLinks: {{ $.Values.validator.enableServiceLinks }}
+      {{- end }}
       dnsPolicy: ClusterFirst
       restartPolicy: Always
       schedulerName: default-scheduler
-      terminationGracePeriodSeconds: 30
+      terminationGracePeriodSeconds: {{ $.Values.validator.terminationGracePeriodSeconds | default 30 }}
       volumes:
+      {{- if $mountChartConfigMaps }}
       - configMap:
           defaultMode: 448
           name: {{ $.Release.Name }}-probe-script
@@ -313,16 +352,19 @@ spec:
         configMap:
           defaultMode: 0700
           name: {{ $.Release.Name }}-download-snapshot-script
+      {{- end }}
       {{- if $.Values.validator.loggingEnabled }}
       - hostPath:
           path: /var/log/headless
           type: DirectoryOrCreate
         name: json-log
       {{- end }}
+      {{- if $mountChartConfigMaps }}
       - name: appsettings
         configMap:
           defaultMode: 0700
           name: appsettings
+      {{- end }}
       - name: validator-data-{{ $index }}
         persistentVolumeClaim:
           claimName: {{ index $.Values.validator.storage.volumeNames $idx }}

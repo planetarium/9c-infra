@@ -297,6 +297,35 @@ validator:
   privateKeys: []
   # - "<private key>"
 
+  # 키를 private-keys/validator-private-key-<n> 대신 다른 Secret 에서 읽는다. 차트는 이 Secret 을 그리지 않는다(사람이 넣는다).
+  # count 가 1 일 때만 쓸 수 있다(한 키를 두 검증자가 쓰면 이중 서명).
+  privateKeySecret:
+    name: ""
+    key: ""
+
+  # true 면 --miner-private-key 대신 --no-miner(합의 키로만 블록을 만든다).
+  noMiner: false
+
+  # false 면 시드 graphql 응답을 기다리는 init 컨테이너(wait)를 그리지 않는다.
+  waitForSeed: true
+
+  # networkType Main 에서 그리는 liveness probe(liveness_probe_validator.sh). false 면 그리지 않는다.
+  livenessProbe:
+    enabled: true
+
+  # 있으면 그대로 readinessProbe 로 그린다.
+  readinessProbe: {}
+
+  # false 면 probe-script·download-snapshot-script·appsettings ConfigMap 을 마운트하지 않는다
+  # (그 ConfigMap 이 없는 클러스터에서 파드가 ContainerCreating 에 걸리지 않게). livenessProbe·resetSnapshot 과 같이 쓸 수 없다.
+  mountChartConfigMaps: true
+
+  terminationGracePeriodSeconds: 30
+
+  # 값을 적었을 때만 그린다.
+  # automountServiceAccountToken: false
+  # enableServiceLinks: false
+
   storage:
     volumeNames: []
 
