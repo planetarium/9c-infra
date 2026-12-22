@@ -38,7 +38,7 @@ validator:
   #    chain-test 쪽을 0 으로 내리고 파드가 사라진 것을 확인한 뒤 1 로 바꾸는 PR 을 머지하고 StatefulSet 만 sync.
   #    1 인 채로 일찍 sync 하면 우선순위가 높은 이 파드가 돌고 있는 chain-test 검증자를 선점해 내린다(계획 밖 체인 정지).
   #    되돌릴 때도 여기를 0 으로 되돌린다(차트의 replicas 는 1 고정이라 손으로 0 으로 내려도 다음 sync 가 되살린다).
-  count: 0
+  count: 1
   # 키는 사람이 넣는 Secret 에서 읽는다(차트는 그리지 않는다). private-keys 는 쓰지 않는다.
   privateKeySecret:
     name: validator-key-rotation
