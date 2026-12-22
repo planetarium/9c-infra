@@ -1,0 +1,92 @@
+# 메인넷 RPC 입구 외부 감시 알림(grafana.nodeAlerting 을 쓰는 클러스터에서 edgeProbe.enabled 일 때). grafana.yaml 이 이 파일을 읽어
+#   프로비저닝한다. {{ }} 는 grafana.yaml 이 이스케이프한다. 규칙은 grafana.yaml 의 slackAlerting 쪽 edge-probe-alerts 와 같다 —
+#   한쪽을 고치면 다른 쪽도 고친다. 다른 점 둘: 받는 곳은 nodeAlerting 의 기본 연락처(node-alert-slack)이고,
+#   execErrState 는 OK 다 — 조회 오류는 node-alerts.yaml 의 Node Metrics Down 하나만 울린다(그 파일 머리말과 같은 관례).
+#   지표: templates/edge-probe.yaml + prometheus.yaml 의 edge-probe-* 잡.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: edge-probe-alerts
+    folder: Headless
+    interval: 1m
+    rules:
+      # 최근 5분 실패율. gRPC 는 정상이어도 probe_success 가 0 이라 12(Unimplemented)도 정상으로 친다.
+      #   rpc-1 은 매일 정기 재시작으로 1~2분 응답이 없다(5분 중 최대 0.4) → 절반을 넘을 때만 울린다.
+      #   완전히 멈추면 약 4분 안에 울리고, 절반 넘게 실패하는 간헐 장애도 잡는다.
+      - uid: mainnet-edge-unreachable
+        title: Mainnet RPC Edge Unreachable
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '(1 - avg_over_time(probe_success{job="edge-probe-graphql"}[5m])) or (1 - avg_over_time(probe_success{job="edge-probe-grpc"}[5m]) - avg_over_time((probe_grpc_status_code{job="edge-probe-grpc"} == bool 12)[5m:30s]))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.5] }
+        for: 1m
+        labels:
+          severity: critical
+          service: edge
+        annotations:
+          summary: '{{ $labels.network }} 메인넷 RPC 공개 주소({{ $labels.instance }}, {{ $labels.check }})가 최근 5분 조회의 절반 넘게 실패했다 — 이 주소를 쓰는 유저는 접속하지 못한다. 같은 네트워크 tip 지표가 오르고 있으면 노드가 아니라 입구 문제다(headless topology "메인넷 RPC 입구").'
+      # 감시 자체가 멈춘 경우. 지표가 아예 없어도 울린다.
+      - uid: mainnet-edge-probe-down
+        title: Mainnet RPC Edge Probe Not Running
+        noDataState: Alerting
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'min(up{job=~"edge-probe-.*"})'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 10m
+        labels:
+          severity: warning
+          service: edge
+        annotations:
+          summary: '메인넷 RPC 입구 외부 감시가 10분 넘게 멈췄다 — monitoring/edge-probe 파드부터 본다. 유저 장애가 아니라 감시 공백이다'
+      # 인증서는 만료 30일 전에 자동 갱신된다. 14일 아래로 내려가면 갱신이 실패하고 있다.
+      - uid: mainnet-edge-cert-expiring
+        title: Mainnet RPC Edge Certificate Expiring
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: '(probe_ssl_earliest_cert_expiry{job="edge-probe-graphql"} - time()) / 86400'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [14] }
+        for: 1h
+        labels:
+          severity: warning
+          service: edge
+        annotations:
+          summary: '{{ $labels.instance }} 인증서가 {{ printf "%.0f" $values.A.Value }}일 뒤 만료된다 — 입구의 cert-manager 갱신이 실패하고 있다'
