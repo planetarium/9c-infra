@@ -116,7 +116,7 @@ grafana:
     enabled: false
   nodeAlerting:
     enabled: true
-    # 웹훅은 AWS 에서 읽지 않는다. 시크릿 monitoring/slack-node-alert(키 webhook)은 사람이 직접 관리한다.
+    # 노드 알림 웹훅은 AWS 에서 읽지 않는다. 시크릿 monitoring/slack-node-alert(키 webhook)은 사람이 직접 관리한다.
     secret:
       key: ""
     # rb 알림 → #9c-ragnarok-infra-alert(옛 클러스터와 같은 규칙·웹훅). 웹훅은 ap-northeast-2 의 9c-main-v2/slack 을 읽는다

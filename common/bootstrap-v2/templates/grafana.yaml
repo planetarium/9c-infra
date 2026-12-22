@@ -226,6 +226,7 @@ spec:
                       severity: critical
                     annotations:
                       summary: 'v8-gateway replicas > 1 in {{`{{ "{{" }} $labels.namespace {{ "}}" }}`}} — V8 4009 kick risk, must stay 1'
+              {{- if ne (toString (.Values.grafanaAlerts).iap) "false" }}
               # (2026-09-29) beat 데드락 사고 후속. 사고의 핵심은 "beat 이 죽었다" 가 아니라
               #   "죽은 걸 4시간 20분 동안 아무도 몰랐다" 였다 — 알람을 쏘는 status_monitor 가
               #   바로 그 beat 의 스케줄이었기 때문이다. 아래 3개는 그 바깥에서 본다.
@@ -344,6 +345,7 @@ spec:
                       service: iap
                     annotations:
                       summary: '{{`{{ "{{" }} $labels.deployment {{ "}}" }}`}} 가 10분째 기동하지 못했다 — 주기 작업이 전부 멈춘 상태다'
+              {{- end }}
               {{- if (.Values.donggeulOps).enabled }}
               # (2026-10-23) 무인 운영의 dead-man's switch. 펫팝 시즌 자동화 결과는 동글이 옵스(pt4)가 Job 로그를
               #   읽어 Slack 에 올린다 — 동글이가 죽으면 결과도 실패도 아무도 못 본다. 그래서 클러스터 쪽에서 본다.
