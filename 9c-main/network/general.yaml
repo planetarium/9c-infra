@@ -4,7 +4,7 @@ provider: RKE2
 global:
   image:
     repository: planetariumhq/ninechronicles-headless
-    tag: "401"
+    tag: "git-592672b37212feaab0d1cd23a97f89f885335c9c"
 
 seed:
   image:

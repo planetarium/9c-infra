@@ -140,6 +140,8 @@ spec:
               sleep 5s
             done
 
+            {{- if $.Values.global.validatorPath }}
+
             VALIDATOR="{{ $.Values.global.validatorPath }}/ui/playground"
 
             echo Checking: ${VALIDATOR}
@@ -149,6 +151,7 @@ spec:
               echo "Not ready"
               sleep 5s
             done
+            {{- end }}
 
             echo Ready
           image: alpine

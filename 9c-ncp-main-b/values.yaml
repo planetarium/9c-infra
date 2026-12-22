@@ -56,10 +56,10 @@ grafana:
     enabled: false
   nodeAlerting:
     enabled: true
+    # 노드 알림 웹훅은 AWS 에서 읽지 않는다. 시크릿 monitoring/slack-node-alert(키 webhook)은 사람이 직접 관리한다.
     secret:
-      region: us-east-2
-      key: 9c-main-v2/heimdall/slack
-      property: slack-webhook-url
+      key: ""
+    chainHalt: true
 prometheus:
   server:
     persistentVolume:
@@ -107,6 +107,19 @@ prometheus:
         static_configs:
           - targets:
               - prometheus-kube-state-metrics.monitoring.svc.cluster.local:8080
+      # 메인넷 RPC 노드의 tip(ninechronicles_tip_index) — 블록 생성 정지 알림(files/chain-alerts.yaml).
+      - job_name: scrape-headlesses
+        scrape_interval: 8s
+        scrape_timeout: 6s
+        static_configs:
+          - labels:
+              network: odin
+            targets:
+              - remote-headless-1.odin.svc.cluster.local:80
+          - labels:
+              network: heimdall
+            targets:
+              - remote-headless-1.heimdall.svc.cluster.local:80
 
 # 동글이 옵스가 릴리즈 때 RPC 노드를 sync 한다(앱 둘, 리소스 지정만 — 정책은 templates/donggeul-ops-rbac.yaml).
 donggeulOps:

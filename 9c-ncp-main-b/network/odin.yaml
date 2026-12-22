@@ -11,8 +11,8 @@ longhorn:
   enabled: false
 
 global:
-  # 공개 이름(odin-validator-5)은 이 서버의 입구를 거쳐 온다 → 노드 이름으로 바로 본다.
-  validatorPath: "odin-node-validator-5.nine-chronicles.com"
+  # 비우면 검증자와 높이를 비교하지 않고, 마지막 블록 시각으로 상태를 본다. 새 검증자는 GraphQL 을 밖으로 열지 않는다.
+  validatorPath: ""
   storageClassName: chain-local
   storage:
   - name: remote-headless-data-1-remote-headless-1-0
@@ -93,7 +93,7 @@ remoteHeadless:
   resources:
     requests:
       cpu: "1"
-      memory: 10Gi
+      memory: 8Gi  # 12/22: 같은 서버의 새 오딘 검증자(chain-test/odin-val, 예약 8Gi)가 밀려나지 않게 예약만 줄임(실사용 ~8Gi, limit 그대로)
     limits:
       memory: 20Gi
 

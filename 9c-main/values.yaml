@@ -70,39 +70,6 @@ prometheus:
     persistentVolume:
       size: 60Gi
     extraScrapeConfigs:
-      - job_name: scrape-headlesses
-        metrics_path: /metrics
-        scrape_interval: 8s
-        scrape_timeout: 6s
-        static_configs:
-          - labels:
-              group: odin-rpc
-            targets:
-              - remote-headless-1.odin.svc.cluster.local:80
-              - remote-headless-2.odin.svc.cluster.local:80
-              - remote-headless-3.odin.svc.cluster.local:80
-              - odin-node-4.nine-chronicles.com:80
-              - odin-node-5.nine-chronicles.com:80
-          - labels:
-              group: odin-validator
-            targets:
-              - validator-5.odin.svc.cluster.local:80
-          - labels:
-              group: heimdall-rpc
-            targets:
-              - remote-headless-1.heimdall.svc.cluster.local:80
-          - labels:
-              group: heimdall-validator
-            targets:
-              - validator-5.heimdall.svc.cluster.local:80
-          - labels:
-              group: thor-rpc
-            targets:
-              - remote-headless-1.thor.svc.cluster.local:80
-          - labels:
-              group: thor-validator
-            targets:
-              - validator-5.thor.svc.cluster.local:80
       - job_name: longhorn
         metrics_path: /metrics
         scrape_interval: 30s
@@ -148,14 +115,6 @@ prometheus:
         static_configs:
           - targets:
             - prometheus-kube-state-metrics.monitoring.svc.cluster.local:8080
-      # (2026-11-23) 클라이언트 운영 지표 수집 서비스(9c-external-services/telemetry).
-      - job_name: client-telemetry
-        metrics_path: /metrics
-        scrape_interval: 30s
-        scrape_timeout: 10s
-        static_configs:
-          - targets:
-            - telemetry.9c-external-services.svc.cluster.local:8000
 datadog:
   enabled: false
   clusterAgent:
@@ -262,12 +221,31 @@ donggeulOps:
 pushgatewayIngress:
   host: pushgateway.9c.gg
 
-# 조건부 Grafana 규칙. petpopSeasonAutomation 은 메인넷 season-automation CronJob 을 켤 때 같이 true.
+# 조건부 Grafana 규칙. 2026-12-22 체인 노드·서비스가 NCP 서버로 옮겨 가 여기서는 끈다 — 블록 정지는 9c-ncp-main-b,
+#   펫팝 시즌 자동화·클라이언트 지표·IAP 는 9c-ncp-main-a 의 grafana.nodeAlerting 이 본다.
 grafanaAlerts:
-  petpopSeasonAutomation: true
-  clientTelemetry: true
-  # 헤드리스 디스크 I/O 오류(Loki)·블록 생성 정지(tip 지표) — grafana.yaml 의 headless-alerts.
-  headless: true
+  petpopSeasonAutomation: false
+  clientTelemetry: false
+  headless: false
+  iap: false
+  # 동글이 옵스를 쉬는 동안 끈다. 다시 켤 때 이 줄과 아래 donggeul-ops-relay-stale 을 지운다.
+  donggeulRelay: false
+  # 규칙을 다시 켤 때는 이 목록에서도 뺀다(남겨 두면 재시작마다 지워졌다 다시 생긴다).
+  # headless-disk-io-error(Loki)는 새 쪽에 대체가 없다 — 서버 B 에 Loki 가 없어 node-filesystem-readonly 와 블록 정지가 대신 본다.
+  deletedRules:
+    - petpop-season-automation-stalled
+    - client-telemetry-action-timeout-spike
+    - client-telemetry-registry-stale
+    - client-telemetry-down
+    - headless-disk-io-error
+    - chain-block-production-halted
+    - donggeul-ops-relay-stale
+    - iap-watchdog-stalled
+    - iap-db-maintenance-stalled
+    - iap-beat-restart-flapping
+    - iap-beat-unavailable
+    # 화면에서 만든 "Odin Headless PVC usage" — 옛 오딘 노드가 없어 NoData 로 울린다. 남은 PVC 는 pvc-usage-* 가 본다.
+    - eegvhkqhjrshsf
 
 # Longhorn 노드 디스크·볼륨 알림(grafana.yaml 의 longhorn-disk-alerts). 인터널은 상시 80% 넘는 디스크가 있어 켜지 않는다.
 #   excludeDisks: 높은 사용률이 평상시인 디스크 정규식 — 스냅샷 볼륨 하나를 꽉 채워 두는 전용 디스크(7일 내내 93%).

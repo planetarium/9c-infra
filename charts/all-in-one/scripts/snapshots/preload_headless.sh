@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -ex
 
+# pt6 sits on an isolated network that only allows outbound TCP 443, so plain
+# HTTP (port 80) apt mirrors are unreachable there. Switch the Debian sources to
+# HTTPS (bookworm apt + ca-certificates handle it natively in our images).
+for f in /etc/apt/sources.list /etc/apt/sources.list.d/*; do [ -f "$f" ] && sed -i 's,http://deb.debian.org,https://deb.debian.org,g' "$f"; done
 apt-get -y update
 apt-get -y install curl
 HOME="/app"
