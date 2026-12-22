@@ -116,15 +116,15 @@ grafana:
     enabled: false
   nodeAlerting:
     enabled: true
+    # 노드 알림 웹훅은 AWS 에서 읽지 않는다. 시크릿 monitoring/slack-node-alert(키 webhook)은 사람이 직접 관리한다.
     secret:
-      region: us-east-2
-      key: 9c-main-v2/heimdall/slack
-      property: slack-webhook-url
+      key: ""
     # rb 알림 → #9c-ragnarok-infra-alert(옛 클러스터와 같은 규칙·웹훅). 웹훅은 ap-northeast-2 의 9c-main-v2/slack 을 읽는다
     #   (external-secrets 역할에 그 항목 읽기 권한이 있어야 한다 — terraform/environments/ncp-main-a).
     rb:
       enabled: true
     redisDurable: true
+    services: true
   # 옛 Grafana 에서 화면으로 만든 Loki 데이터소스와 같은 이름·uid — 그쪽 대시보드 JSON 을 그대로 가져올 수 있다.
   lokiDatasource:
     enabled: true
@@ -192,6 +192,12 @@ prometheus:
         static_configs:
           - targets:
               - redis-durable.shared-services.svc.cluster.local:9121
+      # 클라이언트 운영 지표 수집 서비스(9c-external-services/telemetry).
+      - job_name: client-telemetry
+        scrape_interval: 30s
+        static_configs:
+          - targets:
+              - telemetry.9c-external-services.svc.cluster.local:8000
 
 # 동글이 옵스(common/bootstrap-v2/templates/donggeul-ops-rbac.yaml). 2026-12-18 이 서버로 옮긴 rb 두 앱 몫만 — 옛 메인넷
 # 클러스터(9c-main/values.yaml)의 rb 항목과 같은 범위다. 읽기는 클러스터 전체(secret 제외), 조치는 아래 네임스페이스에서만.

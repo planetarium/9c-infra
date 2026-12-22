@@ -114,6 +114,10 @@ grafana:
     #   지표는 prometheus 의 redis-durable·kube-state-metrics 잡. 지표가 없을 때도 울리는 규칙이 있어 그 Redis 가 있는 클러스터에서만 켠다.
     #   규칙의 team=rb 라벨로 rb.enabled 면 rb 연락처로, 아니면 기본 연락처로 간다.
     redisDurable: false
+    # 블록 생성 정지 알림(files/chain-alerts.yaml). prometheus 잡 scrape-headlesses(라벨 network)가 있는 클러스터에서만 켠다.
+    chainHalt: false
+    # 펫팝 시즌 자동화·클라이언트 지표·IAP 알림(files/service-alerts.yaml). 그 서비스가 도는 클러스터에서만 켠다(잡 client-telemetry 필요).
+    services: false
   # Loki 데이터소스(loki-gateway). 옛 9c-main Grafana 는 화면에서 만든 것을 쓴다 — uid 를 그것과 맞추면 그쪽 대시보드를 그대로 가져올 수 있다.
   lokiDatasource:
     enabled: false

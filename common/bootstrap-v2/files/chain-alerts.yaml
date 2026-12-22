@@ -1,0 +1,63 @@
+# 블록 생성 정지 알림(grafana.nodeAlerting.chainHalt). grafana.yaml 이 이 파일을 읽어 프로비저닝한다. {{ }} 는 grafana.yaml 이 이스케이프한다.
+#   지표: prometheus 잡 scrape-headlesses(그 클러스터의 RPC 노드, 라벨 network). 체인 노드가 있는 클러스터에서만 켠다.
+#   노드 서버가 통째로 죽으면 이 규칙도 같이 멈춘다 — 그 경우는 다른 클러스터의 edge-probe(공개 주소 조회)가 맡는다.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: chain-alerts
+    folder: Headless
+    interval: 1m
+    rules:
+      # 3분 동안 3블록 미만이면 정지(평소 약 22블록). RPC 노드가 내려가 지표가 없는 경우는 아래 규칙이 따로 맡는다.
+      #   체인마다 표본이 한 대라 노드 재시작 직후(표본이 적은 1분 안팎)를 넘기려고 2분을 기다린다.
+      - uid: chain-block-production-halted
+        title: Chain Block Production Halted
+        noDataState: OK
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (network) (max_over_time(ninechronicles_tip_index{job="scrape-headlesses"}[3m]) - min_over_time(ninechronicles_tip_index{job="scrape-headlesses"}[3m]))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [3] }
+        for: 2m
+        labels:
+          severity: critical
+          service: headless
+        annotations:
+          summary: '{{ $labels.network }} 블록이 늘지 않는다 — RPC 노드의 tip 이 최근 3분 동안 {{ printf "%.0f" $values.A.Value }}블록(평소 약 22). 공개 RPC 의 tip 도 멈췄으면 검증자 로그·디스크를, 오르고 있으면 이 RPC 노드의 동기화를 본다'
+      # RPC 노드가 내려갔거나 tip 을 못 읽음 — 이 동안은 위 규칙이 체인 정지를 알 수 없다. 수집 잡이 통째로 없어져도 울린다.
+      - uid: chain-rpc-tip-missing
+        title: Chain RPC Tip Missing
+        noDataState: Alerting
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'min by (network) (up{job="scrape-headlesses"})'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 4m
+        labels:
+          severity: critical
+          service: headless
+        annotations:
+          summary: '{{ $labels.network }} RPC 노드의 tip 을 4분 넘게 읽지 못했다 — 유저가 접속하는 노드가 내려갔거나 응답이 없다. 그동안 블록 정지도 감지하지 못한다'
