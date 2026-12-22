@@ -1320,6 +1320,10 @@ spec:
           rules-edge-probe.yaml:
             {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/edge-probe-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
           {{- end }}
+          {{- if (.Values.mimirIndexLag).enabled }}
+          rules-mimir-index.yaml:
+            {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/mimir-index-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
+          {{- end }}
         {{- end }}
         persistence:
           enabled: true
