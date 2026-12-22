@@ -10,6 +10,23 @@
 {{- fail "argocd.ingressRoute 는 adminLogin: false, githubLogin.enabled: true, githubLogin.teams, rbac.defaultRole: \"\" 일 때만 켠다" }}
 {{- end }}
 {{- $allow := required "argocd.ingressRoute.allowMiddleware 가 비었다" .ingressRoute.allowMiddleware }}
+{{- with .ingressRoute.dnsTarget }}
+# external-dns 는 IngressRoute 를 읽지 않는다 → 레코드를 따로 적는다.
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: argocd-server-public
+  namespace: argocd
+spec:
+  endpoints:
+    - dnsName: {{ $.Values.argocd.domain }}
+      recordType: CNAME
+      recordTTL: 300
+      targets:
+        - {{ . }}
+---
+{{- end }}
+{{- if .ingressRoute.ownCertificate }}
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -23,6 +40,7 @@ spec:
     name: cert-manager-letsencrypt-issuer
     kind: ClusterIssuer
 ---
+{{- end }}
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -67,7 +85,11 @@ spec:
       services:
         - name: argocd-server
           port: 80
+  {{- if .ingressRoute.ownCertificate }}
   tls:
     secretName: argocd-server-public-tls
+  {{- else }}
+  tls: {}
+  {{- end }}
 {{- end }}
 {{- end }}

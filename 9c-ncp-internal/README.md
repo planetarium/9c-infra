@@ -151,6 +151,24 @@ traefik → nginx 2개 → 메인넷 노드 순서입니다.
 - `nginx.conf.yaml` 을 바꾸면 `deployment.yaml` 의 `config-rev` 도 올립니다.
 - DNS 를 바꾸지 않고 시험: `curl --resolve <이름>:443:<서버 IP> https://<이름>/graphql …`
 
+## ArgoCD 화면
+
+`https://argocd-internal.planetarium.network` 로만, 허용한 출발지에서만 엽니다(`common/bootstrap-v2/templates/argocd-ingressroute.yaml`). 로그인은 GitHub 이고 `values.yaml` 의 `argocd.githubLogin.teams` 팀만 됩니다. 로컬 admin 로그인, 익명 접근, 상태 배지는 꺼 두었습니다.
+
+사람이 만드는 것 두 가지입니다. 저장소에 적지 않습니다. 형식은 `9c-ncp-main-a/README.md` 의 "ArgoCD 화면" 과 같습니다.
+
+- Middleware `argocd/argocd-allow-sources`: 허용할 출발지 주소. 없으면 화면은 404 로 답합니다.
+- 시크릿 `argocd/github-ssh-client`: GitHub OAuth 앱의 값. 콜백 주소는 `https://argocd-internal.planetarium.network/api/dex/callback` 입니다.
+
+DNS 는 external-dns 가 만듭니다(`DNSEndpoint/argocd-server-public`). 인증서는 traefik 기본 인증서의 와일드카드를 씁니다.
+
+주소를 바꿀 때는 순서를 지킵니다. `Application/argocd` 를 sync 하면 예전 Ingress 가 지워지고 external-dns 가 그 이름의 DNS 도 지웁니다.
+
+1. `DNSEndpoint`, `Middleware`, `IngressRoute` 만 먼저 sync 하고 새 이름이 열리는지 봅니다. 이때는 예전 이름도 그대로 열립니다.
+2. 확인되면 `Application/argocd` 를 sync 합니다.
+
+허용한 출발지 밖에서는 `argocd admin dashboard --kubeconfig <이 클러스터 kubeconfig> -n argocd` 로 로컬에 화면을 띄웁니다.
+
 ## 알림
 
 Grafana 가 디스크, 읽기 전용 전환, 메모리, OOM·재시작 반복, 미가동을 슬랙으로 알립니다(`common/bootstrap-v2/files/node-alerts.yaml`). `psql-guard` 와 같은 인터널 웹훅입니다. 노드가 하나라 **노드 자체가 죽으면 Grafana 도 같이 죽어 알림이 오지 않습니다.** 그 경우는 클러스터 밖에서 감시해야 합니다.
