@@ -27,6 +27,29 @@ argocd:
   # GitHub 로그인(AWS Secrets Manager 의 <clusterName>[-rke2]/github-ssh-client 를 읽는다)
   githubLogin:
     enabled: true
+    # true 면 ExternalSecret 을 그리지 않고 사람이 만든 시크릿 argocd/github-ssh-client(키 dex.github.clientId·dex.github.clientSecret,
+    #   라벨 app.kubernetes.io/part-of=argocd)를 쓴다.
+    manualSecret: false
+    # 로그인할 수 있는 planetarium 팀 이름. 비우면 조직 전체.
+    teams: []
+  # 로컬 admin 계정 로그인. 끄면 익명 접근도 명시적으로 끈다.
+  adminLogin: true
+  # 앱 상태 배지(로그인 없이 읽힌다)
+  statusBadge: true
+  rbac:
+    # 어느 팀에도 안 걸린 로그인 사용자의 권한. "" 면 아무것도 못 본다.
+    defaultRole: role:readonly
+    adminTeams:
+      - DevOps
+      - Engineers
+      - Nine Chronicles (engineers)
+      - Growth
+      - GameFi
+  # 화면을 HTTPS 로만, 정해진 출발지에만 연다(templates/argocd-ingressroute.yaml). ingress.enabled 와 같이 쓰지 않는다.
+  #   출발지 목록은 사람이 만든 Middleware argocd/<allowMiddleware>(ipAllowList)에 있다. 없으면 traefik 이 경로를 올리지 않아 404 다.
+  ingressRoute:
+    enabled: false
+    allowMiddleware: argocd-allow-sources
 
 traefik:
   replicas: 1

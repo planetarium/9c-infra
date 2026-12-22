@@ -44,16 +44,17 @@ spec:
             server.insecure: true
           rbac:
             scopes: "[email, groups]"
-            policy.default: role:readonly
+            policy.default: {{ .Values.argocd.rbac.defaultRole | default "\"\"" }}
             policy.csv: |
-              g, planetarium:DevOps, role:admin
-              g, planetarium:Engineers, role:admin
-              g, planetarium:Nine Chronicles (engineers), role:admin
-              g, planetarium:Growth, role:admin
-              g, planetarium:GameFi, role:admin
+              {{- range .Values.argocd.rbac.adminTeams }}
+              g, planetarium:{{ . }}, role:admin
+              {{- end }}
           cm:
-            admin.enabled: true
-            statusbadge.enabled: true
+            admin.enabled: {{ .Values.argocd.adminLogin }}
+            {{- if not .Values.argocd.adminLogin }}
+            users.anonymous.enabled: false
+            {{- end }}
+            statusbadge.enabled: {{ .Values.argocd.statusBadge }}
             {{- if .Values.argocd.githubLogin.enabled }}
             dex.config: |-
               connectors:
@@ -63,6 +64,12 @@ spec:
                   config:
                     orgs:
                       - name: planetarium
+                        {{- with .Values.argocd.githubLogin.teams }}
+                        teams:
+                          {{- range . }}
+                          - {{ . | quote }}
+                          {{- end }}
+                        {{- end }}
                     clientID: "$github-ssh-client:dex.github.clientId"
                     clientSecret: "$github-ssh-client:dex.github.clientSecret"
             {{- end }}
