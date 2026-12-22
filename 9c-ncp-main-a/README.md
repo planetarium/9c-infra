@@ -82,7 +82,7 @@ kubectl --context <옛 클러스터> -n monitoring get secret pushgateway-basic-
 
 ## 동글이 옵스
 
-`values.yaml` 의 `donggeulOps` 가 동글이 옵스의 권한을 만듭니다. 지금은 1단계라 조회(secret 제외)와 Loki 조회만 있고, 재시작·scale·지정 sync·rb 게이트웨이는 꺼 두었습니다.
+`values.yaml` 의 `donggeulOps` 가 동글이 옵스의 권한을 만듭니다. 2단계 값입니다 — 조회(secret 제외)·Loki 조회에 더해 서비스 네임스페이스의 재시작·scale, rb 게이트웨이 조회, 정한 앱의 리소스 지정 sync 가 있습니다. secret 읽기는 없습니다. 1단계로 되돌릴 때는 목록을 비우고 `rbGateway`·`sync` 를 끕니다.
 
 - 머지 뒤 `bootstrap-ncp-main-a` 앱에서 `donggeul-ops` 네임스페이스 것과 이름에 `donggeul` 이 들어간 RBAC·정책만 지정해 sync 합니다. 다른 어긋난 리소스는 건드리지 않습니다.
 - 토큰은 9c-ops `enable-ops.sh --only main-a` 가 동글이 컨테이너에 넣습니다. 동글이(pt4)가 이 서버의 6443 에 닿아야 합니다(NCP ACG).
