@@ -10,7 +10,26 @@ RKE2:
   # kube-apiserver 는 anonymous-auth=false 그대로 두고, 발급자 문서 2개는 작은 파드가 낸다(templates/oidc-discovery.yaml).
   staticOidcDiscovery: true
 argocd:
-  domain: argocd-ncp-internal.planetarium.network
+  domain: argocd-internal.planetarium.network
+  ingress:
+    enabled: false
+  # 허용한 출발지에서만 HTTPS 로 연다(README.md "ArgoCD 화면").
+  ingressRoute:
+    enabled: true
+    # 기본 인증서의 *.planetarium.network 를 쓴다.
+    ownCertificate: false
+    dnsTarget: ncp-internal-edge.planetarium.network
+  adminLogin: false
+  statusBadge: false
+  githubLogin:
+    enabled: true
+    manualSecret: true
+    teams: &argocdTeams
+      - DevOps
+      - Nine Chronicles (engineers)
+  rbac:
+    defaultRole: ""
+    adminTeams: *argocdTeams
 # 역할은 이 클러스터 전용(새 OIDC 공급자 ncp-internal.planetarium.network + sub 고정). terraform/environments/ncp-internal.
 externalSecrets:
   serviceAccount:

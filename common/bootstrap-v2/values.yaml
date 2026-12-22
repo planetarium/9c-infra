@@ -50,6 +50,10 @@ argocd:
   ingressRoute:
     enabled: false
     allowMiddleware: argocd-allow-sources
+    # 이 이름만의 인증서를 받는다. traefik 기본 인증서의 와일드카드가 domain 을 덮으면 false.
+    ownCertificate: true
+    # external-dns 가 도는 클러스터에서 domain 을 이 이름의 CNAME 으로 만든다(DNSEndpoint). 비우면 DNS 는 사람이 만든다.
+    dnsTarget: ""
 
 traefik:
   replicas: 1
