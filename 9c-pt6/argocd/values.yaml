@@ -1,0 +1,40 @@
+# pt6 안에서만 도는 ArgoCD(argo-cd 차트 7.7.16 = v2.13.3, 다른 클러스터와 같은 판). 설치·판올림은 README.md.
+# 저장소를 밖으로 읽기만 한다. 밖에서 들어오는 길도, 다른 클러스터의 자격 증명도 없다.
+controller:
+  replicas: 1
+  # 스냅샷 잡이 CPU 를 거의 다 쓰는 노드라 요청은 작게, 메모리는 상한을 둔다.
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 1Gi }
+repoServer:
+  resources:
+    requests: { cpu: 10m, memory: 128Mi }
+    limits: { memory: 768Mi }
+server:
+  # 화면은 port-forward 로만 본다.
+  service:
+    type: ClusterIP
+  resources:
+    requests: { cpu: 10m, memory: 96Mi }
+    limits: { memory: 384Mi }
+redis:
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 128Mi }
+redis-ha:
+  enabled: false
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0
+configs:
+  params:
+    server.insecure: true
+  rbac:
+    policy.default: ""
+  cm:
+    admin.enabled: true
+    users.anonymous.enabled: false
+    statusbadge.enabled: false

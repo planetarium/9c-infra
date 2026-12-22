@@ -1,15 +1,8 @@
 # pt6 heimdall overlay: only the mainnet heimdall snapshot CronJob runs here
 # (moved from 9c-main baremetal-1, see 9c-main/network/heimdall.yaml).
 # Inherits image tags, appProtocolVersion, etc. from
-# /9c-main/network/{general,heimdall}.yaml via the per-network sharedValueFiles
-# in 9c-pt6/multiplanetary.yaml. Mirrors 9c-pt6/network/odin.yaml.
-
-# 9c-pt6/network/general.yaml sets prefix "9c-main-v2" (odin's keys). heimdall
-# must read its own aws-keys (R2 token scoped to main/heimdall/) and slack, so
-# restore the heimdall prefix. The pt6 IRSA policy must allow
-# 9c-main-v2/heimdall/{aws-keys,slack} (terraform/environments/pt6/main.tf).
-externalSecret:
-  prefix: "9c-main-v2/heimdall"
+# /9c-main/network/{general,heimdall}.yaml via the valueFiles
+# in 9c-pt6/argocd/apps.yaml. Mirrors 9c-pt6/network/odin.yaml.
 
 gateway:
   enabled: false

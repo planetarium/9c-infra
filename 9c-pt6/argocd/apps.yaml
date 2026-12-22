@@ -1,0 +1,109 @@
+# pt6 의 앱 3개와 프로젝트 2개. pt6 의 ArgoCD 에만 `kubectl apply` 한다 — 다른 클러스터에 적용하면 스냅샷 잡이 거기서 돈다.
+#   - 자동 sync 없음. 차이를 보고 사람이 sync 하고 prune 은 쓰지 않는다.
+#   - finalizer 를 두지 않는다. 앱을 지워도 실제 자원은 남는다.
+#   - 앱 이름은 예전 ArgoCD 와 같다. 추적 라벨(argocd.argoproj.io/instance)이 같아 있던 자원을 그대로 넘겨받는다.
+#   - 프로젝트가 Secret·ExternalSecret·SecretStore 를 허용하지 않는다. 시크릿은 사람이 관리한다(README.md).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pt6-snapshot
+  namespace: argocd
+spec:
+  description: Snapshot jobs
+  sourceRepos:
+    - https://github.com/planetarium/9c-infra.git
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: odin }
+    - { server: https://kubernetes.default.svc, namespace: heimdall }
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+    - { group: "", kind: PersistentVolume }
+    - { group: storage.k8s.io, kind: StorageClass }
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: "", kind: PersistentVolumeClaim }
+    - { group: batch, kind: CronJob }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pt6-donggeul-ops
+  namespace: argocd
+spec:
+  description: Donggeul ops read-only access
+  sourceRepos:
+    - https://github.com/planetarium/9c-infra.git
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: donggeul-ops }
+    # 스냅샷 잡 로그 파일 읽기 Role
+    - { server: https://kubernetes.default.svc, namespace: odin }
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRole }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRoleBinding }
+    - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy }
+    - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding }
+  namespaceResourceWhitelist:
+    - { group: "", kind: ServiceAccount }
+    - { group: rbac.authorization.k8s.io, kind: Role }
+    - { group: rbac.authorization.k8s.io, kind: RoleBinding }
+---
+# 이미지 태그·APV 는 9c-main 값에서 온다. 그 값이 바뀌면 이 앱도 sync 한다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pt6-odin
+  namespace: argocd
+spec:
+  project: pt6-snapshot
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: odin
+  source:
+    repoURL: https://github.com/planetarium/9c-infra.git
+    path: charts/all-in-one
+    targetRevision: main
+    helm:
+      releaseName: odin
+      valueFiles:
+        - /9c-main/network/general.yaml
+        - /9c-main/network/odin.yaml
+        - /9c-pt6/network/general.yaml
+        - /9c-pt6/network/odin.yaml
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pt6-heimdall
+  namespace: argocd
+spec:
+  project: pt6-snapshot
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: heimdall
+  source:
+    repoURL: https://github.com/planetarium/9c-infra.git
+    path: charts/all-in-one
+    targetRevision: main
+    helm:
+      releaseName: heimdall
+      valueFiles:
+        - /9c-main/network/general.yaml
+        - /9c-main/network/heimdall.yaml
+        - /9c-pt6/network/general.yaml
+        - /9c-pt6/network/heimdall.yaml
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pt6-donggeul-ops
+  namespace: argocd
+spec:
+  project: pt6-donggeul-ops
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: donggeul-ops
+  source:
+    repoURL: https://github.com/planetarium/9c-infra.git
+    path: charts/donggeul-ops-read
+    targetRevision: main
