@@ -1,0 +1,59 @@
+{{- /* grafana.httpRoute.redirectHosts — 예전 Grafana 주소를 https://<httpRoute.host> 의 같은 경로로 넘긴다(HTTP·HTTPS 모두).
+  Gateway 에 리스너를 더하지 않고 여기서 인증서까지 끝낸다: traefik 앱을 sync 하면 하나뿐인 입구 파드가 다시 뜰 수 있다.
+  인증서는 이 이름들만의 것이라, 발급에 실패해도 다른 이름은 그대로다. 302 라 DNS 를 되돌려도 브라우저에 남지 않는다. */}}
+{{- with .Values.grafana.httpRoute }}
+{{- if .redirectHosts }}
+{{- $host := required "grafana.httpRoute.redirectHosts 는 grafana.httpRoute.host 가 있어야 한다" .host }}
+{{- $rules := list }}
+{{- range .redirectHosts }}
+{{- $rules = append $rules (printf "Host(`%s`)" .) }}
+{{- end }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grafana-old-hosts
+  namespace: monitoring
+spec:
+  secretName: grafana-old-hosts-tls
+  dnsNames:
+    {{- toYaml .redirectHosts | nindent 4 }}
+  issuerRef:
+    name: cert-manager-letsencrypt-issuer
+    kind: ClusterIssuer
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: grafana-old-hosts-redirect
+  namespace: monitoring
+spec:
+  redirectRegex:
+    regex: '^https?://[^/]+/(.*)'
+    replacement: 'https://{{ $host }}/${1}'
+    permanent: false
+{{- range $entryPoint := list "web" "websecure" }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: grafana-old-hosts-{{ $entryPoint }}
+  namespace: monitoring
+spec:
+  entryPoints:
+    - {{ $entryPoint }}
+  routes:
+    - kind: Rule
+      match: {{ join " || " $rules }}
+      middlewares:
+        - name: grafana-old-hosts-redirect
+      # 미들웨어가 먼저 답하므로 여기까지 오는 요청은 없다. 서비스 칸이 필요해 traefik 내부 서비스를 적는다.
+      services:
+        - kind: TraefikService
+          name: noop@internal
+  {{- if eq $entryPoint "websecure" }}
+  tls:
+    secretName: grafana-old-hosts-tls
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

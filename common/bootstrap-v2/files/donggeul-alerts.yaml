@@ -1,0 +1,64 @@
+# 동글이 옵스 알림(grafana.nodeAlerting.donggeul). grafana.yaml 이 이 파일을 읽어 프로비저닝한다. {{ }} 는 grafana.yaml 이 이스케이프한다.
+#   규칙은 grafana.yaml 의 slackAlerting 쪽 donggeul-ops-alerts 와 같다. 다른 점 둘: 받는 곳은 nodeAlerting 의 기본 연락처(node-alert-slack)이고,
+#   execErrState 는 OK 다 — 조회 오류는 node-alerts.yaml 의 Node Metrics Down 하나만 울린다(edge-probe-alerts.yaml 과 같은 관례).
+#   지표: 동글이가 클러스터 밖에서 Pushgateway 로 올린다(pushgatewayIngress, prometheus 의 pushgateway 잡).
+#   noDataState 는 Alerting — 지표가 사라지는 것이 곧 증상이다. 동글이가 돌지 않을 때 켜면 바로 울린다.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: donggeul-ops-alerts
+    folder: Donggeul
+    interval: 1m
+    rules:
+      # 실행기가 1분마다 heartbeat 를 올린다.
+      - uid: donggeul-ops-heartbeat-stale
+        title: Donggeul Ops Heartbeat Stale
+        noDataState: Alerting
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'time() - max(donggeul_ops_heartbeat_timestamp_seconds)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [900] }
+        for: 5m
+        labels:
+          severity: critical
+          service: donggeul
+        annotations:
+          summary: '동글이 옵스 heartbeat 가 15분 넘게 없다 — 알림 대응·펫팝 시즌 자동화 결과 중계가 멈췄다'
+      # heartbeat 는 실행기 루프가 돈다는 것만 증명한다. 결과 중계가 성공한 시각은 따로 본다.
+      - uid: donggeul-ops-relay-stale
+        title: Donggeul Ops Relay Stale
+        noDataState: Alerting
+        execErrState: OK
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: 'time() - max(donggeul_ops_relay_last_success_timestamp_seconds)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [900] }
+        for: 5m
+        labels:
+          severity: critical
+          service: donggeul
+        annotations:
+          summary: '동글이 옵스의 펫팝 시즌 자동화 결과 중계가 15분 넘게 성공하지 못했다 — 지급 보고가 사람에게 안 간다'

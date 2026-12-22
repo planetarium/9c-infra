@@ -40,9 +40,15 @@ kubectl --context <옛 클러스터> -n monitoring get secret pushgateway-basic-
   | kubectl --context <이 클러스터> create -f -
 ```
 
-동글이 heartbeat 알림 규칙(`donggeul-ops-heartbeat-stale`)은 아직 옛 클러스터 Grafana 에만 있습니다. DNS 를 옮기면 옛 쪽 규칙이 15분 뒤 울립니다 — 규칙을 이 서버로 옮기기 전까지는 그 알림을 무시하거나 옛 쪽에서 끕니다.
+동글이 알림 규칙(heartbeat·결과 중계)은 `common/bootstrap-v2/files/donggeul-alerts.yaml` 에 있고 `grafana.nodeAlerting.donggeul` 로 켭니다. 동글이가 쉬는 동안은 꺼 둡니다. 켜기 전에 Prometheus 에 `donggeul_ops_heartbeat_timestamp_seconds` 가 들어오는지 확인합니다. 지표가 없으면 바로 울립니다.
 
 시크릿이 없으면 traefik 이 이 라우터를 올리지 않아 이 이름만 404 로 답합니다(인증 없이 열리지는 않습니다). DNS `pushgateway.9c.gg` 는 sync 와 인증 확인(`curl --resolve`) 뒤 사람이 이 서버로 옮깁니다.
+
+## 관리 화면 주소
+
+- Grafana 는 `https://grafana.9c.gg` 하나로 엽니다. 옛 주소 `monitoring.planetarium.network` 는 같은 경로로 넘깁니다(302, `common/bootstrap-v2/templates/grafana-old-hosts.yaml`).
+- 옛 주소의 HTTPS 에는 인증서 `monitoring/grafana-old-hosts` 가 필요합니다. `9c-ncp-main-a-cert-manager` 역할이 `planetarium.network` 존에서 `_acme-challenge.monitoring.planetarium.network` TXT 를 쓸 수 있어야 발급됩니다. 역할을 먼저 넓히고, 인증서가 `Ready` 인 것을 본 뒤 DNS 를 옮깁니다.
+- ArgoCD 화면은 밖에 열지 않습니다(`argocd.ingress.enabled: false`). `kubectl --context <이 클러스터> -n argocd port-forward svc/argocd-server 8080:80` 으로 봅니다.
 
 ## 동글이 옵스
 
