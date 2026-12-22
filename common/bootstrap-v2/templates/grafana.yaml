@@ -1316,6 +1316,10 @@ spec:
           rules-services.yaml:
             {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/service-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
           {{- end }}
+          {{- if .Values.grafana.nodeAlerting.donggeul }}
+          rules-donggeul.yaml:
+            {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/donggeul-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
+          {{- end }}
           {{- if (.Values.edgeProbe).enabled }}
           rules-edge-probe.yaml:
             {{- regexReplaceAll "\\{\\{|\\}\\}" (.Files.Get "files/edge-probe-alerts.yaml") "{{ \"${0}\" }}" | nindent 12 }}
