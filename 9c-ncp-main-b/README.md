@@ -27,10 +27,12 @@ NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 
 2. 파드 상태와 인증서를 확인하고, Grafana 시험 알림이 슬랙에 오는지 봅니다. 이 서버가 통째로 죽으면 여기 Grafana 는 알리지 못합니다.
 3. NCP ACG 에서 80·443·31238 을 엽니다.
 4. DNS 를 바꾸지 않고 밖에서 시험합니다: `curl --resolve <이름>:443:<서버 IP> https://<이름>/graphql …`, gRPC 는 실제 메서드(`IBlockChainService/GetTip`)로 호출합니다.
-5. DNS 를 바꿉니다(사람이 합니다). 되돌리기도 DNS 입니다. `nc-internal-1` 의 입구는 며칠 남겨 둡니다.
+5. DNS 를 바꿉니다(사람이 합니다).
 6. 공개 주소 감시(`9c-main` 의 `edge-probe`)는 주소가 그대로라 바꿀 것이 없습니다. 다만 `rpc-1` 이름 2개만 봅니다.
 
-`9c-ncp-internal/mainnet-edge/` 는 `nc-internal-1` 에 남겨 둔 되돌리기용 입구입니다. 이쪽은 둘 다 옛 노드로 보냅니다.
+번호 없는 `odin-rpc`·`heimdall-rpc` 도 이 입구가 `rpc-1` 과 같은 노드로 보냅니다(HTTP·gRPC). DNS 는 사람이 이 서버로 옮깁니다.
+
+`9c-ncp-internal/mainnet-edge/` 는 예전 되돌리기용 입구로, 대상이 전부 옛 클러스터 노드입니다. 옛 클러스터를 해지하면 쓸 수 없습니다 — DNS 를 그쪽으로 돌리지 않습니다.
 
 ## RPC 노드
 
@@ -38,4 +40,4 @@ NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 
 
 - **릴리즈 때 메인넷 앱과 함께 이 클러스터의 같은 이름 앱도 sync 합니다.** 이미지 태그와 APV 를 `9c-main` 에서 읽으므로 고칠 파일은 없습니다.
 - 피어 포트는 오딘 31234, 하임달 31235 입니다. NCP ACG 에서 메인넷 노드만 허용합니다.
-- 되돌리기: `mainnet-edge/nginx.conf.yaml` 의 대상을 `<체인>-node-1.nine-chronicles.com` 으로 바꾸고 `config-rev` 를 올려 sync 합니다. 급하면 DNS 를 `nc-internal-1` 로 돌립니다.
+- 옛 노드(`<체인>-node-1`)로의 예비·되돌리기는 옛 클러스터 해지에 앞서 없앴습니다. RPC 노드가 하나라 그 노드가 다시 뜨는 동안 HTTP 도 502 입니다.
