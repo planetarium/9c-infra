@@ -11,8 +11,9 @@ longhorn:
   enabled: false
 
 global:
-  # 공개 이름(heimdall-validator-1)은 입구를 거쳐 온다 → 노드 이름으로 바로 본다.
-  validatorPath: "heimdall-node-validator-1.nine-chronicles.com"
+  # 비우면 검증자와 높이를 비교하지 않고, 마지막 블록 시각으로 상태를 본다 — RPC 노드의 생존을 검증자 GraphQL 에 묶지 않는다.
+  # (9c-ncp-main-b 와 같다. 예전 값 heimdall-node-validator-1 은 옛 클러스터의 검증자다.)
+  validatorPath: ""
   # 9c-main 에서 RPC 노드를 리셋하려고 켠 값이 이 서버의 스토어까지 지우지 않게 고정한다.
   resetSnapshot: false
   rollbackSnapshot: false
