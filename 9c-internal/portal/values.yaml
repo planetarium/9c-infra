@@ -149,7 +149,7 @@ portalService:
     # (2026-12-20) → internal-712f174d (9c-portal#1409) fix(portal): getInvitationStatus 유저 null 가드(404) — 동글이 자동 배포
     # (2026-12-20) → internal-2ab7c21 되돌림 — internal-712f174d(9c-portal#1409) 게이트 실패. 동글이 자동 배포
     # (2026-12-20) → internal-712f174d 재배포 (9c-portal#1409) — 자동 배포 게이트 수정 뒤 portal 만 재배포
-    tag: "internal-712f174dbc007d8a01ebefc54b6f89b1720427f7"
+    tag: "internal-3f290bafadd274f9fd8efe524e321b53df615ea6"
     pullPolicy: Always
   externalSecret:
     enabled: true
