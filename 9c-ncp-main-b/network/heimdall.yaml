@@ -3,6 +3,8 @@
 # 목록(env·hosts·storage)은 합쳐지지 않고 통째로 바뀐다 → 9c-main 쪽 remoteHeadless.env 를 바꾸면 여기도 고친다.
 # RPC 노드 하나만 그린다. 검증자·브릿지·스냅샷 업로드 등은 메인넷 클러스터에만 있어야 한다.
 clusterName: 9c-ncp-main-b
+# 9c-main 값(옛 클러스터)은 standby: true 다. 여기서 켜야 blockIntervalNotifier 크론이 돈다.
+standby: false
 
 metallb:
   enabled: false

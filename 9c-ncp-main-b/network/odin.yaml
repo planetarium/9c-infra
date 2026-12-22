@@ -5,6 +5,8 @@
 # RPC 노드와 검증자(validator-5)를 그린다. 오딘 검증자는 여기에만 있어야 한다(9c-main 쪽은 옛 클러스터 값).
 # 브릿지·스냅샷 업로드 등은 여기서 그리지 않는다. 이 서버의 포트: 오딘 RPC 31234, 검증자 31240(피어)·6000(합의).
 clusterName: 9c-ncp-main-b
+# 9c-main 값(옛 클러스터)은 standby: true 다. 여기서 켜야 blockIntervalNotifier 크론이 돈다.
+standby: false
 
 metallb:
   enabled: false
