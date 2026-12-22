@@ -40,7 +40,8 @@ data:
         server odin-node-1.nine-chronicles.com:80 resolve backup;
         keepalive 32;
       }
-      upstream odin_validator { zone odin_validator 64k; server odin-node-validator-5.nine-chronicles.com:80 resolve; keepalive 32; }
+      # validator 이름은 서비스(IAP·시즌패스·백오피스)가 아직 쓴다. 옛 검증자는 멈췄고, 새 검증자에 조회 부하를 주지 않게 RPC 노드로 보낸다.
+      upstream odin_validator { zone odin_validator 64k; server remote-headless-1.odin.svc.cluster.local:80 resolve max_fails=3; keepalive 32; }
       upstream odin_gql {
         zone odin_gql 64k;
         server remote-headless-1.odin.svc.cluster.local:80 resolve max_fails=3;
@@ -54,7 +55,7 @@ data:
         server heimdall-node-1.nine-chronicles.com:80 resolve backup;
         keepalive 32;
       }
-      upstream heimdall_validator { zone heimdall_validator 64k; server heimdall-node-validator-1.nine-chronicles.com:80 resolve; keepalive 32; }
+      upstream heimdall_validator { zone heimdall_validator 64k; server remote-headless-1.heimdall.svc.cluster.local:80 resolve max_fails=3; keepalive 32; }
       upstream heimdall_gql {
         zone heimdall_gql 64k;
         server remote-headless-1.heimdall.svc.cluster.local:80 resolve max_fails=3;
