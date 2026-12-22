@@ -775,6 +775,13 @@ lib9cStateService:
 blockIntervalNotifier:
   enabled: false
   group: odin-validator
+  # PromQL label selector inside {}. Empty means group='<group>' (old clusters label the validator scrape with group).
+  selector: ""
+  prometheusUrl: ""
+  # Secret with the Slack webhook. Empty name/key mean slack / slack-webhook-url.
+  webhookSecret:
+    name: ""
+    key: ""
 
 acc:
   enabled: false

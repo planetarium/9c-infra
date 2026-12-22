@@ -134,7 +134,13 @@ snapshot:
   partition:
     enabled: false
 blockIntervalNotifier:
-  enabled: false
+  # 매일 09:00 KST #9c-mainnet 에 하루 평균 블록 간격(옛 메인넷 클러스터에서 옮김). 지표는 이 서버의 RPC 를 긁은 것이라 group 대신 network 라벨을 쓴다.
+  # 웹훅 시크릿은 저장소 밖에서 사람이 만든다 — monitoring/slack-node-alert(#9c-mainnet)의 webhook 을 odin/block-interval-slack 키 webhook 으로 복사.
+  enabled: true
+  selector: "network='odin'"
+  webhookSecret:
+    name: block-interval-slack
+    key: webhook
 arenaService:
   enabled: false
   backoffice:
