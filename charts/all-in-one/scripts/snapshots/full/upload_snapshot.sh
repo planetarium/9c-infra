@@ -7,7 +7,21 @@ trap 'echo "[ERROR] Script failed at line $LINENO with exit code $?" >&2' ERR
 # HTTPS (bookworm apt + ca-certificates handle it natively in our images).
 for f in /etc/apt/sources.list /etc/apt/sources.list.d/*; do [ -f "$f" ] && sed -i 's,http://deb.debian.org,https://deb.debian.org,g' "$f"; done
 apt-get -y update
-apt-get -y install curl rclone
+apt-get -y install curl unzip
+# Debian's rclone (1.60) fails multipart uploads with pt6's bucket-scoped R2
+# token (501 NotImplemented). Install a pinned upstream build, checksum-checked.
+RCLONE_VERSION="1.68.2"
+case "$(dpkg --print-architecture)" in
+  amd64) RCLONE_ARCH=amd64; RCLONE_SHA256=0e6fa18051e67fc600d803a2dcb10ddedb092247fc6eee61be97f64ec080a13c ;;
+  arm64) RCLONE_ARCH=arm64; RCLONE_SHA256=c6e9d4cf9c88b279f6ad80cd5675daebc068e404890fa7e191412c1bc7a4ac5f ;;
+  *) echo "unsupported architecture for rclone" >&2; exit 1 ;;
+esac
+curl -fsSL -o /tmp/rclone.zip "https://downloads.rclone.org/v${RCLONE_VERSION}/rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH}.zip"
+echo "${RCLONE_SHA256}  /tmp/rclone.zip" | sha256sum -c -
+unzip -q -o /tmp/rclone.zip -d /tmp
+install -m 755 "/tmp/rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH}/rclone" /usr/local/bin/rclone
+rm -rf /tmp/rclone.zip "/tmp/rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH}"
+/usr/local/bin/rclone version | sed -n 1p
 
 HOME="/app"
 STORE_PATH="/data/headless"
