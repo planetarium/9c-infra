@@ -4,6 +4,9 @@
 {{- $pkSecretName := dig "privateKeySecret" "name" "" $.Values.validator }}
 {{- $mountChartConfigMaps := dig "mountChartConfigMaps" true $.Values.validator }}
 {{- $livenessProbe := and (eq $.Values.global.networkType "Main") (dig "livenessProbe" "enabled" true $.Values.validator) }}
+{{- if and $pkSecretName (not (dig "privateKeySecret" "key" "" $.Values.validator)) }}
+{{- fail "validator.privateKeySecret.name 을 쓰면 privateKeySecret.key 도 적는다" }}
+{{- end }}
 {{- if and $pkSecretName (gt (int $.Values.validator.count) 1) }}
 {{- fail "validator.privateKeySecret 는 validator.count=1 에서만 쓴다(한 키를 두 검증자가 쓰면 이중 서명)" }}
 {{- end }}

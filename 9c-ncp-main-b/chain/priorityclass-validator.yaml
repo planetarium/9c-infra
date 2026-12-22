@@ -1,4 +1,4 @@
-# 검증자가 멈추면 그 체인 전체가 멈춘다 → 같은 노드의 시드·RPC(chain-node, 5000000)·서비스보다 나중에 밀려나게 한다.
+# 검증자가 멈추면 그 체인 전체가 멈춘다 → 같은 노드의 RPC·서비스보다 나중에 밀려나게 한다(서버 A 와 같은 값).
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:

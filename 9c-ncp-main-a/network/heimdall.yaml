@@ -35,22 +35,25 @@ gateway:
   enabled: false
 validator:
   # 12/22 점검에서 손으로 띄운 chain-test/heimdall-val 과 같은 파드를 차트로 그린다(이름은 validator-5).
-  # ⚠️ 이 키로 도는 검증자는 하나뿐이어야 한다. chain-test 쪽을 0 으로 내리고 파드가 사라진 뒤에만 sync 한다
-  #    (절차: 검증자 차트 이전 런북). hostPort 31240·6000 과 노드 고정 때문에 둘째 파드는 이 노드에 못 뜨지만, 그것에 기대지 않는다.
-  count: 1
+  # ⚠️ 이 키로 도는 검증자는 하나뿐이어야 한다. count 를 1 로 바꾸는 것은 컷오버 때 따로 한다:
+  #    chain-test 쪽을 0 으로 내리고 파드가 사라진 것을 확인한 뒤 1 로 바꾸는 PR 을 머지하고 StatefulSet 만 sync.
+  #    1 인 채로 일찍 sync 하면 우선순위가 높은 이 파드가 돌고 있는 chain-test 검증자를 선점해 내린다(계획 밖 체인 정지).
+  #    되돌릴 때도 여기를 0 으로 되돌린다(차트의 replicas 는 1 고정이라 손으로 0 으로 내려도 다음 sync 가 되살린다).
+  count: 0
   # 키는 사람이 넣는 Secret 에서 읽는다(차트는 그리지 않는다). private-keys 는 쓰지 않는다.
   privateKeySecret:
     name: validator-key-rotation
     key: private-key
   # 합의 키로만 블록을 만든다(--miner-private-key 없음).
   noMiner: true
-  # 같은 노드의 시드·RPC(chain-node)보다 늦게 밀려나게 한다(chain/priorityclass.yaml).
+  # 같은 노드의 다른 파드보다 늦게 밀려나게 한다(chain/priorityclass-validator.yaml, 10000000).
   priorityClassName: chain-validator
 
   image:
     pullPolicy: IfNotPresent
 
-  # --host(피어에게 알리는 주소). 이 서버의 공인 주소를 가리키는 이름이어야 한다.
+  # --host(피어에게 알리는 주소). 이 서버의 공인 주소를 가리키는 이름이어야 한다. 지금은 같은 서버를 가리키는 다른 역할의
+  # 이름을 빌려 쓴다 → 그 이름(시드·RPC)을 다른 서버로 돌리면 여기도 바꾼다. 검증자 전용 이름이 생기면 그것으로.
   hosts:
   - "heimdall-seed-1.nine-chronicles.com"
   ports:
