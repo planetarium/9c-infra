@@ -2,7 +2,8 @@
 # 이미지 태그·APV·피어·genesis 는 9c-main 값을 그대로 따라간다 → 릴리즈 때 여기서 고칠 것은 없고 이 앱도 sync 만 한다.
 # 목록(env·hosts·storage)은 합쳐지지 않고 통째로 바뀐다 → 9c-main 쪽 remoteHeadless.env 를 바꾸면 여기도 고친다.
 # 9c-main 의 JWT__Key 는 넣지 않는다 — JWT 인증이 꺼져 있어 쓰이지 않는 시크릿이다.
-# RPC 노드 하나만 그린다. 검증자·브릿지·스냅샷 업로드 등은 메인넷 클러스터에만 있어야 한다.
+# RPC 노드와 검증자(validator-5)를 그린다. 오딘 검증자는 여기에만 있어야 한다(9c-main 쪽은 옛 클러스터 값).
+# 브릿지·스냅샷 업로드 등은 여기서 그리지 않는다. 이 서버의 포트: 오딘 RPC 31234, 검증자 31240(피어)·6000(합의).
 clusterName: 9c-ncp-main-b
 
 metallb:
@@ -13,11 +14,17 @@ longhorn:
 global:
   # 비우면 검증자와 높이를 비교하지 않고, 마지막 블록 시각으로 상태를 본다. 새 검증자는 GraphQL 을 밖으로 열지 않는다.
   validatorPath: ""
+  # 9c-main 에서 RPC 노드를 리셋하려고 켠 값이 이 서버의 스토어까지 지우지 않게 고정한다.
+  resetSnapshot: false
+  rollbackSnapshot: false
   storageClassName: chain-local
   storage:
   - name: remote-headless-data-1-remote-headless-1-0
     data: 480Gi
     volumeName: odin-remote-headless-1
+  - name: validator-data-5-validator-5-0
+    data: 480Gi
+    volumeName: odin-validator-5
 
 externalSecret:
   enabled: false
@@ -26,7 +33,100 @@ gateway:
 seed:
   count: 0
 validator:
-  count: 0
+  # 12/22 점검에서 손으로 띄운 chain-test/odin-val 과 같은 파드를 차트로 그린다(이름은 validator-5).
+  # ⚠️ 이 키로 도는 검증자는 하나뿐이어야 한다. chain-test 쪽을 0 으로 내리고 파드가 사라진 뒤에만 sync 한다
+  #    (절차: 검증자 차트 이전 런북). hostPort 31240·6000 과 노드 고정 때문에 둘째 파드는 이 노드에 못 뜨지만, 그것에 기대지 않는다.
+  count: 1
+  # 키는 사람이 넣는 Secret 에서 읽는다(차트는 그리지 않는다). private-keys 는 쓰지 않는다.
+  privateKeySecret:
+    name: validator-key-rotation
+    key: private-key
+  # 합의 키로만 블록을 만든다(--miner-private-key 없음).
+  noMiner: true
+  # 같은 노드의 시드·RPC(chain-node)보다 늦게 밀려나게 한다(chain/priorityclass.yaml).
+  priorityClassName: chain-validator
+
+  image:
+    pullPolicy: IfNotPresent
+
+  # --host(피어에게 알리는 주소). 이 서버의 공인 주소를 가리키는 이름이어야 한다.
+  hosts:
+  - "odin-node-2.nine-chronicles.com"
+  ports:
+    headless: 31240
+    headlessHostPort: 31240
+    gossipHostPort: 6000
+
+  # LB 없음 — ClusterIP, external-dns 주석 없음.
+  service:
+    type: ClusterIP
+    externalDns: false
+
+  nodeSelector:
+  - kubernetes.io/hostname: nc-main-b
+  tolerations: []
+
+  # 이 클러스터의 체인 앱은 probe·appsettings ConfigMap 을 쓰지 않는다 → 마운트하지 않는다.
+  # liveness 재시작은 쓰지 않고(재시작이 곧 체인 정지), preload 가 끝났는지만 본다.
+  mountChartConfigMaps: false
+  waitForSeed: false
+  livenessProbe:
+    enabled: false
+  readinessProbe:
+    exec:
+      command:
+      - bash
+      - -c
+      - >-
+        curl -sf -m 8 -H 'Content-Type: application/json' --data '{"query":"query{nodeStatus{preloadEnded}}"}' http://localhost:80/graphql | grep -q '"preloadEnded":true'
+    failureThreshold: 4
+    periodSeconds: 15
+    successThreshold: 1
+    timeoutSeconds: 10
+  # RocksDB 를 닫을 시간을 준다.
+  terminationGracePeriodSeconds: 120
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+
+  # 로그를 걷어 가는 fluent-bit 이 없다 → 디스크에 JSON 로그를 쓰지 않는다.
+  loggingEnabled: false
+
+  extraArgs:
+  - --tx-quota-per-signer=1
+  - --tx-life-time=10
+  - --consensus-target-block-interval=7650
+  - --consensus-enter-precommit-delay=300
+  env:
+  - name: Headless__AccessControlService__AccessControlServiceType
+    value: "local"
+  - name: Headless__AccessControlService__AccessControlServiceConnectionString
+    value: "https://9c-cluster-config.s3.us-east-2.amazonaws.com/9c-main/odin/whitelist.json"
+  - name: PLUGIN_PATH
+    value: "/data"
+  - name: ROCKSDB_PARALLELISM
+    value: "8"
+  - name: ROCKSDB_COMPACTION_READAHEAD_SIZE
+    value: "2097152"
+  - name: DOTNET_gcServer
+    value: "1"
+  - name: DOTNET_GCHeapCount
+    value: "4"
+  - name: DOTNET_GCHeapHardLimit
+    value: "0x380000000"
+  - name: DOTNET_GCConserveMemory
+    value: "5"
+
+  resources:
+    requests:
+      cpu: 300m
+      memory: 8Gi
+    limits:
+      memory: 18Gi
+
+  # 정적 local PV(chain/volumes.yaml) — 이 노드의 /mnt/chain/odin-validator/store.
+  storage:
+    volumeNames:
+    - validator-data-5-validator-5-0
 snapshot:
   partition:
     enabled: false

@@ -34,3 +34,30 @@ spec:
               operator: In
               values:
                 - nc-main-a
+---
+# heimdall 검증자(validator-5) 스토어. 12/22 부터 chain-test/heimdall-val 이 hostPath 로 쓰던 디렉터리와 같다.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: heimdall-validator-5
+spec:
+  capacity:
+    storage: 190Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: chain-local
+  claimRef:
+    namespace: heimdall
+    name: validator-data-5-validator-5-0
+  local:
+    path: /mnt/chain/heimdall-validator/store
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - nc-main-a
