@@ -6,11 +6,23 @@ provider: RKE2
 RKE2:
   domain: ""
 argocd:
-  domain: argocd-ncp-main-a.planetarium.network
+  domain: argocd.planetarium.network
   ingress:
     enabled: false
+  # 사무실에서만 HTTPS 로 연다(README.md "ArgoCD 화면"). DNS 는 사람이 옮긴다.
+  ingressRoute:
+    enabled: true
+  adminLogin: false
+  statusBadge: false
   githubLogin:
-    enabled: false
+    enabled: true
+    manualSecret: true
+    teams: &argocdTeams
+      - DevOps
+      - Nine Chronicles (engineers)
+  rbac:
+    defaultRole: ""
+    adminTeams: *argocdTeams
 # 메인넷 DNS 는 사람이 바꾼다. 이 클러스터에는 켜지 않는다.
 externalDns:
   enabled: false

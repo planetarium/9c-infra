@@ -14,6 +14,36 @@ NCP 메인넷 서버 A(`nc-main-a`, RKE2 한 노드)용 값입니다. 하임달 
    - 알림은 슬랙 두 곳입니다. 노드·파드 일반(`common/bootstrap-v2/files/node-alerts.yaml`)은 하임달 메인넷 웹훅, rb·redis-durable(`common/bootstrap-v2/files/rb-alerts.yaml`·`redis-durable-alerts.yaml`, 라벨 `team=rb`)은 옛 클러스터와 같은 `ragnarok-infra-alert-slack` 입니다. 앞의 것은 `ExternalSecret/slack-node-alert`, 뒤의 것은 `ExternalSecret/slack-rb`(SecretStore `monitoring-secretstore`)가 가져오고, 없으면 Grafana 파드가 뜨지 않습니다.
    - 로그는 이 서버의 Loki(`monitoring/loki-gateway`, 14일)로 갑니다. 라벨은 옛 클러스터와 같습니다(`{job="ragnarok-breaker"}`, `{job="shared-services"}`). 화면은 밖에 열지 않아 `kubectl port-forward` 로 봅니다.
 
+## ArgoCD 화면
+
+`https://argocd.planetarium.network` 로만, 허용한 출발지에서만 엽니다(`common/bootstrap-v2/templates/argocd-ingressroute.yaml`). 로그인은 GitHub 이고 `values.yaml` 의 `argocd.githubLogin.teams` 팀만 됩니다. 로컬 admin 로그인, 익명 접근, 상태 배지는 꺼 두었습니다.
+
+sync 전에 사람이 만들 것 두 가지입니다. 저장소에 적지 않습니다.
+
+- 시크릿 `argocd/github-ssh-client`: 키 `dex.github.clientId`·`dex.github.clientSecret`, 라벨 `app.kubernetes.io/part-of=argocd`. GitHub OAuth 앱의 콜백 주소는 `https://argocd.planetarium.network/api/dex/callback` 입니다.
+- Middleware `argocd/argocd-allow-sources`: 허용할 출발지 주소. 없으면 화면은 404 로 답합니다.
+
+```yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: argocd-allow-sources
+  namespace: argocd
+spec:
+  ipAllowList:
+    sourceRange: ["<허용할 공인 주소>/32"]
+```
+
+`ipStrategy` 는 넣지 않습니다. 앞단 LB 가 없어 traefik 이 보는 연결 주소가 실제 출발지이고, `X-Forwarded-For` 는 속일 수 있습니다.
+
+인증서 `argocd/argocd-server-public` 은 `9c-ncp-main-a-cert-manager` 역할이 `_acme-challenge.argocd.planetarium.network` TXT 를 쓸 수 있어야 발급됩니다.
+
+허용한 출발지 밖에서는 내 kubeconfig 로 화면을 로컬에 띄웁니다(`argocd` CLI 2.13, 이 클러스터 API 에 닿아야 합니다). `port-forward svc/argocd-server` 만으로는 로그인할 수 없습니다. GitHub 로그인이 공개 주소를 거치기 때문입니다.
+
+```sh
+argocd admin dashboard --kubeconfig <이 클러스터 kubeconfig> -n argocd   # http://localhost:8080, Ctrl-C 로 끔
+```
+
 ## 하임달 시드와 RPC 노드
 
 `chain/heimdall.yaml` 앱이 메인넷과 같은 차트를 씁니다. 값은 `9c-main/network/{general,heimdall}.yaml` 위에 `network/heimdall.yaml` 을 얹습니다.

@@ -1,0 +1,73 @@
+{{- /* argocd.ingressRoute — ArgoCD 화면을 HTTPS 로만, 정해진 출발지에만 연다. HTTP 는 같은 출발지에만 HTTPS 로 넘긴다.
+  Gateway 에 리스너를 더하지 않고 인증서까지 여기서 끝낸다: traefik 앱을 sync 하면 하나뿐인 입구 파드가 다시 뜰 수 있다.
+  출발지 목록(ipAllowList)은 저장소에 두지 않는다. 그 Middleware 가 없으면 traefik 이 두 경로를 모두 올리지 않는다(열리는 쪽으로 실패하지 않는다). */}}
+{{- with .Values.argocd }}
+{{- if .ingressRoute.enabled }}
+{{- if .ingress.enabled }}
+{{- fail "argocd.ingressRoute 와 argocd.ingress 는 하나만 켠다" }}
+{{- end }}
+{{- if or .adminLogin (not .githubLogin.enabled) (not .githubLogin.teams) .rbac.defaultRole }}
+{{- fail "argocd.ingressRoute 는 adminLogin: false, githubLogin.enabled: true, githubLogin.teams, rbac.defaultRole: \"\" 일 때만 켠다" }}
+{{- end }}
+{{- $allow := required "argocd.ingressRoute.allowMiddleware 가 비었다" .ingressRoute.allowMiddleware }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-server-public
+  namespace: argocd
+spec:
+  secretName: argocd-server-public-tls
+  dnsNames:
+    - {{ .domain | quote }}
+  issuerRef:
+    name: cert-manager-letsencrypt-issuer
+    kind: ClusterIssuer
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: argocd-https-redirect
+  namespace: argocd
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: argocd-server-web
+  namespace: argocd
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`{{ .domain }}`)
+      middlewares:
+        - name: {{ $allow }}
+        - name: argocd-https-redirect
+      services:
+        - name: argocd-server
+          port: 80
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: argocd-server-websecure
+  namespace: argocd
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`{{ .domain }}`)
+      middlewares:
+        - name: {{ $allow }}
+      services:
+        - name: argocd-server
+          port: 80
+  tls:
+    secretName: argocd-server-public-tls
+{{- end }}
+{{- end }}
