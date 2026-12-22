@@ -3,7 +3,7 @@
 standby: true
 
 global:
-  appProtocolVersion: "200511/AB2da648b9154F2cCcAFBD85e0Bc3d51f97330Fc/MEUCIQC.A0h4LRgcbpJyd6Lr4PrekPp9a7tMkglLLBPx7NXwdgIgASLYVGF5u4WP2asP3XNOBLlJ.KUAc7D09pa+CKeMKtg=/ZHU5OnRpbWVzdGFtcHUxMDoyMDI2LTEyLTA5ZQ=="
+  appProtocolVersion: "200521/AB2da648b9154F2cCcAFBD85e0Bc3d51f97330Fc/MEQCICzwufX6CZ3kJgQwtiElnxAinVCClzE85m9jxaKe.BHAAiAER0Xs24heKRrcEPvAQWYbtj6Xt.DUAf8gcSGP5LbFrw==/ZHU5OnRpbWVzdGFtcHUxMDoyMDI2LTEyLTIyZQ=="
 
   validatorPath: "odin-validator-5.nine-chronicles.com"
   genesisBlockPath: "https://release.nine-chronicles.com/genesis-block-9c-main"
@@ -545,8 +545,8 @@ mimir:
 
     # Server GC 는 코어 수만큼 힙을 만들어 메모리를 오래 쥐고 있는다. 끄면 최대 처리량이 절반이라, 부하에 따라 힙 수를 조절하게 한다(DATAS).
     env:
-      - name: DOTNET_GCDynamicAdaptationMode
-        value: "1"
+    - name: DOTNET_GCDynamicAdaptationMode
+      value: "1"
 
     nodeSelector:
       node.kubernetes.io/type: baremetal
