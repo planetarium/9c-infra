@@ -28,6 +28,22 @@ NCP 메인넷 서버 A(`nc-main-a`, RKE2 한 노드)용 값입니다. 하임달 
 
 `mainnet-edge/` 는 `9c-ncp-main-b/mainnet-edge` 에서 하임달만 남긴 것입니다. 여는 순서도 `9c-ncp-main-b/README.md` 의 "입구를 이 서버로 옮길 때" 와 같습니다. DNS 를 바꾸기 전에 `curl --resolve` 로 https 인증서가 맞는지 꼭 확인합니다. `traefik/certificate-secret` 이 없으면 자체 서명 인증서로 응답합니다.
 
+## 감시·Pushgateway 입구
+
+`values.yaml` 의 `edgeProbe` 가 서버 B 의 메인넷 RPC 입구를 공개 주소(`odin-rpc-1`·`heimdall-rpc-1`)로 30초마다 조회합니다. 알림 규칙은 `common/bootstrap-v2/files/edge-probe-alerts.yaml` 이고 노드 알림과 같은 슬랙으로 갑니다. 옛 클러스터(`9c-main/values.yaml`)의 같은 감시를 옮겨 온 것입니다.
+
+`pushgatewayIngress` 가 `https://pushgateway.9c.gg` 를 Basic 인증 뒤로 엽니다(동글이 옵스 heartbeat). 인증 시크릿은 저장소에 없습니다. sync 전에 옛 클러스터의 것을 이름 그대로 옮깁니다(값을 화면에 내지 않습니다).
+
+```sh
+kubectl --context <옛 클러스터> -n monitoring get secret pushgateway-basic-auth -o json \
+  | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name, namespace: .metadata.namespace}}' \
+  | kubectl --context <이 클러스터> create -f -
+```
+
+동글이 heartbeat 알림 규칙(`donggeul-ops-heartbeat-stale`)은 아직 옛 클러스터 Grafana 에만 있습니다. DNS 를 옮기면 옛 쪽 규칙이 15분 뒤 울립니다 — 규칙을 이 서버로 옮기기 전까지는 그 알림을 무시하거나 옛 쪽에서 끕니다.
+
+시크릿이 없으면 traefik 이 이 라우터를 올리지 않아 이 이름만 404 로 답합니다(인증 없이 열리지는 않습니다). DNS `pushgateway.9c.gg` 는 sync 와 인증 확인(`curl --resolve`) 뒤 사람이 이 서버로 옮깁니다.
+
 ## 동글이 옵스
 
 `values.yaml` 의 `donggeulOps` 가 rb 두 앱(`ragnarok-breaker-prod-web2`·`ragnarok-breaker-prod-crazygames`) 몫의 권한을 만듭니다. 범위는 옛 메인넷 클러스터의 rb 항목과 같습니다(조회, 두 네임스페이스의 파드 재시작, web2 의 scale, web2 v8-gateway 조회, 두 앱의 리소스 지정 sync).

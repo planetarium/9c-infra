@@ -198,6 +198,35 @@ prometheus:
         static_configs:
           - targets:
               - telemetry.9c-external-services.svc.cluster.local:8000
+      # 클러스터 밖(동글이 옵스 heartbeat 등)에서 pushgateway.9c.gg 로 올린 지표. honor_labels 로 job/instance 를 보존한다(9c-main 과 같다).
+      - job_name: pushgateway
+        honor_labels: true
+        scrape_interval: 30s
+        static_configs:
+          - targets:
+              - prometheus-prometheus-pushgateway.monitoring.svc.cluster.local:9091
+
+# 메인넷 RPC 입구 외부 감시(templates/edge-probe.yaml, 알림은 files/edge-probe-alerts.yaml → nodeAlerting 연락처).
+#   입구는 서버 B 에 있다 — 서버 B 가 통째로 죽어도 여기서 공개 주소로 조회해 알린다(9c-ncp-main-b 의 chain-alerts 가 못 보는 경우).
+#   하임달 입구를 이 서버(mainnet-edge)로 옮기면 하임달은 자기 자신을 보게 된다 — 그때는 이 감시를 다른 서버에도 둔다.
+#   옛 클러스터(9c-main/values.yaml)의 같은 감시를 옮겨 온 것이다. 플래닛 레지스트리에서 이 주소를 바꾸면 여기도 같이 바꾼다.
+edgeProbe:
+  enabled: true
+  nodeSelector:
+    kubernetes.io/hostname: nc-main-a
+  targets:
+    odin:
+      graphql: https://odin-rpc-1.nine-chronicles.com/graphql
+      grpc: odin-rpc-1.nine-chronicles.com:31238
+    heimdall:
+      graphql: https://heimdall-rpc-1.nine-chronicles.com/graphql
+      grpc: heimdall-rpc-1.nine-chronicles.com:31238
+
+# Pushgateway 외부 입구(templates/pushgateway-ingress.yaml, Ingress + Basic 인증 Middleware). 동글이 옵스 heartbeat 용.
+#   인증서는 traefik 이 SNI 로 *.9c.gg(services-certificate-secret)를 고른다. DNS 는 사람이 이 서버로 옮긴다.
+#   인증 시크릿 monitoring/pushgateway-basic-auth(키 users, htpasswd)는 저장소에 넣지 않는다 — 사람이 만든다(README.md).
+pushgatewayIngress:
+  host: pushgateway.9c.gg
 
 # 동글이 옵스(common/bootstrap-v2/templates/donggeul-ops-rbac.yaml). 2026-12-18 이 서버로 옮긴 rb 두 앱 몫만 — 옛 메인넷
 # 클러스터(9c-main/values.yaml)의 rb 항목과 같은 범위다. 읽기는 클러스터 전체(secret 제외), 조치는 아래 네임스페이스에서만.
