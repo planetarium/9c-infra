@@ -132,90 +132,28 @@ datadog:
             - heimdall
 
 # 동글이 옵스 ServiceAccount(common/bootstrap-v2/templates/donggeul-ops-rbac.yaml).
-# 읽기는 클러스터 전체(secret·configmap 제외). 아래 목록에서만 조치한다.
+# 읽기는 클러스터 전체(secret 제외).
+# 1단계(읽기·알림만): 재시작·scale·secret 읽기·지정 sync·로테이션·rb 권한이 없다. 2단계에서 되돌릴 때는 이 줄이 들어온 커밋
+# 바로 앞의 이 블록을 깃 이력에서 보고 필요한 항목만 다시 넣는다(`git log -p -- 9c-main/values.yaml`).
 donggeulOps:
   enabled: true
-  # 파드 삭제(= 재시작)·박힌 job 삭제. 지급(KMS 서명) 서비스도 설정은 못 바꾸니 재시작만.
-  restartNamespaces:
-    - portal
-    - 9c-external-services
-    - dcc-bridge
-    - petpop
-    - ragnarok-breaker-prod-web2
-    - ragnarok-breaker-prod-web3
-    - ragnarok-breaker-prod-crazygames
-    - maple-go-prod
-    - batch-jobs
-  # deployments/statefulsets scale. 지급 서비스는 넣지 않는다.
-  scaleNamespaces:
-    - petpop
-    - ragnarok-breaker-prod-web2
-    - ragnarok-breaker-prod-web3
-    - maple-go-prod
-    - batch-jobs
-  # rb 조회용(9c-ops ops-rb): v8-gateway 서비스 프록시 POST 만, 별도 SA donggeul-rb.
-  # 스냅샷 잡 파드 안 로그 파일 읽기(ops-kubectl logfile). heimdall 스냅샷 잡 = /output/snapshot_logs(hostPath).
+  restartNamespaces: []
+  scaleNamespaces: []
+  secretReads: {}
+  # 스냅샷 잡 파드 안 로그 파일 읽기는 pods/exec 라 1단계에서 뺀다. 명령을 막는 정책은 namespaces 가 비어도 남는다.
   logfile:
-    namespaces:
-      - heimdall
+    namespaces: []
   # Loki 조회(ops-kubectl loki) — services/proxy GET + 경로 VAP.
   loki:
     enabled: true
     namespace: monitoring
     service: "loki:3100"
-
   rbGateway:
-    enabled: true
-    namespaces:
-      - ragnarok-breaker-prod-web2
-      - ragnarok-breaker-prod-web3
-  # 래퍼(root) 전용 secret 읽기. 모델은 값을 받지 않는다 — DB 는 읽기 전용 조회 결과만, 설정은 허용된 키만.
-  # 여러 키가 든 앱 secret(iap-env·seasonpass-env·portal-secrets·ninechronicles-backoffice-env)은 열지 않는다.
-  # 래퍼가 쓰는 값은 키 하나짜리 전용 secret 으로 나눠 여기에 더한다(portal-backoffice-ops-jwt 방식).
-  # 빈 목록은 두지 않는다 — 템플릿이 실패시킨다(resourceNames 가 없으면 그 네임스페이스 secret 전부가 열린다).
-  secretReads:
-    portal:
-      - portal-backoffice-ops-jwt   # ops-portal 래퍼(OPS_AGENT_JWT_SECRET 하나). 포탈 백오피스 쓰기 — Apply 는 승인 버튼
-    # 앱 secret 을 쓰지 않는 서비스용. 읽기 전용 DB 계정 URL 만 담는다(수동 생성 — 9c-ops common/donggeul.md).
-    #   펫팝 petpop-env 에는 지급 지갑 개인키가 같이 있어 그 secret 은 열지 않는다.
-    donggeul-ops:
-      - donggeul-ops-db
-  # 볼륨 로테이션 전용 SA(donggeul-rotate). 토큰은 동글이 컨테이너의 root 래퍼(ops-rotate)만 읽는다.
-  # 모델은 preflight·request 만 부르고, execute 는 운영자의 Slack 승인 버튼을 거친 호스트 실행기만 부른다.
-  # 런북: 9c-ops products/9c/skills/headless/volume-rotation.md
+    enabled: false
   rotate:
-    enabled: true
-    # PVC 에서 떼고·붙일 수 있는 정기 작업 라벨(recurring-job.longhorn.io/<이름>)의 작업 이름. 모두 task filesystem-trim
-    # 이어야 한다 — 스냅샷 삭제·백업 같은 작업은 넣지 않는다(validator 볼륨에 붙을 수 있다). c-9b5c25 는 손으로 만든 옛
-    # 매시 트림 작업이라, 볼륨 라벨을 filesystem-trim-hourly 로 옮기고 그 작업을 지울 때 여기서도 뺀다.
-    # 새 filesystem-trim 정기 작업을 만들어 PVC 에 붙이면 여기에도 더한다(9c-ops ops-rotate 의 TRIM_LABELS 와 함께) — 빠지면
-    # clone-rpc 가 원본의 그 트림 라벨을 떼지 못해 거부된다.
-    trimJobs: [filesystem-trim, filesystem-trim-hourly, c-9b5c25]
-    namespaces:
-      odin: { app: odin, statefulsets: [validator-5, remote-headless-1] }
-      heimdall: { app: heimdall, statefulsets: [validator-5, remote-headless-1] }
-  # ArgoCD 리소스 지정 동기화 전용 SA(donggeul-sync). 이 앱들만 patch 할 수 있다.
-  # bootstrap 은 이 RBAC 자체가 들어 있어 monitoring 의 mimir-index-lag ConfigMap·CronJob 만(범위는 donggeul-ops-rbac.yaml
-  # VAP 에 고정). RBAC·VAP·Application·Secret 등은 사람이 동기화한다. 그 밖의 인프라 앱은 넣지 않는다.
+    enabled: false
   sync:
-    enabled: true
-    apps:
-      - bootstrap
-      - petpop
-      - portal
-      - dcc-bridge
-      - 9c-external-services
-      - ragnarok-breaker-prod-web2
-      - ragnarok-breaker-prod-web3
-      - ragnarok-breaker-prod-crazygames
-      - maple-go-prod
-      - batch-jobs
-      - shared-services
-      - odin
-      - heimdall
-      - thor
-      - pt6-odin
-      - pt6-heimdall
+    enabled: false
 
 # Pushgateway 외부 입구(templates/pushgateway-ingress.yaml). 동글이 옵스 heartbeat 용.
 pushgatewayIngress:

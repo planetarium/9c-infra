@@ -121,14 +121,13 @@ prometheus:
             targets:
               - remote-headless-1.heimdall.svc.cluster.local:80
 
-# 동글이 옵스가 릴리즈 때 RPC 노드를 sync 한다(앱 둘, 리소스 지정만 — 정책은 templates/donggeul-ops-rbac.yaml).
+# 동글이 옵스 ServiceAccount(common/bootstrap-v2/templates/donggeul-ops-rbac.yaml). 읽기는 클러스터 전체(secret 제외).
+# 1단계(읽기·알림만): 재시작·scale·secret 읽기·지정 sync·로테이션·rb 권한이 없다. 2단계에서 되돌릴 때는 이 줄이 들어온 커밋
+# 바로 앞의 이 블록을 깃 이력에서 보고 필요한 항목만 다시 넣는다(`git log -p -- 9c-ncp-main-b/values.yaml`).
 donggeulOps:
   enabled: true
   sync:
-    enabled: true
-    apps:
-      - odin
-      - heimdall
+    enabled: false
 
 # 자원 요청·메모리 상한 — 9c-ncp-internal 과 같다. 이 노드에는 체인 노드 2개가 같이 돈다.
 helmParameters:
