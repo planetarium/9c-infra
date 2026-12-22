@@ -1,6 +1,7 @@
 # 하임달 RPC 공개 이름의 입구. 클라이언트 → traefik(80·443·31238, ingressroute.yaml) → 이 nginx → 하임달 노드
 # 9c-ncp-main-b/mainnet-edge 와 같은 구조에서 하임달만 남긴 것이다. 규칙(이름 하나 = 노드 하나, 표에 없는 이름은 404)도 같다.
-# 옛 노드(heimdall-node-1) 예비는 옛 클러스터 해지로 뺐다.
+# 번호 없는 heimdall-rpc 는 서버 B 입구만 받는다. 하임달 입구를 이 서버로 옮기면 B 처럼 map·IngressRoute 에 더한다.
+# 옛 노드(heimdall-node-1) 예비는 옛 클러스터 해지에 앞서 뺐다.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -34,7 +35,8 @@ data:
         server remote-headless-1.heimdall.svc.cluster.local:80 resolve max_fails=3;
         keepalive 32;
       }
-      upstream heimdall_validator { zone heimdall_validator 64k; server heimdall-node-validator-1.nine-chronicles.com:80 resolve; keepalive 32; }
+      # validator 이름은 B 와 같이 RPC 노드로 보낸다(옛 검증자는 옛 클러스터와 함께 없어진다).
+      upstream heimdall_validator { zone heimdall_validator 64k; server remote-headless-1.heimdall.svc.cluster.local:80 resolve max_fails=3; keepalive 32; }
       upstream heimdall_gql {
         zone heimdall_gql 64k;
         server remote-headless-1.heimdall.svc.cluster.local:80 resolve max_fails=3;

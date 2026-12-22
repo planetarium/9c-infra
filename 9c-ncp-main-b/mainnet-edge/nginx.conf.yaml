@@ -1,5 +1,5 @@
 # 메인넷 RPC 공개 이름의 입구. 클라이언트 → traefik(80·443·31238, ingressroute.yaml) → 이 nginx → 메인넷 노드
-# RPC 는 둘 다 이 서버의 노드(odin·heimdall ns)로만 보낸다. 옛 노드(<체인>-node-1) 예비는 옛 클러스터 해지로 뺐다.
+# RPC 는 둘 다 이 서버의 노드(odin·heimdall ns)로만 보낸다. 옛 노드(<체인>-node-1) 예비는 옛 클러스터 해지에 앞서 뺐다 — 노드가 다시 뜨는 동안은 502 다.
 # 번호 없는 이름(odin-rpc·heimdall-rpc)은 rpc-1 과 같은 노드로 보낸다(HTTP·gRPC 모두).
 # 규칙
 #   1. gRPC(31238)는 이름 하나 = 노드 하나. MagicOnion StreamingHub 의 그룹 상태가 노드 안에만 있어, 나누거나 예비를 붙이면 블록 알림이 끊긴다.
