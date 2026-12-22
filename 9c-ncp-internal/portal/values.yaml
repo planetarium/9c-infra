@@ -1,13 +1,18 @@
 # 9c-internal/portal/values.yaml 위에 얹는 9c-ncp-internal 차이.
 # 차트 기본 요청(포탈·백오피스 각 1코어·1.5Gi)은 4 vCPU·32GB 한 노드에 과하다 — 실사용은 둘 합쳐 0.4GiB(2026-12-15).
 #   요청만 낮추고 limits(2코어·3Gi)는 그대로 둔다.
+# 시크릿은 AWS Secrets Manager 에서 읽지 않는다. 같은 이름의 Secret 을 사람이 클러스터에 직접 만든다.
 portalService:
+  externalSecret:
+    enabled: false
   resources:
     requests:
       cpu: 50m
       memory: 512Mi
 
 backofficeService:
+  externalSecret:
+    enabled: false
   resources:
     requests:
       cpu: 50m

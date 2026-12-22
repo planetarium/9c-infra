@@ -30,6 +30,9 @@ argocd:
   rbac:
     defaultRole: ""
     adminTeams: *argocdTeams
+# r2-token 은 쓰는 곳이 없고, 이 클러스터는 비밀값을 AWS 에서 읽지 않는다.
+r2Token:
+  enabled: false
 # 역할은 이 클러스터 전용(새 OIDC 공급자 ncp-internal.planetarium.network + sub 고정). terraform/environments/ncp-internal.
 externalSecrets:
   serviceAccount:

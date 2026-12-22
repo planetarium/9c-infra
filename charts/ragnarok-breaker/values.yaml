@@ -3,6 +3,11 @@ standby: false
 
 externalSecretKey: ""
 
+# manual: true renders no ExternalSecret/SecretStore — the Secrets are created in the cluster by hand
+# under the same names. Workload references and imagePullSecrets stay as they are.
+externalSecret:
+  manual: false
+
 imagePullSecret:
   name: ragnarok-breaker-regcred
   secretKey: ""
