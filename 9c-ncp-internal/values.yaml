@@ -90,15 +90,14 @@ grafana:
   hosts:
     - monitoring-ncp-internal.planetarium.network
   # slackAlerting(메인넷·RB 규칙)은 슬랙 시크릿이 9c-main-v2/* 라 이 클러스터 역할로 읽지 못한다 → 끄고,
-  #   대신 단일 노드용 규칙(nodeAlerting)을 인터널 웹훅으로 보낸다. common-dbs 의 psql-guard 와 같은 웹훅이다.
+  #   대신 단일 노드용 규칙(nodeAlerting)을 인터널 웹훅으로 보낸다.
   slackAlerting:
     enabled: false
   nodeAlerting:
     enabled: true
+    # 노드 알림 웹훅은 AWS 에서 읽지 않는다. 시크릿 monitoring/slack-node-alert(키 webhook)은 사람이 직접 관리한다.
     secret:
-      region: us-east-2
-      key: 9c-internal-v2/heimdall/slack
-      property: slack-webhook-url
+      key: ""
 prometheus:
   server:
     persistentVolume:
