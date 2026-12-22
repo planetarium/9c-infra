@@ -75,7 +75,8 @@ spec:
       message: "donggeul token: 갱신 전용 SA 는 동글이 SA 의 토큰만 요청할 수 있습니다"
     - expression: "request.namespace != 'donggeul-ops' || (has(object.spec.expirationSeconds) && object.spec.expirationSeconds <= {{ $tokenMax }})"
       message: "donggeul token: donggeul-ops SA 토큰의 기한은 {{ $tokenMax }}초 이하여야 합니다"
-    - expression: "request.namespace != 'donggeul-ops' || !has(object.spec.boundObjectRef)"
+    # API 서버는 묶지 않은 요청도 boundObjectRef: null 로 넘긴다 — has() 만 보면 모든 요청이 거부된다
+    - expression: "request.namespace != 'donggeul-ops' || !has(object.spec.boundObjectRef) || dyn(object.spec.boundObjectRef) == null"
       message: "donggeul token: donggeul-ops SA 토큰은 파드 등에 묶어 받을 수 없습니다"
 ---
 apiVersion: admissionregistration.k8s.io/v1
