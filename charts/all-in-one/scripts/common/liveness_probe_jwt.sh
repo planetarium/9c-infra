@@ -15,7 +15,7 @@ else
   )"
 
   echo $preloaded
-  {{- if eq .Values.global.networkType "Main"  }}
+  {{- if and (eq .Values.global.networkType "Main") .Values.global.validatorPath }}
   if [[ "$preloaded" = "true" ]]; then
     echo "Preload finished. Check chain tip."
     local_tip="$(
