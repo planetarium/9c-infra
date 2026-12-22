@@ -19,8 +19,11 @@ kind: ServiceAccount
 metadata:
   name: donggeul-ops
   namespace: donggeul-ops
+{{- if .Values.donggeulOps.serviceAccountTokenSecrets }}
 ---
-# 만료 없는 SA 토큰. 회수는 이 시크릿 삭제.
+# 만료 없는 SA 토큰(아래 donggeul-rb·rotate·sync 토큰도 같은 값으로 켜고 끈다). 기본은 만들지 않는다 —
+# 기한 있는 토큰(kubectl create token --duration)을 쓴다. 되돌릴 때만 donggeulOps.serviceAccountTokenSecrets: true.
+# 회수는 이 시크릿 삭제.
 apiVersion: v1
 kind: Secret
 metadata:
@@ -29,6 +32,7 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: donggeul-ops
 type: kubernetes.io/service-account-token
+{{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -174,9 +178,10 @@ subjects:
     namespace: donggeul-ops
 {{- end }}
 {{- range $ns, $names := .Values.donggeulOps.secretReads }}
+{{- if not $names }}{{ fail (printf "donggeulOps.secretReads.%s 가 비어 있습니다 — resourceNames 가 없으면 그 네임스페이스의 secret 전부가 열린다. 네임스페이스 키를 지운다" $ns) }}{{- end }}
 ---
-# 이름을 지정한 secret 만 읽는다. 동글이(모델)는 값을 보지 못한다 — 읽는 건 root 래퍼(ops-db-query·ops-svc-config)이고,
-# 모델은 조회 결과·허용된 설정 키만 받는다.
+# 이름을 지정한 secret 만 읽는다. 동글이(모델)는 값을 보지 못한다 — 읽는 건 root 래퍼이고, 모델은 결과만 받는다.
+# 래퍼가 쓰는 키 하나(또는 동글이 전용 값)만 담은 secret 만 넣는다. 여러 키가 든 앱 secret 은 넣지 않는다.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -206,7 +211,6 @@ subjects:
     namespace: donggeul-ops
 {{- end }}
 {{- with .Values.donggeulOps.logfile }}
-{{- if .namespaces }}
 {{- range .namespaces }}
 ---
 # 스냅샷 잡 파드 안 headless 로그 파일 읽기(ops-kubectl logfile). preload_headless.sh 는 원인 로그를 PVC·hostPath 파일에만 쓴다.
@@ -236,6 +240,7 @@ subjects:
     namespace: donggeul-ops
 {{- end }}
 ---
+# namespaces 가 비어 Role 이 없어도 이 정책은 남긴다(logfile 키가 있으면 렌더) — 클러스터에 옛 Role 이 남아 있어도 막는다.
 # 같은 정책이 pt6 에도 있다(charts/donggeul-ops-read/templates/logfile-exec.yaml). 두 곳을 같게 유지한다.
 #   timeout 60 + (ls -la -- <로그 폴더> / tail -n <1~2000> -- <로그 파일> / zgrep -E -n -m <1~2000> -e <패턴> -- <로그 파일>)
 #   로그 폴더 = /data|/output 아래 snapshot_logs·preload_logs, 파일은 그 바로 아래 이름만. stdin·tty 불가. 파드는 snapshot-* 만
@@ -294,9 +299,9 @@ spec:
   policyName: donggeul-ops-logfile-exec
   validationActions: [Deny]
 {{- end }}
-{{- end }}
 {{- with .Values.donggeulOps.loki }}
 {{- if .enabled }}
+{{- if not .service }}{{ fail "donggeulOps.loki.service 가 비어 있습니다 — resourceNames 가 없으면 그 네임스페이스의 서비스 전부가 열린다" }}{{- end }}
 ---
 # Loki 조회(ops-kubectl loki). API 서버의 서비스 프록시로 클러스터 안 Loki 에 GET 만 한다(get = HTTP GET, POST 는 create 라 막힘).
 # 서비스 이름은 `<이름>:<포트>` 를 정확히 적어야 맞는다. Loki 에는 GET 으로 상태를 바꾸는 경로(/ingester/shutdown 등)와
@@ -367,6 +372,7 @@ kind: ServiceAccount
 metadata:
   name: donggeul-rb
   namespace: donggeul-ops
+{{- if $.Values.donggeulOps.serviceAccountTokenSecrets }}
 ---
 apiVersion: v1
 kind: Secret
@@ -376,6 +382,7 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: donggeul-rb
 type: kubernetes.io/service-account-token
+{{- end }}
 {{- range .namespaces }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -407,6 +414,10 @@ subjects:
 {{- end }}
 {{- with .Values.donggeulOps.rotate }}
 {{- if .enabled }}
+{{- if not .namespaces }}{{ fail "donggeulOps.rotate.namespaces 가 비어 있습니다 — resourceNames 가 없으면 Application 전부가 열린다" }}{{- end }}
+{{- range $ns, $c := .namespaces }}
+{{- if not (and $c.app $c.statefulsets) }}{{ fail (printf "donggeulOps.rotate.namespaces.%s 의 app·statefulsets 가 비어 있습니다 — resourceNames 가 없으면 전부가 열린다" $ns) }}{{- end }}
+{{- end }}
 ---
 # 볼륨 로테이션(validator↔rpc 볼륨 스왑, 옛 볼륨 → clone) 전용 SA. donggeul-ops 와 분리해 토큰을 따로 둔다.
 # 동글이 컨테이너의 root 래퍼 ops-rotate 만 이 토큰을 읽는다. swap·clone 실행은 운영자의 Slack 승인 뒤에만,
@@ -427,6 +438,7 @@ kind: ServiceAccount
 metadata:
   name: donggeul-rotate
   namespace: donggeul-ops
+{{- if $.Values.donggeulOps.serviceAccountTokenSecrets }}
 ---
 apiVersion: v1
 kind: Secret
@@ -436,6 +448,7 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: donggeul-rotate
 type: kubernetes.io/service-account-token
+{{- end }}
 ---
 # 조회는 donggeul-ops 와 같은 읽기 역할(secret 없음)을 쓴다.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -872,6 +885,7 @@ spec:
 {{- end }}
 {{- with .Values.donggeulOps.sync }}
 {{- if .enabled }}
+{{- if not .apps }}{{ fail "donggeulOps.sync.apps 가 비어 있습니다 — resourceNames 가 없으면 Application 전부가 열린다" }}{{- end }}
 ---
 # ArgoCD 리소스 지정 동기화 전용 SA(donggeul-sync).
 # - Application 은 apps 에 적은 이름만 get·patch.
@@ -884,6 +898,7 @@ kind: ServiceAccount
 metadata:
   name: donggeul-sync
   namespace: donggeul-ops
+{{- if $.Values.donggeulOps.serviceAccountTokenSecrets }}
 ---
 apiVersion: v1
 kind: Secret
@@ -893,6 +908,7 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: donggeul-sync
 type: kubernetes.io/service-account-token
+{{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -1013,4 +1029,101 @@ spec:
   validationActions: [Deny]
 {{- end }}
 {{- end }}
+{{- /*
+동글이 토큰 갱신 전용 SA(donggeulOps.tokenRenewer, 기본 켬).
+동글이 SA 의 토큰은 기한이 있다(kubectl create token --duration). 갱신은 이 SA 만 한다 — 동글이 호스트의 root 타이머가
+이 SA 의 토큰으로 위 동글이 SA 들의 다음 토큰을 받는다(운영 문서: 9c-ops). 이 SA 의 토큰은 동글이 컨테이너에 넣지 않는다.
+- 권한: donggeul-ops 네임스페이스에서 serviceaccounts/token create 만, 이 클러스터에 켠 동글이 SA 와 자기 자신(resourceNames).
+- 동글이 SA(컨테이너에 들어가는 토큰)에는 토큰을 받는 권한이 없다. 아래 VAP 가 RBAC 와 별도로 한 번 더 막는다.
+- 이 SA 를 쓰는 파드는 없다(automountServiceAccountToken: false). 만료 없는 토큰 Secret 도 만들지 않는다.
+- 토큰 기한 상한: donggeul-ops 네임스페이스 SA 의 토큰은 누가 요청하든 tokenMaxSeconds(기본 25시간) 이하.
+- 끄면(false) 갱신 SA·Role 만 빠지고 갱신은 사람이 맥에서 다시 발급해야 한다. 아래 VAP(차단·상한)는 플래그와 무관하게 늘 둔다.
+- donggeulOps.serviceAccountTokenSecrets(되돌림용 만료 없는 토큰 Secret)는 이 상한 밖이다 — 켜지 않는다.
+*/ -}}
+{{- $tokenMax := int (dig "tokenMaxSeconds" 90000 .Values.donggeulOps) }}
+{{- if le $tokenMax 0 }}{{ fail "donggeulOps.tokenMaxSeconds 는 양의 정수(초)여야 합니다" }}{{- end }}
+{{- $renewed := list "donggeul-ops" }}
+{{- if (.Values.donggeulOps.rbGateway).enabled }}{{- $renewed = append $renewed "donggeul-rb" }}{{- end }}
+{{- if (.Values.donggeulOps.rotate).enabled }}{{- $renewed = append $renewed "donggeul-rotate" }}{{- end }}
+{{- if (.Values.donggeulOps.sync).enabled }}{{- $renewed = append $renewed "donggeul-sync" }}{{- end }}
+{{- $renewed = append $renewed "donggeul-token-renewer" }}
+{{- if dig "tokenRenewer" true .Values.donggeulOps }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: donggeul-token-renewer
+  namespace: donggeul-ops
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: donggeul-token-renewer
+  namespace: donggeul-ops
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts/token]
+    resourceNames: {{ toJson $renewed }}
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: donggeul-token-renewer
+  namespace: donggeul-ops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: donggeul-token-renewer
+subjects:
+  - kind: ServiceAccount
+    name: donggeul-token-renewer
+    namespace: donggeul-ops
+{{- end }}
+---
+# 토큰 요청 제한(RBAC 와 별도로, tokenRenewer 를 꺼도 남는다):
+# 1) donggeul-ops 네임스페이스의 SA 는 어느 네임스페이스의 토큰도 요청할 수 없다 — 갱신 전용 SA 만 예외.
+# 2) 갱신 전용 SA 는 위 Role 의 동글이 SA 토큰만.
+# 3) donggeul-ops 네임스페이스 SA 의 토큰은 누가 요청하든(사람 포함) 기한 tokenMaxSeconds 이하.
+# 4) donggeul-ops 네임스페이스 SA 의 토큰은 파드 등에 묶지 않는다(boundObjectRef 없음) — 이 네임스페이스엔 파드가 없다.
+#    파드에 묶인 3607초 요청은 API 서버가 만료를 길게 늘리는 경우가 있어(service-account-extend-token-expiration) 3) 을 우회한다.
+#    이 SA 들로 파드를 띄워도 kubelet 이 토큰을 못 받는다.
+# audience 는 아직 제한하지 않는다(후속).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: donggeul-token-request
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"  # Role 보다 먼저 적용
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["serviceaccounts/token"]
+  matchConditions:
+    - name: donggeul
+      expression: "request.userInfo.username.startsWith('system:serviceaccount:donggeul-ops:') || request.namespace == 'donggeul-ops'"
+  validations:
+    - expression: "!request.userInfo.username.startsWith('system:serviceaccount:donggeul-ops:') || request.userInfo.username == 'system:serviceaccount:donggeul-ops:donggeul-token-renewer'"
+      message: "donggeul token: donggeul-ops SA 는 토큰을 요청할 수 없습니다(갱신 전용 SA 만)"
+    - expression: "request.userInfo.username != 'system:serviceaccount:donggeul-ops:donggeul-token-renewer' || (request.namespace == 'donggeul-ops' && request.name in {{ toJson $renewed | replace "\"" "'" }})"
+      message: "donggeul token: 갱신 전용 SA 는 동글이 SA 의 토큰만 요청할 수 있습니다"
+    - expression: "request.namespace != 'donggeul-ops' || (has(object.spec.expirationSeconds) && object.spec.expirationSeconds <= {{ $tokenMax }})"
+      message: "donggeul token: donggeul-ops SA 토큰의 기한은 {{ $tokenMax }}초 이하여야 합니다"
+    - expression: "request.namespace != 'donggeul-ops' || !has(object.spec.boundObjectRef)"
+      message: "donggeul token: donggeul-ops SA 토큰은 파드 등에 묶어 받을 수 없습니다"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: donggeul-token-request
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  policyName: donggeul-token-request
+  validationActions: [Deny]
 {{- end }}

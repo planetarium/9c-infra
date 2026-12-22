@@ -60,3 +60,6 @@ for planet in odin heimdall; do
         --values "9c-ncp-main-b/network/$planet.yaml" \
         "charts/all-in-one" | ./kubeconform -strict -summary -skip "TCPRoute" -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 done
+
+echo "Checking donggeul-ops RBAC renders..."
+bash .github/scripts/test-donggeul-rbac.sh

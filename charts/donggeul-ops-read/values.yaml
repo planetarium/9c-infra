@@ -1,0 +1,9 @@
+# 만료 없는 SA 토큰 secret(donggeul-ops-token)을 만들지. 기본 false — 기한 있는 토큰(kubectl create token --duration)을 쓴다.
+# 되돌릴 때만 true.
+serviceAccountTokenSecret: false
+# 토큰 갱신 전용 SA(donggeul-token-renewer)·Role. 기본 true. donggeul-ops SA 에는 토큰을 받는 권한이 없고,
+# 갱신은 이 SA 로 동글이 호스트(root)가 한다. 끄면 맥에서 사람이 다시 발급.
+# 토큰 요청 제한 VAP(donggeul-token-request — 동글이 SA 요청 차단·기한 상한·파드 묶음 금지)는 이 값과 무관하게 늘 둔다.
+tokenRenewer: true
+# donggeul-ops 네임스페이스 SA 토큰의 기한 상한(초, 기본 25시간). 사람이 맥에서 발급할 때도 이 아래로.
+tokenMaxSeconds: 90000
