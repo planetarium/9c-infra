@@ -399,6 +399,11 @@ data "aws_route53_zone" "dccnft_com" {
   private_zone = false
 }
 
+data "aws_route53_zone" "planetarium_network" {
+  name         = "planetarium.network"
+  private_zone = false
+}
+
 # cert-manager DNS-01. Only the ACME challenge TXT record: this cluster must not
 # be able to change any other mainnet DNS record.
 resource "aws_iam_role_policy" "cert_manager" {
@@ -465,6 +470,21 @@ resource "aws_iam_role_policy" "cert_manager" {
           }
         }
       },
+      # Old Grafana host redirect and the ArgoCD UI.
+      {
+        Effect   = "Allow"
+        Action   = ["route53:ChangeResourceRecordSets"]
+        Resource = [data.aws_route53_zone.planetarium_network.arn]
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = [
+              "_acme-challenge.monitoring.planetarium.network",
+              "_acme-challenge.argocd.planetarium.network",
+            ]
+            "route53:ChangeResourceRecordSetsRecordTypes" = ["TXT"]
+          }
+        }
+      },
       {
         Effect = "Allow"
         Action = ["route53:ListResourceRecordSets"]
@@ -474,6 +494,7 @@ resource "aws_iam_role_policy" "cert_manager" {
           data.aws_route53_zone.planetarium_team.arn,
           data.aws_route53_zone.petpop_fun.arn,
           data.aws_route53_zone.dccnft_com.arn,
+          data.aws_route53_zone.planetarium_network.arn,
         ]
       },
       {
