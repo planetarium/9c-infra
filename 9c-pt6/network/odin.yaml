@@ -1,5 +1,5 @@
 # pt6 odin overlay: only the snapshot CronJob runs here.
-# Inherits image tags, appProtocolVersion, peerStrings, etc. from
+# Inherits image tags, appProtocolVersion, etc. from
 # /9c-main/network/{general,odin}.yaml via the per-network sharedValueFiles in
 # 9c-pt6/multiplanetary.yaml.
 
@@ -18,19 +18,21 @@ global:
   resetSnapshot: false
   rollbackSnapshot: false
 
-  # Override the inherited single-seed peer list (lists are replaced, not merged).
-  # pt6 sits in the office/colo network and can only reach the colo seed and the
-  # colo MetalLB IPs; the planetarium.dev/EKS seeds don't even resolve from here.
-  # With just seed-1, a transient drop on that single connection halts preload
-  # with "There are no appropriate peers for preloading", which is how the
-  # snapshot store fell ~24 days behind. Add validator-5 (the single odin
-  # validator -> stable swarm key, always at tip) as a second peer for
-  # resilience. It is reachable from pt6 at its colo MetalLB IP on the swarm
-  # port (115.68.194.100:31234); there is no DNS for that swarm endpoint, so the
-  # raw IP is used (MetalLB IP has been stable for 300d+).
+  # Override the inherited peer list (lists are replaced, not merged) so a
+  # change on the 9c-main side never adds a peer pt6 cannot reach.
+  # Only the seed is listed: its swarm key is fixed (seed-private-key), and the
+  # seed hands out the RPC nodes and the validator as neighbors after bootstrap.
+  # The old second peer (the old cluster's odin validator, by raw IP) is gone
+  # with the old cluster. There is no second fixed-key peer pt6 can dial today:
+  #   - the NCP RPC nodes have no fixed swarm key (a new key on every start),
+  #     so a pinned "pubkey,host,port" goes stale on the next restart;
+  #   - the NCP validator's swarm port (31240) is not reachable from pt6.
+  # With a single peer a transient drop delays preload ("There are no
+  # appropriate peers for preloading" -> retry) — watch the run after a sync.
+  # The RPC nodes' swarm ports (odin-node-2:31234, heimdall-node-2:31235) are
+  # reachable from pt6, so the neighbors the seed hands out can serve blocks.
   peerStrings:
   - "027bd36895d68681290e570692ad3736750ceaab37be402442ffb203967f98f7b6,odin-tcp-seed-1.nine-chronicles.com,31234"
-  - "03a0f95711564d10c60ba1889d068c26cb8e5fcd5211d5aeb8810e133d629aa306,115.68.194.100,31234"
 
 # Disable components that pt6 does not run.
 seed:
