@@ -68,8 +68,10 @@ gateway:
     cors:
       # Web game builds call the market from the verse8 game origins (browser fetch with
       # X-Agent-Address / X-Avatar-Address → preflight). Traefik answers the preflight.
+      # Origins: production <verse>.verse8.games, staging <verse>.staging.verse8.games,
+      # V8 develop <verse>.dev.verse8.games.
       allowOriginListRegex:
-        - '^https://[0-9a-z-]+\.(staging\.)?verse8\.games$'
+        - '^https://[0-9a-z-]+\.(staging\.|dev\.)?verse8\.games$'
       allowHeaders:
         - X-Agent-Address
         - X-Avatar-Address
