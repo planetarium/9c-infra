@@ -63,6 +63,19 @@ spec:
                 secretKeyRef:
                   key: NC_PRIVATE_KEY
                   name: ninechronicles-backoffice-env
+            {{- /* 인터널 플래닛 서명 키. 없으면 백오피스가 그 플래닛의 서명만 거절한다. */}}
+            - name: NC_INTERNAL_ODIN_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: NC_INTERNAL_ODIN_PRIVATE_KEY
+                  name: ninechronicles-backoffice-env
+                  optional: true
+            - name: NC_INTERNAL_HEIMDALL_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: NC_INTERNAL_HEIMDALL_PRIVATE_KEY
+                  name: ninechronicles-backoffice-env
+                  optional: true
             - name: NC_JWT_KEY
               valueFrom:
                 secretKeyRef:

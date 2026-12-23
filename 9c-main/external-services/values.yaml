@@ -378,7 +378,10 @@ backoffice:
     #
     # (2026-12-10) Backoffice#117(64aa1e19 = 위 ab364e14 + 운영 Swagger 끄기, [머지 금지·배포용], main 은 #118) —
     #   12/9 외부 스캐너가 /swagger/v1/swagger.json 을 받아 갔다. 켜려면 env Swagger__Enabled=true. 마이그레이션 없음. 이전: git-ab364e14
-    tag: "git-64aa1e1938029716550ca2454fae6f60a0dc984a"
+    #
+    # (2026-12-23) Backoffice#121(위 64aa1e19 + #120 인터널 플래닛 운영자 키 분리, [머지 금지·배포용]) —
+    #   인터널 서명은 NC_INTERNAL_ODIN_PRIVATE_KEY·NC_INTERNAL_HEIMDALL_PRIVATE_KEY(선택)로 한다. 마이그레이션 없음. 이전: git-64aa1e19
+    tag: "git-b872d583bc3511e62baec415910ecf397a2e932d"
 
   tablePatchBundles:
     # (2026-11-24 v200510) 메인넷 오딘·하임달 승인·실행 개방 — 02 titles_advboss 묶음(인터널 리허설 a7367f67100f 11/20 done)을
