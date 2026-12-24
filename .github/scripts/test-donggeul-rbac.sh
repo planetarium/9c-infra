@@ -24,7 +24,7 @@ check_render() { # <이름> <helm template 인자…>
   out=$(jq -r '
     .[] | select((.kind == "Role" or .kind == "ClusterRole") and (.metadata.name | startswith("donggeul-"))) | . as $r | .rules[]?
     | select(has("resourceNames") | not)
-    | select(any(.resources[]; . == "secrets" or . == "serviceaccounts/token" or . == "services/proxy" or . == "statefulsets/scale" and ($r.metadata.name | startswith("donggeul-rotate")))
+    | select(any(.resources[]; . == "secrets" or . == "serviceaccounts/token" or . == "services/proxy" or . == "pods/portforward" or . == "statefulsets/scale" and ($r.metadata.name | startswith("donggeul-rotate")))
         or (any(.apiGroups[]; . == "argoproj.io") and any(.verbs[]; . == "patch" or . == "update" or . == "delete" or . == "create" or . == "*")))
     | "\($r.kind) \($r.metadata.namespace // "-")/\($r.metadata.name)"' <<<"$json")
   [ -z "$out" ] || bad "$name: 이름 제한 없는 규칙 — $out"
@@ -81,5 +81,6 @@ must_fail "rotate.namespaces 없음" 'donggeulOps: {enabled: true, rotate: {enab
 must_fail "rotate statefulsets 빈 목록" 'donggeulOps: {enabled: true, rotate: {enabled: true, trimJobs: [t], namespaces: {odin: {app: odin, statefulsets: []}}}}'
 must_fail "rotate app 없음" 'donggeulOps: {enabled: true, rotate: {enabled: true, trimJobs: [t], namespaces: {odin: {statefulsets: [a]}}}}'
 must_fail "loki.service 없음" 'donggeulOps: {enabled: true, loki: {enabled: true, namespace: monitoring}}'
+must_fail "dbRelay.host 없음" 'donggeulOps: {enabled: true, dbRelay: {enabled: true, port: 5432, image: x}}'
 
 exit $fail

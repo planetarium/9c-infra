@@ -3,7 +3,7 @@
 # 알림이 오면 조사하고 서비스 재시작까지 선조치한 뒤 #donggeul-ops 에 보고한다. 운영 문서: 9c-ops common/donggeul.md
 #
 # - 읽기: 클러스터 전체 조회(get·list·watch). 빼는 것은 secret(지급 서비스의 KMS 서명 자격증명이 있다),
-#         proxy·exec·attach·portforward 하위 리소스(GET 으로 kubelet·파드에 들어가는 우회로), Rancher(*.cattle.io — 토큰·
+#         proxy·exec·attach·portforward 하위 리소스(GET 으로 kubelet·파드에 들어가는 우회로 — portforward 는 dbRelay 파드 하나만 예외), Rancher(*.cattle.io — 토큰·
 #         클라우드 자격증명·Helm 값), external-secrets 생성기, metallb bgppeers(비밀번호 필드).
 #         configmap 은 연다(2026-11-03 두 클러스터 전수 확인 — 비밀값 없음. 비밀값은 ExternalSecret → secret 이 관례).
 # - 조치: restartNamespaces 에서 파드 삭제(= 같은 설정으로 재시작)·박힌 job 삭제, scaleNamespaces 에서 scale.
@@ -361,6 +361,104 @@ metadata:
 spec:
   policyName: donggeul-ops-loki-proxy
   validationActions: [Deny]
+{{- end }}
+{{- end }}
+{{- with .Values.donggeulOps.dbRelay }}
+{{- if .enabled }}
+{{- if not (and .host .port) }}{{ fail "donggeulOps.dbRelay.host·port 가 비어 있습니다" }}{{- end }}
+---
+# DB 조회 통로(9c-ops ops-db-query). 메인넷 DB 는 VPC 안에서만 붙어서, 동글이는 이 파드 하나에만 port-forward 해 들어온다.
+# 파드는 127.0.0.1 에서만 듣고(클러스터 안 다른 파드는 못 쓴다) NetworkPolicy 로 그 DB 주소에만 나간다. DB 비밀번호는 여기에 없다.
+# donggeul-ops 네임스페이스에는 파드를 두지 않는다(아래 토큰 요청 정책의 전제) — 그래서 네임스페이스를 따로 쓴다.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: donggeul-db
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: donggeul-db-relay
+  namespace: donggeul-db
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: {{ .host }}/32
+      ports:
+        - protocol: TCP
+          port: {{ .port }}
+---
+# 이름이 고정된 파드(donggeul-db-relay-0)가 필요해 StatefulSet 을 쓴다 — 아래 Role 이 그 이름만 연다.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: donggeul-db-relay
+  namespace: donggeul-db
+spec:
+  replicas: 1
+  serviceName: donggeul-db-relay
+  selector:
+    matchLabels:
+      app: donggeul-db-relay
+  template:
+    metadata:
+      labels:
+        app: donggeul-db-relay
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 5
+      {{- with .nodeSelector }}
+      nodeSelector: {{ toJson . }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: socat
+          image: {{ .image }}
+          args:
+            - TCP-LISTEN:5432,bind=127.0.0.1,fork,reuseaddr,max-children=10
+            - TCP:{{ .host }}:{{ .port }},connect-timeout=10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: { cpu: 5m, memory: 8Mi }
+            limits: { memory: 64Mi }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: donggeul-db-relay
+  namespace: donggeul-db
+rules:
+  - apiGroups: [""]
+    resources: [pods/portforward]
+    resourceNames: [donggeul-db-relay-0]
+    verbs: [get, create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: donggeul-db-relay
+  namespace: donggeul-db
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: donggeul-db-relay
+subjects:
+  - kind: ServiceAccount
+    name: donggeul-ops
+    namespace: donggeul-ops
 {{- end }}
 {{- end }}
 {{- with .Values.donggeulOps.rbGateway }}
