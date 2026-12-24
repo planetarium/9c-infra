@@ -169,12 +169,21 @@ prometheus:
               - prometheus-kube-state-metrics.monitoring.svc.cluster.local:8080
 
 # 동글이 옵스 ServiceAccount — 9c-internal 과 같게. 읽기는 클러스터 전체(secret 제외).
-# 1단계(읽기·알림만): 재시작·scale·secret 읽기·지정 sync·로테이션·rb 권한이 없다. 2단계에서 되돌릴 때는 이 줄이 들어온 커밋
-# 바로 앞의 이 블록을 깃 이력에서 보고 필요한 항목만 다시 넣는다(`git log -p -- 9c-ncp-internal/values.yaml`).
+# 2단계(조치). 비밀 읽기(secretReads)·로테이션(rotate)·체인 노드 재시작은 없다. 컨테이너 쪽 단계(9c-ops set-stage.sh)와 따로 논다 —
+# 1단계로 내릴 때는 아래 목록을 비우고(sync·rbGateway 는 enabled: false) sync 한 뒤 남은 Role 을 지운다.
 donggeulOps:
   enabled: true
+  # ArgoCD 리소스 지정 동기화 전용 SA(donggeul-sync). 이 앱들만, 정해진 종류만(templates/donggeul-ops-rbac.yaml 정책). bootstrap 은 넣지 않는다.
   sync:
-    enabled: false
+    enabled: true
+    apps:
+      - petpop
+      - portal
+      - 9c-external-services
+      - ragnarok-breaker-staging-web2
+      - common-dbs
+      - odin
+      - heimdall
 
 # 자원 요청·메모리 상한 — 노드가 하나라 모든 파드에 상한을 건다. 옛 인터널 실사용(2026-12-16 top, 7일 최대)의 약 2배.
 #   CPU 요청은 낮게 둔다 — 할당 가능 3.8코어에서 시스템 파드가 0.925코어를 쓰고, 검증자 몫을 먼저 남긴다. CPU 상한은 걸지 않는다.
