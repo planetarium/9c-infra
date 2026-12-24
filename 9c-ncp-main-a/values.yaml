@@ -260,7 +260,7 @@ pushgatewayIngress:
   host: pushgateway.9c.gg
 
 # 동글이 옵스(common/bootstrap-v2/templates/donggeul-ops-rbac.yaml). 읽기는 클러스터 전체(secret 제외).
-# 2단계(조치). 비밀 읽기(secretReads)·로테이션(rotate)·체인 노드 파드 삭제는 없다. 컨테이너 쪽 단계(9c-ops set-stage.sh)와 따로 논다 —
+# 2단계(조치). 비밀 읽기(secretReads)는 백오피스 조회 전용 키 하나뿐이고, 로테이션(rotate)·체인 노드 파드 삭제는 없다. 컨테이너 쪽 단계(9c-ops set-stage.sh)와 따로 논다 —
 # 1단계로 내릴 때는 아래 목록을 비우고(sync·rbGateway 는 enabled: false) sync 한 뒤 남은 Role 을 지운다.
 donggeulOps:
   enabled: true
@@ -279,6 +279,10 @@ donggeulOps:
     - petpop
     - ragnarok-breaker-prod-web2
     - maple-go-prod
+  # 백오피스 조회 전용 키(NC_READONLY_API_KEY) 하나만 든 secret. 여러 키가 든 ninechronicles-backoffice-env 는 넣지 않는다.
+  secretReads:
+    9c-external-services:
+      - donggeul-backoffice-read
   # rb 조회용(9c-ops ops-rb): v8-gateway 서비스 프록시 POST 만, 별도 SA donggeul-rb. crazygames 에는 v8-gateway 가 없다.
   rbGateway:
     enabled: true
