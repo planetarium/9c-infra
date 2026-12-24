@@ -283,9 +283,14 @@ donggeulOps:
   secretReads:
     9c-external-services:
       - donggeul-backoffice-read
+      # 동글이가 쓰는 백오피스 키 둘만 옮겨 담은 secret(3단계 — 실행은 9c-ops 의 단계 확인과 승인 버튼 뒤에만).
+      - donggeul-backoffice-write
     # 동글이 전용 DB 계정의 접속 정보만 든 secret(앱 계정은 넣지 않는다).
     donggeul-ops:
       - donggeul-ops-db
+    # 포탈 백오피스가 동글이 요청을 확인하는 키 하나만 든 secret(3단계).
+    portal:
+      - portal-backoffice-ops-jwt
   # DB 조회 통로(9c-ops ops-db-query): 파드 donggeul-db/donggeul-db-relay-0 에만 port-forward 한다.
   # NetworkPolicy 는 이름을 못 받아 DB 의 IP 를 적는다 — DB 주소가 바뀌면 여기도 바꾼다.
   dbRelay:
