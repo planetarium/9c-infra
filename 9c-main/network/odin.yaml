@@ -486,7 +486,7 @@ arenaService:
   nodeSelector:
     node.kubernetes.io/type: general
 
-  recipientAddress: "0x6EC1Fd2c95C409747CAE6F836182666F8EC31C9C"
+  recipientAddress: "0x3B5Cd0E5c5c5f41036Ed78D1DDb4203540843A59"
 
   resources:
     limits:
