@@ -384,7 +384,7 @@ backoffice:
     #
     # (2026-12-24) Backoffice#123(위 c42d24f8 + #122 읽기 전용 API 키, [머지 금지·배포용]) —
     #   신규 env NC_READONLY_API_KEY(선택). 마이그레이션 없음. 이전: git-c42d24f8
-    tag: "git-93b648c087754463c1e1f604604aae800518933f"
+    tag: "git-04eb46f234386f2625ba1bfcc35d4afe82116479"
 
   tablePatchBundles:
     # (2026-11-24 v200510) 메인넷 오딘·하임달 승인·실행 개방 — 02 titles_advboss 묶음(인터널 리허설 a7367f67100f 11/20 done)을
