@@ -381,7 +381,10 @@ backoffice:
     #
     # (2026-12-23) Backoffice#121(위 64aa1e19 + #120 인터널 플래닛 운영자 키 분리, [머지 금지·배포용]) —
     #   인터널 서명은 NC_INTERNAL_ODIN_PRIVATE_KEY·NC_INTERNAL_HEIMDALL_PRIVATE_KEY(선택)로 한다. 마이그레이션 없음. 이전: git-64aa1e19
-    tag: "git-c42d24f8d46700139bf19cce4d7124e15f278152"
+    #
+    # (2026-12-24) Backoffice#123(위 c42d24f8 + #122 읽기 전용 API 키, [머지 금지·배포용]) —
+    #   신규 env NC_READONLY_API_KEY(선택). 마이그레이션 없음. 이전: git-c42d24f8
+    tag: "git-04eb46f234386f2625ba1bfcc35d4afe82116479"
 
   tablePatchBundles:
     # (2026-11-24 v200510) 메인넷 오딘·하임달 승인·실행 개방 — 02 titles_advboss 묶음(인터널 리허설 a7367f67100f 11/20 done)을

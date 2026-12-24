@@ -318,6 +318,14 @@ spec:
                   key: NC_BUNDLE_EXECUTOR_API_KEY
                   name: ninechronicles-backoffice-env
                   optional: true
+            # 정해 둔 조회만 되는 키(Backoffice ReadOnlyApiAccess). 동글이 옵스가 같은 secret 을 읽으므로 이 키 하나만 담은 secret 을 따로 둔다.
+            # secret 은 사람이 만든다. 없으면 이 키만 꺼진다.
+            - name: NC_READONLY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: NC_READONLY_API_KEY
+                  name: donggeul-backoffice-read
+                  optional: true
             # 웹 게임(verse8) 계정 상태 복구용 CORS 허용 출처(정확한 출처만). 비우면 env 를 넣지 않는다 = 모든 출처 거부.
             {{- with $.Values.backoffice.v8GameCorsOrigins }}
             - name: NC_V8_GAME_CORS_ORIGINS
