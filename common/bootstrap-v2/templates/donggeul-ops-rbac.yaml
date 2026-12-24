@@ -365,7 +365,7 @@ spec:
 {{- end }}
 {{- with .Values.donggeulOps.dbRelay }}
 {{- if .enabled }}
-{{- if not (and .host .port) }}{{ fail "donggeulOps.dbRelay.host·port 가 비어 있습니다" }}{{- end }}
+{{- if not (and .host .port .image) }}{{ fail "donggeulOps.dbRelay.host·port·image 가 비어 있습니다" }}{{- end }}
 ---
 # DB 조회 통로(9c-ops ops-db-query). 메인넷 DB 는 VPC 안에서만 붙어서, 동글이는 이 파드 하나에만 port-forward 해 들어온다.
 # 파드는 127.0.0.1 에서만 듣고(클러스터 안 다른 파드는 못 쓴다) NetworkPolicy 로 그 DB 주소에만 나간다. DB 비밀번호는 여기에 없다.
@@ -392,6 +392,7 @@ spec:
           port: {{ .port }}
 ---
 # 이름이 고정된 파드(donggeul-db-relay-0)가 필요해 StatefulSet 을 쓴다 — 아래 Role 이 그 이름만 연다.
+# serviceName 의 Service 는 만들지 않는다(필수 칸일 뿐, 클러스터 안에서 접속하지 않는다).
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

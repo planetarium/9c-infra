@@ -287,6 +287,7 @@ donggeulOps:
     donggeul-ops:
       - donggeul-ops-db
   # DB 조회 통로(9c-ops ops-db-query): 파드 donggeul-db/donggeul-db-relay-0 에만 port-forward 한다.
+  # NetworkPolicy 는 이름을 못 받아 DB 의 IP 를 적는다 — DB 주소가 바뀌면 여기도 바꾼다.
   dbRelay:
     enabled: true
     host: 10.30.1.6
