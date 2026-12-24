@@ -260,11 +260,11 @@ pushgatewayIngress:
   host: pushgateway.9c.gg
 
 # 동글이 옵스(common/bootstrap-v2/templates/donggeul-ops-rbac.yaml). 읽기는 클러스터 전체(secret 제외).
-# 2단계(조치). 비밀 읽기(secretReads)·로테이션(rotate)·체인 노드 재시작은 없다. 컨테이너 쪽 단계(9c-ops set-stage.sh)와 따로 논다 —
+# 2단계(조치). 비밀 읽기(secretReads)·로테이션(rotate)·체인 노드 파드 삭제는 없다. 컨테이너 쪽 단계(9c-ops set-stage.sh)와 따로 논다 —
 # 1단계로 내릴 때는 아래 목록을 비우고(sync·rbGateway 는 enabled: false) sync 한 뒤 남은 Role 을 지운다.
 donggeulOps:
   enabled: true
-  # 파드 삭제(= 같은 설정으로 재시작)·박힌 job 삭제. 지급(KMS 서명) 서비스도 설정은 못 바꾼다.
+  # 파드 삭제(= 같은 설정으로 재시작)·박힌 job 삭제.
   restartNamespaces:
     - portal
     - 9c-external-services
@@ -279,13 +279,13 @@ donggeulOps:
     - petpop
     - ragnarok-breaker-prod-web2
     - maple-go-prod
-    - batch-jobs
   # rb 조회용(9c-ops ops-rb): v8-gateway 서비스 프록시 POST 만, 별도 SA donggeul-rb. crazygames 에는 v8-gateway 가 없다.
   rbGateway:
     enabled: true
     namespaces:
       - ragnarok-breaker-prod-web2
   # ArgoCD 리소스 지정 동기화 전용 SA(donggeul-sync). 이 앱들만, 정해진 종류만. 9c-ops repos.json main_services 와 맞춘다. bootstrap 은 넣지 않는다.
+  # 재시작과 달리 sync 는 main 에 머지된 설정을 반영한다(지급 서비스·검증자 포함) — 그 보호는 main 리뷰와 9c-ops 래퍼의 승인 단계가 맡는다.
   sync:
     enabled: true
     apps:

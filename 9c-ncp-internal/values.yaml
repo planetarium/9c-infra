@@ -169,7 +169,7 @@ prometheus:
               - prometheus-kube-state-metrics.monitoring.svc.cluster.local:8080
 
 # 동글이 옵스 ServiceAccount — 9c-internal 과 같게. 읽기는 클러스터 전체(secret 제외).
-# 2단계(조치). 비밀 읽기(secretReads)·로테이션(rotate)·체인 노드 재시작은 없다. 컨테이너 쪽 단계(9c-ops set-stage.sh)와 따로 논다 —
+# 2단계(조치). 비밀 읽기(secretReads)·로테이션(rotate)·체인 노드 파드 삭제는 없다. 컨테이너 쪽 단계(9c-ops set-stage.sh)와 따로 논다 —
 # 1단계로 내릴 때는 아래 목록을 비우고(sync·rbGateway 는 enabled: false) sync 한 뒤 남은 Role 을 지운다.
 donggeulOps:
   enabled: true

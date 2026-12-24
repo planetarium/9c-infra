@@ -1022,6 +1022,14 @@ spec:
            (r.?group.orValue('') == 'gateway.networking.k8s.io' && r.kind in ['HTTPRoute', 'GRPCRoute'])) &&
           r.name.matches('^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$')))
       message: donggeul-sync 는 ConfigMap·Service·Deployment·StatefulSet·CronJob·HTTPRoute·GRPCRoute 를 이름으로 지정해서만 동기화할 수 있습니다
+    # 앱의 대상 네임스페이스 안만 — ArgoCD 는 namespace 가 비면 "모든 네임스페이스"로 읽는다. 다른 네임스페이스(argocd 등)의 기존 SA 를 빌려 쓰는
+    # 워크로드를 만들지 못하게. bootstrap 은 아래 규칙이 네임스페이스·이름을 고정한다.
+    - expression: >-
+        !has(object.operation) || object.metadata.name.startsWith('bootstrap') || (
+        has(object.operation.sync) && has(object.operation.sync.resources) &&
+        object.spec.destination.?namespace.orValue('') != '' &&
+        object.operation.sync.resources.all(r, r.?namespace.orValue('') == object.spec.destination.namespace))
+      message: donggeul-sync 는 앱의 대상 네임스페이스에 있는 리소스만 namespace 를 적어서 동기화할 수 있습니다
     # bootstrap(이 RBAC·VAP·Application·Secret 이 들어 있는 앱)은 아래 이름의 monitoring ConfigMap·CronJob 만.
     # values 가 아니라 여기(리뷰 강제 파일)에 고정한다 — 값 파일 한 줄로 이 보호가 풀리지 않게.
     - expression: >-
