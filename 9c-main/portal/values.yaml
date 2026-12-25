@@ -96,7 +96,13 @@ portalService:
     # (2026-12-16) → main-a528aad8: 로그인·브릿지 핫픽스(9c-portal #1405) + BRIDGE_TASK_AUTH_MODE=enforce. DB 커플링 없음.
     # (2026-12-20) → main-14bd5525: 초대 상태 조회 null 가드(9c-portal #1409), 상점 이미지 CDN(#1408), 마켓 카드 USD 가격(#1401). DB 커플링·env 변경 없음.
     # (2026-12-22) → main-49e34f75: 축제의 불씨 마켓 아이콘(9c-portal #1412·#1413). main-8a16d85c 대비 정적 이미지 1개뿐. DB 커플링·env 변경 없음.
-    tag: main-49e34f75e92e883a34ef81c476095055b1e31833
+    # (2026-12-25, PLD-1818) → main-2cdd175f: link-status CORS 전용 verse 목록 V8_NCU_CORS_VERSE_IDS(9c-portal #1414 → release #1415).
+    #   49e34f75..2cdd175f 의 변경은 apps/portal 의 v8PledgeConfig.ts·link-status.ts 와 시험뿐. DB 커플링 없음
+    #   (후원 테이블 v8_pledges·v8_pledge_daily_counters 마이그레이션은 12/09 메인넷 적용 확인).
+    #   ⚠️ 아래 env 의 V8 키 6개(#4032)는 이 sync 로 처음 반영된다 — link-status CORS(점검용·운영용 verse)와 메인넷 가스 후원
+    #   경로(POST /api/account/v8/contract, 점검용 verse 만)가 처음 켜진다. sync 는 ConfigMap portal-config + Deployment portal 둘 다.
+    #   되돌릴 때 이 태그만 되돌리면 후원은 켜진 채로 남는다(옛 이미지도 후원 코드가 있다) — 끄려면 V8_PLEDGE_ENABLED 도 "false" 로.
+    tag: main-2cdd175f2b6309135961954ec4e794ebf97c2e49
     pullPolicy: Always
   externalSecret:
     enabled: true
@@ -121,10 +127,11 @@ portalService:
     MAPLE_GO_GATEWAY_URL: "http://v8-gateway.maple-go-prod.svc.cluster.local:3000"
     # (2026-12-25, PLD-1818·PLD-1805) V8 웹 게임(9c verse)용 — 가스 후원 POST /api/account/v8/contract(9c-portal #1384)와
     #   NCU 연동 상태 POST /api/ncu/link-status 의 CORS(#1389). 키 설명은 9c-portal apps/portal/src/lib/v8PledgeConfig.ts.
-    #   값은 모두 공개값(공개 주소·verse id). 서버 런타임 env 라 sync 뒤 `rollout restart deploy/portal` 이 있어야 반영된다.
-    #   후원은 점검용 verse 에서만 켠다(D4-a). link-status CORS 는 V8_NCU_CORS_VERSE_IDS 로 두 verse 모두 연다.
-    #   ⚠️ V8_NCU_CORS_VERSE_IDS 는 9c-portal #1414 부터 읽는다. 그 포탈 이미지가 메인넷에 올라가기 전에는 이 키가 무시되고
-    #   link-status CORS 도 V8_PLEDGE_VERSE_IDS(점검용만)를 따르므로, 운영용 verse 의 link-status 는 여전히 403 이다.
+    #   값은 모두 공개값(공개 주소·verse id). 서버 런타임 env 라 파드가 새로 떠야 읽는다 — 이미지 태그(main-2cdd175f)와
+    #   함께 sync 하면 이미지가 바뀌어 파드가 새 ConfigMap 으로 뜨므로 `rollout restart` 는 따로 필요 없다.
+    #   이 키만 나중에 바꿔 ConfigMap 만 sync 할 때는 `rollout restart deploy/portal` 이 필요하다(체크섬 어노테이션 없음).
+    #   후원은 점검용 verse 에서만 켠다(D4-a). link-status CORS 는 V8_NCU_CORS_VERSE_IDS 로 두 verse 모두 연다
+    #   (9c-portal #1414 부터 읽는 키 — main-2cdd175f 에 들어 있다).
     #   하루 상한 V8_PLEDGE_DAILY_CAP 은 넣지 않는다 — 코드 기본값이 50(D4-a 값과 같음). 공개 전에 다시 정한다.
     #   V8_PLEDGE_EXTRA_ORIGINS(로컬 시험 출처)는 프로드에 두지 않는다.
     V8_PLEDGE_ENABLED: "true"
