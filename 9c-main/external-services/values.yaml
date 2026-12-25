@@ -137,6 +137,13 @@ seasonpass:
     image:
       tag: "git-b8de7c08020aed90ca1af39adfdb6c2b4717001e"
     stage: "mainnet"
+    # (2026-12-25, PLD-1818·PLD-1805) V8 웹 게임(브라우저)이 시즌패스 API 를 직접 부를 수 있게 CORS 출처(SeasonPass #333).
+    #   정확한 출처만(와일드카드 "*" 는 앱이 무시). 메인넷 verse 둘(점검용 …-1798161414808, 운영용 …-1798161960528)의 운영 게임 출처.
+    #   ⚠️ 위 이미지 git-b8de7c08 은 #333 의 후손이 아니라 이 env 를 무시한다(지금은 무해, CORS 없음 그대로).
+    #   #333 이 든 이미지로 올릴 때 함께 효과가 난다. 반영은 seasonpass-api 만 지정 sync.
+    extraEnv:
+      - name: API_CORS_ALLOW_ORIGINS
+        value: "https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1798161414808.verse8.games,https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1798161960528.verse8.games"
     nodeSelector:
       node.kubernetes.io/node-index: "2"
       node.kubernetes.io/provisioner: "cloudv"

@@ -119,6 +119,26 @@ portalService:
     #   maple-go-prod 의 v8-gateway(charts/maple-go templates/v8-gateway.yaml) — NetworkPolicy 로 portal ns 만 들인다.
     #   포탈 이미지가 #1367 을 담기 전에는 읽는 코드가 없어 무해하다.
     MAPLE_GO_GATEWAY_URL: "http://v8-gateway.maple-go-prod.svc.cluster.local:3000"
+    # (2026-12-25, PLD-1818·PLD-1805) V8 웹 게임(9c verse)용 — 가스 후원 POST /api/account/v8/contract(9c-portal #1384)와
+    #   NCU 연동 상태 POST /api/ncu/link-status 의 CORS(#1389). 키 설명은 9c-portal apps/portal/src/lib/v8PledgeConfig.ts.
+    #   값은 모두 공개값(공개 주소·verse id). 서버 런타임 env 라 sync 뒤 `rollout restart deploy/portal` 이 있어야 반영된다.
+    #   후원은 점검용 verse 에서만 켠다(D4-a). link-status CORS 는 V8_NCU_CORS_VERSE_IDS 로 두 verse 모두 연다.
+    #   ⚠️ V8_NCU_CORS_VERSE_IDS 는 9c-portal #1414 부터 읽는다. 그 포탈 이미지가 메인넷에 올라가기 전에는 이 키가 무시되고
+    #   link-status CORS 도 V8_PLEDGE_VERSE_IDS(점검용만)를 따르므로, 운영용 verse 의 link-status 는 여전히 403 이다.
+    #   하루 상한 V8_PLEDGE_DAILY_CAP 은 넣지 않는다 — 코드 기본값이 50(D4-a 값과 같음). 공개 전에 다시 정한다.
+    #   V8_PLEDGE_EXTRA_ORIGINS(로컬 시험 출처)는 프로드에 두지 않는다.
+    V8_PLEDGE_ENABLED: "true"
+    # 운영 V8 게임 토큰 서명자 공개 주소(@verse8/platform 2.1.0 이 검증에 쓰는 고정값, IAP V8_PROD_GAME_TOKEN_SIGNER 와 같음).
+    V8_GAME_TOKEN_SIGNER_ADDRESSES: "0x5D8Fd7bbA0733d5fa35E701198F5E62Ba490B4e5"
+    # 후원 verse — 점검용만(운영용은 넣지 않음 — 위 설명).
+    V8_PLEDGE_VERSE_IDS: "0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1798161414808"
+    # NCU 연동 상태(POST /api/ncu/link-status) CORS verse — 점검용·운영용 둘 다. 후원 경로는 이 키를 보지 않는다.
+    V8_NCU_CORS_VERSE_IDS: "0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1798161414808,0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1798161960528"
+    # 운영 V8 게임 도메인만. staging·dev 는 메인넷에 넣지 않는다.
+    V8_GAME_ORIGIN_BASE_DOMAINS: "verse8.games"
+    # NEXT_PUBLIC_MAINNET_ENV=production 에서 이 값이 "true" 가 아니면 포탈이 후원 경로를 스스로 닫는다(경고 로그만).
+    #   "true" 면 g2-sync 후원 전용 토큰(aud=9c-portal-pledge)만 받는다.
+    V8_PLEDGE_REQUIRE_AUD: "true"
   # (PLD-1563) 포인트샵 주문 ↔ IAP 지급 대조. 이게 없으면 GRANT_REQUESTED 주문이 확정되지 않고,
   #   IAP FAILED 의 포인트 환급·타임아웃 주문 정리가 영영 안 된다. 이 목록이 있어야 차트가 포탈
   #   파드에 SCHEDULER_API_KEY(백오피스 시크릿 재사용)를 주입한다 — 없으면 엔드포인트가 503.
