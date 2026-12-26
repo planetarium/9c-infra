@@ -260,7 +260,11 @@ iap:
       # (2026-12-19) → git-9c273343 yang/iap-514-internal-test = 8b502df5 + IAP#514(상점 이미지 업로드 때 불투명 PNG 를
       #   JPG 로 압축) 커밋 3개만. 머지 전 인터널 업로드 시험용. api 만 바꾼다(워커는 이 변경과 무관해 8b502df5 그대로).
       #   마이그레이션 차이 없음. 시험 뒤 IAP 가 main 기준으로 다시 정렬될 때 함께 되돌린다.
-      tag: "git-9c273343562a3a343bf469ba227779f585323590"
+      # (2026-12-26) → git-b64687ac main HEAD(IAP#506 머지) — #513 마일리지 구매·적립 행 잠금(12/7 탈취 후속,
+      #   메인넷은 12/16 a3fd3850 으로 이미 반영), #514 main 판, V8 판매 스테이지 설정화(인터널 PREVIEW 그대로)·
+      #   V8 단가 정수만. 마이그레이션·env 차이 없음. api 만(워커 코드 동일). 되돌리기는 git-9c273343
+      #   (#506 이전 이미지로는 되돌리지 않는다).
+      tag: "git-b64687ac40d69b709cd5b1f1ed877b1988de4a52"
     serviceAccount:
       roleArn: "arn:aws:iam::319679068466:role/9c-internal-v2-seasonpass-worker"
     # V8 VX 결제 env(차트 iap-api.yaml). verse 목록·게임 출처(CORS)는 비공개 verse id 가 들어가
