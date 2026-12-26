@@ -8,7 +8,8 @@ server:
   enabled: true
   image:
     repository: planetariumhq/petpop
-    tag: server-c13d3f627eba080b138ea990fc709eaf82d56221
+    # 해시 고정: 같은 커밋을 main 밖 브랜치에서 빌드하면 인터널 설정(LIFF 등)으로 같은 태그가 덮인다(12/16 사고, 12/21 운영 설정으로 재빌드).
+    tag: server-c13d3f627eba080b138ea990fc709eaf82d56221@sha256:2bbae824c83fac9a63f8baa41757224a608e37778b4cb32120141265771b2b3c
   hostnames:
     - petpop.fun
     - www.petpop.fun
@@ -24,7 +25,8 @@ backoffice:
   enabled: true
   image:
     repository: planetariumhq/petpop
-    tag: server-c13d3f627eba080b138ea990fc709eaf82d56221
+    # 해시 고정: 같은 커밋을 main 밖 브랜치에서 빌드하면 인터널 설정(LIFF 등)으로 같은 태그가 덮인다(12/16 사고, 12/21 운영 설정으로 재빌드).
+    tag: server-c13d3f627eba080b138ea990fc709eaf82d56221@sha256:2bbae824c83fac9a63f8baa41757224a608e37778b4cb32120141265771b2b3c
   hostname: petpop-backoffice.9c.gg
   nodeSelector:
     node.kubernetes.io/type: general
