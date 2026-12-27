@@ -21,6 +21,8 @@ data:
         storage.path              /state/buffer
         storage.sync              normal
         storage.backlog.mem_limit 5M
+        # 디스크 버퍼를 쓰면 메모리는 이 값이 막는다(묶음당 약 2MB).
+        storage.max_chunks_up     32
 
     [INPUT]
         Name                      tail
@@ -36,7 +38,8 @@ data:
     [FILTER]
         Name                      grep
         Match                     access
-        Exclude                   log POST /graphql\S* 200 .*xff=(121\.166\.239\.33|223\.130\.135\.133|211\.233\.206\.196)\s
+        # 줄 머리부터 자리를 고정한다 — 느슨하게 두면 User-Agent 에 xff=… 를 적어 자기 기록을 뺄 수 있다.
+        Exclude                   log ^\S+ host=\S+ up=\S+ POST /graphql(/explorer)? 200 bytes=\d+ rt=[\d.]+ urt=[\d.]+ xff=(121\.166\.239\.33|223\.130\.135\.133|211\.233\.206\.196) ua="
 
     [INPUT]
         Name                      tail
@@ -49,6 +52,7 @@ data:
         Skip_Long_Lines           On
         Refresh_Interval          10
         Rotate_Wait               30
+        storage.type              filesystem
     [INPUT]
         Name                      tail
         Tag                       stage.heimdall
@@ -60,6 +64,7 @@ data:
         Skip_Long_Lines           On
         Refresh_Interval          10
         Rotate_Wait               30
+        storage.type              filesystem
     [FILTER]
         Name                      grep
         Match                     stage.*
@@ -81,7 +86,7 @@ data:
         labels                    job=mainnet-edge, kind=access
         line_format               key_value
         drop_single_key           on
-        Retry_Limit               20
+        Retry_Limit               False
         storage.total_limit_size  500M
     [OUTPUT]
         Name                      loki
@@ -94,7 +99,8 @@ data:
         labels                    job=mainnet-edge, kind=stage, namespace=odin
         line_format               key_value
         drop_single_key           on
-        Retry_Limit               20
+        Retry_Limit               False
+        storage.total_limit_size  200M
     [OUTPUT]
         Name                      loki
         Match                     stage.heimdall
@@ -106,7 +112,8 @@ data:
         labels                    job=mainnet-edge, kind=stage, namespace=heimdall
         line_format               key_value
         drop_single_key           on
-        Retry_Limit               20
+        Retry_Limit               False
+        storage.total_limit_size  200M
 ---
 apiVersion: apps/v1
 kind: DaemonSet

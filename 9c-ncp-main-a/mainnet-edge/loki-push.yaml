@@ -1,5 +1,5 @@
 # 서버 B(9c-ncp-main-b/mainnet-edge/edge-logs.yaml)가 입구 기록을 이 서버의 Loki 로 넣는 길.
-#   Loki 는 인증이 없으므로 서버 B 의 사설망 주소에서 온 push 요청만 받는다. 조회 경로는 열지 않는다.
+#   Loki 는 인증이 없으므로 서버 B 의 사설망 주소(그 노드의 모든 파드 포함)에서 온 push 요청만 받는다. 조회 경로는 열지 않는다.
 #   이름은 DNS 에 올리지 않는다(서버 B 파드의 hostAliases 로만 푼다). 인증서는 traefik 기본 인증서(*.nine-chronicles.com)다.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware

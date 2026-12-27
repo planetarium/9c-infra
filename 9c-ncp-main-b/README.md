@@ -48,4 +48,4 @@ NCP 메인넷 서버 B(`nc-main-b`, RKE2 한 노드)용 값입니다. 메인넷 
 
 - 접속 기록: `{job="mainnet-edge", kind="access"}`. 출처 IP 는 `xff=` 입니다. gRPC 접수는 `PutTransaction` 으로 찾습니다.
 - 트랜잭션 접수: `{job="mainnet-edge", kind="stage", namespace="odin"}`. 출처 IP 가 없으니 같은 시각의 접속 기록과 맞춰 봅니다.
-- 우리 서버의 성공한 GraphQL 조회는 양이 많아 빼고 보냅니다.
+- 우리 서버(사무실·서버 A·C)의 성공한 GraphQL 요청은 양이 많아 빼고 보냅니다. 우리 서비스가 접수한 트랜잭션은 `kind="stage"` 에만 남습니다.
