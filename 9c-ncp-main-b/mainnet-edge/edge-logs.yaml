@@ -1,0 +1,181 @@
+# 메인넷 입구 기록을 서버 A 의 Loki 로 보낸다(job=mainnet-edge, 보존 14일).
+#   이 노드의 파드 로그는 10MB x 5 개라 입구 기록이 1시간도 안 남는다 — 2026-12-27 빈 트랜잭션을 보낸 출처를 추적하지 못했다.
+#   kind=access: 입구 nginx 접속 기록(출처 IP 는 xff). 우리 서버(사무실·서버 A·C)의 성공한 GraphQL 조회는 뺀다 — 전체의 약 87%.
+#   kind=stage:  노드가 남기는 요청 기록 중 트랜잭션 접수(stageTransaction·stageTx)만. 출처 IP 는 입구 파드로 찍히므로 시각으로 access 와 맞춰 본다.
+#   gRPC 접수는 access 의 /IBlockChainService/PutTransaction 으로 보인다.
+# 보내는 길: 사설망으로 서버 A traefik 443(9c-ncp-main-a/mainnet-edge/loki-push.yaml 이 이 노드 주소와 push 경로만 받는다). 이름은 DNS 에 없다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edge-logs
+  namespace: mainnet-edge
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush                     5
+        Log_Level                 warn
+        Daemon                    off
+        HTTP_Server               On
+        HTTP_Listen               0.0.0.0
+        HTTP_Port                 2020
+        storage.path              /state/buffer
+        storage.sync              normal
+        storage.backlog.mem_limit 5M
+
+    [INPUT]
+        Name                      tail
+        Tag                       access
+        Path                      /var/log/containers/mainnet-edge-*_mainnet-edge_nginx-*.log
+        multiline.parser          cri
+        DB                        /state/access.db
+        Mem_Buf_Limit             20MB
+        Skip_Long_Lines           On
+        Refresh_Interval          10
+        Rotate_Wait               30
+        storage.type              filesystem
+    [FILTER]
+        Name                      grep
+        Match                     access
+        Exclude                   log POST /graphql\S* 200 .*xff=(121\.166\.239\.33|223\.130\.135\.133|211\.233\.206\.196)\s
+
+    [INPUT]
+        Name                      tail
+        Tag                       stage.odin
+        Path                      /var/log/containers/remote-headless-1-0_odin_remote-headless-1-*.log
+        multiline.parser          cri
+        DB                        /state/stage-odin.db
+        Mem_Buf_Limit             20MB
+        Buffer_Max_Size           1MB
+        Skip_Long_Lines           On
+        Refresh_Interval          10
+        Rotate_Wait               30
+    [INPUT]
+        Name                      tail
+        Tag                       stage.heimdall
+        Path                      /var/log/containers/remote-headless-1-0_heimdall_remote-headless-1-*.log
+        multiline.parser          cri
+        DB                        /state/stage-heimdall.db
+        Mem_Buf_Limit             20MB
+        Buffer_Max_Size           1MB
+        Skip_Long_Lines           On
+        Refresh_Interval          10
+        Rotate_Wait               30
+    [FILTER]
+        Name                      grep
+        Match                     stage.*
+        Regex                     log GRAPHQL-REQUEST-CAPTURE.*stage(Transaction|Tx)
+
+    [FILTER]
+        Name                      record_modifier
+        Match                     *
+        Allowlist_key             log
+
+    [OUTPUT]
+        Name                      loki
+        Match                     access
+        Host                      loki-push.nine-chronicles.com
+        Port                      443
+        tls                       On
+        tls.verify                On
+        net.dns.resolver          LEGACY
+        labels                    job=mainnet-edge, kind=access
+        line_format               key_value
+        drop_single_key           on
+        Retry_Limit               20
+        storage.total_limit_size  500M
+    [OUTPUT]
+        Name                      loki
+        Match                     stage.odin
+        Host                      loki-push.nine-chronicles.com
+        Port                      443
+        tls                       On
+        tls.verify                On
+        net.dns.resolver          LEGACY
+        labels                    job=mainnet-edge, kind=stage, namespace=odin
+        line_format               key_value
+        drop_single_key           on
+        Retry_Limit               20
+    [OUTPUT]
+        Name                      loki
+        Match                     stage.heimdall
+        Host                      loki-push.nine-chronicles.com
+        Port                      443
+        tls                       On
+        tls.verify                On
+        net.dns.resolver          LEGACY
+        labels                    job=mainnet-edge, kind=stage, namespace=heimdall
+        line_format               key_value
+        drop_single_key           on
+        Retry_Limit               20
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: edge-logs
+  namespace: mainnet-edge
+  labels:
+    app: edge-logs
+spec:
+  selector:
+    matchLabels:
+      app: edge-logs
+  template:
+    metadata:
+      labels:
+        app: edge-logs
+      annotations:
+        # 위 설정을 바꾸면 이 값도 올린다 — 그래야 파드가 다시 뜬다.
+        planetarium.team/config-rev: "1"
+    spec:
+      automountServiceAccountToken: false
+      # 메모리가 모자라면 체인 노드·입구보다 먼저 밀려난다(우선순위 없음).
+      hostAliases:
+        - ip: 10.30.1.10
+          hostnames: ["loki-push.nine-chronicles.com"]
+      containers:
+        - name: fluent-bit
+          image: cr.fluentbit.io/fluent/fluent-bit:2.0.8@sha256:71617008ef6550b80af20bf1f64e407f9c0af5aa337f25ef2a02c42ad8f44c22
+          ports:
+            - name: http
+              containerPort: 2020
+          # 노드의 로그 파일은 root 만 읽는다.
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 48Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /fluent-bit/etc/fluent-bit.conf
+              subPath: fluent-bit.conf
+            - name: varlog
+              mountPath: /var/log
+              readOnly: true
+            - name: state
+              mountPath: /state
+      volumes:
+        - name: config
+          configMap:
+            name: edge-logs
+        - name: varlog
+          hostPath:
+            path: /var/log
+        - name: state
+          hostPath:
+            path: /var/lib/edge-logs
+            type: DirectoryOrCreate
