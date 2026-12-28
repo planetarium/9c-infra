@@ -11,8 +11,8 @@ imagePullSecret:
 rosterSync:
   enabled: true
   image:
-    # maple-go 0c3a6cc4 — 겨울 상품 3종 복원 · 게시판 serverVersion 117307953c49a1 (2026-12-24)
-    tag: git-0c3a6cc474bbdda2de8fec08d6fa5c568036a57d
+    # maple-go 6da2bb9a — 랭킹이 준비될 때까지 다시 읽기(!925) · 게시판 serverVersion 117307953c49a1 (2026-12-28)
+    tag: git-6da2bb9a30ad099a2a02171fe31653d515c2789e
 
 # 9C 포탈 미션용 v8-gateway — 포탈이 메이플 GO 어드민 RPC adminPortalMission 을 부른다(maple-go !834, 9c-portal #1367).
 #   오픈(2026-11-19)용 새 verse(…0002, maple-go .env.prod). 토큰은 maple-go/prod 의 V8_ACCESS_TOKEN.
