@@ -225,7 +225,7 @@ backofficeService:
     # (2026-12-07) → internal-76c35571: 포탈과 같은 커밋 — 미션 설정 화면의 메이플 GO 미션 끝 시각이 12/31 00:00 UTC(rewardTunables 공유, 9c-portal #1390).
     # (2026-12-11) → internal-4a0969f8: 주소 모르는 플래닛(토르)에 mimir 요청 안 함·플래닛 목록에서 토르 제외(9c-portal #1399).
     # (2026-12-16) → internal-2ab7c210: 백오피스 권한 검사 핫픽스(9c-portal #1403, 역병합 #1404). DB 커플링 없음.
-    tag: "internal-2ab7c210ba02a0aa72067f955e1e2192729f7f7a"
+    tag: "internal-4166cd55e5be118e6b2267c81b30980a7d58fe47"
     pullPolicy: Always
   externalSecret:
     enabled: true
