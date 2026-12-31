@@ -149,7 +149,8 @@ portalService:
     # (2026-12-20) → internal-712f174d (9c-portal#1409) fix(portal): getInvitationStatus 유저 null 가드(404) — 동글이 자동 배포
     # (2026-12-20) → internal-2ab7c21 되돌림 — internal-712f174d(9c-portal#1409) 게이트 실패. 동글이 자동 배포
     # (2026-12-20) → internal-712f174d 재배포 (9c-portal#1409) — 자동 배포 게이트 수정 뒤 portal 만 재배포
-    tag: "internal-3f290bafadd274f9fd8efe524e321b53df615ea6"
+    # (2026-12-31) → internal-8cf0c506: 포인트샵 지급 대조를 최근 구간만, 전체는 full=1 로(9c-portal #1418) + #1414. DB 커플링 없음.
+    tag: "internal-8cf0c506e9ac80516d70518f127a903c2b60bdbd"
     pullPolicy: Always
   externalSecret:
     enabled: true
