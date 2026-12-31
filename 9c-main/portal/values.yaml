@@ -157,6 +157,13 @@ portalService:
       endpoint: "https://nine-chronicles.com/api/scheduler/shop-grant-reconcile"
       tokenEnvName: "SCHEDULER_API_KEY"
       timeoutSeconds: 240
+    # 하루 한 번 GRANTED 목록 전량 대조(위 5분 회차는 최근 구간만 본다). 04:03 KST — 5분 회차와 겹치지 않는 분.
+    #   ?full=1 을 모르는 옛 포탈 이미지에서는 평소 회차와 똑같이 돈다(무해).
+    - name: shop-grant-reconcile-full
+      schedule: "3 19 * * *"
+      endpoint: "https://nine-chronicles.com/api/scheduler/shop-grant-reconcile?full=1"
+      tokenEnvName: "SCHEDULER_API_KEY"
+      timeoutSeconds: 240
 backofficeService:
   name: backoffice
   hostname: "portal.planetarium.team"
