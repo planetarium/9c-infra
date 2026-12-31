@@ -102,7 +102,8 @@ portalService:
     #   ⚠️ 아래 env 의 V8 키 6개(#4032)는 이 sync 로 처음 반영된다 — link-status CORS(점검용·운영용 verse)와 메인넷 가스 후원
     #   경로(POST /api/account/v8/contract, 점검용 verse 만)가 처음 켜진다. sync 는 ConfigMap portal-config + Deployment portal 둘 다.
     #   되돌릴 때 이 태그만 되돌리면 후원은 켜진 채로 남는다(옛 이미지도 후원 코드가 있다) — 끄려면 V8_PLEDGE_ENABLED 도 "false" 로.
-    tag: main-2cdd175f2b6309135961954ec4e794ebf97c2e49
+    # (2026-12-31) → main-7c03fa7c: 포인트샵 지급 대조를 최근 구간만, 전체는 full=1 로(9c-portal #1418·#1419). DB 커플링 없음.
+    tag: main-7c03fa7cc6862735597f4bead2cee2173285a64a
     pullPolicy: Always
   externalSecret:
     enabled: true
