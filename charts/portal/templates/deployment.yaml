@@ -42,6 +42,19 @@ spec:
             - name: http
               containerPort: {{ .Values.portalService.service.port }}
               protocol: TCP
+          # 배포 때 502 방지. 새 파드는 포트가 열린 뒤에만 요청을 받고, 옛 파드는 게이트웨이가 목록에서 뺄 시간을
+          #   번 뒤에 꺼진다(next 서버는 SIGTERM 에 바로 끝난다). liveness 는 두지 않는다 — DB·노드 지연에
+          #   재시작이 겹치면 더 나빠진다.
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
