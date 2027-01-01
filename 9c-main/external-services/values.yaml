@@ -134,13 +134,14 @@ seasonpass:
     # (2026-12-10) → git-37857af7: hotfix/api-fakeaddr-20261210 = 위 핫픽스 + main 의 #335(빈 행 저장 안 함·유도 로그)·#336
     #   (agent 에서 유도되지 않은 avatar 쌍 400) cherry-pick. 마이그레이션 없음. 되돌림 env API_AVATAR_DERIVATION_ENFORCE=false.
     # (2026-12-16) → git-b8de7c08: 수령·구매 API 행 잠금(SeasonPass #338). 마이그레이션·env 없음. seasonpass-api 만 지정 sync.
+    # (2027-01-02) → git-5839a0ed: 위 b8de7c08 + #333 만(웹 게임 출처 CORS). 마이그레이션 없음. 아래 API_CORS_ALLOW_ORIGINS 가 이때부터 효과가 난다.
+    #   seasonpass-api 만 지정 sync. 되돌리기: 이 태그만 git-b8de7c08020aed90ca1af39adfdb6c2b4717001e 로.
     image:
-      tag: "git-b8de7c08020aed90ca1af39adfdb6c2b4717001e"
+      tag: "git-5839a0ed6ec46bafea3c23dc934bc82bc689db53"
     stage: "mainnet"
     # (2026-12-25, PLD-1818·PLD-1805) V8 웹 게임(브라우저)이 시즌패스 API 를 직접 부를 수 있게 CORS 출처(SeasonPass #333).
     #   정확한 출처만(와일드카드 "*" 는 앱이 무시). 메인넷 verse 둘(점검용 …-1798161414808, 운영용 …-1798161960528)의 운영 게임 출처.
-    #   ⚠️ 위 이미지 git-b8de7c08 은 #333 의 후손이 아니라 이 env 를 무시한다(지금은 무해, CORS 없음 그대로).
-    #   #333 이 든 이미지로 올릴 때 함께 효과가 난다. 반영은 seasonpass-api 만 지정 sync.
+    #   #333 이 든 이미지(위 git-5839a0ed 부터)에서만 효과가 난다. 반영은 seasonpass-api 만 지정 sync.
     extraEnv:
       - name: API_CORS_ALLOW_ORIGINS
         value: "https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1798161414808.verse8.games,https://0x2c88f2f06aa707e8a7b0241267a2d63acae515dc-1798161960528.verse8.games"
